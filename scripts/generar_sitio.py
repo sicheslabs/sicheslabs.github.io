@@ -1,0 +1,565 @@
+#!/usr/bin/env python3
+"""Genera las páginas de sicheslabs.com a partir de los datos publicados en datos/.
+
+Se corre después de actualizar_datos.py (en la GitHub Action) para que las cifras que
+ven las personas y los buscadores en el HTML estén siempre al día, sin depender de JavaScript.
+
+Salidas: index.html, inflacion-acumulada/index.html, politica-de-privacidad.html, 404.html,
+sitemap.xml. Solo usa la biblioteca estándar. El resultado es determinista: si los datos no
+cambian, los archivos tampoco.
+"""
+import datetime as dt
+import html
+import json
+import os
+import re
+
+RAIZ = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+SITIO = "https://sicheslabs.com"
+MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+         "septiembre", "octubre", "noviembre", "diciembre"]
+BASE = 2016 * 12 + 11  # índice 0 = diciembre de 2016
+AR = dt.timezone(dt.timedelta(hours=-3))
+CORREO = "sicheslabs@gmail.com"
+
+
+# ---------- utilidades ----------
+def leer(ruta):
+    with open(os.path.join(RAIZ, ruta), encoding="utf-8") as f:
+        return f.read()
+
+
+def escribir(ruta, texto):
+    destino = os.path.join(RAIZ, ruta)
+    os.makedirs(os.path.dirname(destino), exist_ok=True)
+    with open(destino, "w", encoding="utf-8", newline="\n") as f:
+        f.write(texto)
+
+
+def idx(y, m):
+    return y * 12 + (m - 1) - BASE
+
+
+def anio(i):
+    return (i + BASE) // 12
+
+
+def mes(i):
+    return (i + BASE) % 12 + 1
+
+
+def nombre(i):
+    return f"{MESES[mes(i) - 1]} de {anio(i)}"
+
+
+def num(x, d=1):
+    """Número con formato argentino: 1.234,5 y signo menos tipográfico."""
+    s = f"{abs(x):,.{d}f}".replace(",", "_").replace(".", ",").replace("_", ".")
+    return ("−" if x < 0 and float(f"{abs(x):.{d}f}") != 0 else "") + s
+
+
+def pct(x, d=1):
+    return num(x, d) + "%"
+
+
+def e(s):
+    return html.escape(s, quote=True)
+
+
+def fecha_ar(iso):
+    t = dt.datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(AR)
+    return t.date()
+
+
+def css_min(css):
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    css = re.sub(r"\s*\n\s*", "", css)
+    return css.strip()
+
+
+SIMBOLO = ('<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs><radialGradient id="{id}">'
+           '<stop offset="0" stop-color="#FFFFFF"/><stop offset=".45" stop-color="#FFC857"/>'
+           '<stop offset="1" stop-color="#FFC857" stop-opacity="0"/></radialGradient></defs>'
+           '<circle cx="32" cy="32" r="20" fill="url(#{id})"/><path d="M32 2Q32.61 30.52 44.02 19.98Q33.48 31.39 62 32'
+           'Q33.48 32.61 44.02 44.02Q32.61 33.48 32 62Q31.39 33.48 19.98 44.02Q30.52 32.61 2 32Q30.52 31.39 19.98 19.98'
+           'Q31.39 30.52 32 2Z" fill="#FFF4D6"/></svg>')
+
+
+def pagina(*, ruta, titulo, descripcion, cuerpo, actual, jsonld=None, extra_head="", scripts="",
+           indexable=True, og_imagen="/recursos/img/og-siches-labs.png"):
+    url = SITIO + ruta
+    css = css_min(leer("recursos/sitio.css"))
+    ld = ""
+    if jsonld:
+        ld = ('<script type="application/ld+json">' +
+              json.dumps(jsonld, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") +
+              "</script>")
+    menu = [("/", "Inicio", "op"), ("/inflacion-acumulada/", "Inflación acumulada", ""),
+            ("/#apps", "Apps", "op"), ("/#contacto", "Contacto", "op")]
+    items = "".join(
+        f'<li class="{c}"><a href="{h}"{" aria-current=\"page\"" if h == actual else ""}>{t}</a></li>'
+        for h, t, c in menu)
+    robots = "index,follow,max-snippet:-1,max-image-preview:large" if indexable else "noindex"
+    canon = f'<link rel="canonical" href="{url}">' if indexable else ""
+    return f"""<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(titulo)}</title>
+<meta name="description" content="{e(descripcion)}">
+<meta name="robots" content="{robots}">
+{canon}
+<meta name="theme-color" content="#4B3F72">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Siches Labs">
+<meta property="og:locale" content="es_AR">
+<meta property="og:title" content="{e(titulo)}">
+<meta property="og:description" content="{e(descripcion)}">
+<meta property="og:url" content="{url}">
+<meta property="og:image" content="{SITIO}{og_imagen}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/site.webmanifest">
+<link rel="preload" href="/recursos/fuentes/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/recursos/fuentes/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+<style>{css}</style>
+{extra_head}{ld}
+</head>
+<body>
+<a class="saltar" href="#principal">Saltar al contenido</a>
+<header class="barra">
+<div class="cont">
+<a class="marca" href="/">{SIMBOLO.format(id="dst-cab")}<span>Siches Labs</span></a>
+<nav aria-label="Principal"><ul class="menu">{items}</ul></nav>
+</div>
+</header>
+<main id="principal">
+{cuerpo}
+</main>
+<footer class="pie">
+<div class="cont">
+<p>© {dt.datetime.now(AR).year} Siches Labs · Hecho en Argentina</p>
+<ul>
+<li><a href="/inflacion-acumulada/">Calculadora de inflación acumulada</a></li>
+<li><a href="/politica-de-privacidad.html">Política de privacidad</a></li>
+<li><a href="mailto:{CORREO}">{CORREO}</a></li>
+</ul>
+</div>
+</footer>
+{scripts}
+</body>
+</html>
+"""
+
+
+# ---------- datos ----------
+def cargar():
+    calc = json.loads(leer("datos/calculadora-inflacion.json"))
+    rr = json.loads(leer("datos/ipc-rubros-regiones.json"))
+    return calc, rr
+
+
+def estadisticas(v):
+    u = len(v) - 1
+    r = lambda a, b: (v[a] / v[b] - 1) * 100
+    anual = []
+    for y in range(2017, anio(u) + 1):
+        fin = min(idx(y, 12), u)
+        anual.append({"anio": y, "parcial": fin < idx(y, 12), "fin": fin, "pct": r(fin, idx(y - 1, 12)),
+                      "desde": r(u, idx(y - 1, 12))})
+    ultimos = []
+    for i in range(u - 11, u + 1):
+        ultimos.append({"i": i, "mensual": r(i, i - 1), "interanual": r(i, i - 12),
+                        "acum": r(i, idx(anio(i) - 1, 12))})
+    completo = [a for a in anual if not a["parcial"]][-1]
+    return {"u": u, "anual": anual, "ultimos": ultimos, "mensual": r(u, u - 1), "interanual": r(u, u - 12),
+            "anio_actual": r(u, idx(anio(u) - 1, 12)), "ultimo_completo": completo}
+
+
+# ---------- calculadora ----------
+def opciones(lista, sel):
+    return "".join(f'<option value="{e(str(v))}"{" selected" if str(v) == str(sel) else ""}>{e(str(t))}</option>'
+                   for v, t in lista)
+
+
+def pagina_inflacion(calc, rr):
+    v = calc["ipc"]["valores"]
+    s = estadisticas(v)
+    u = s["u"]
+    ya, ma = anio(u), mes(u)
+    mes_ult = MESES[ma - 1]
+    actualizado = fecha_ar(rr["actualizado"])
+    ejemplo_monto = 100000
+    r_def = v[u] / v[idx(ya - 1, 12)]
+    comp = s["ultimo_completo"]
+    meses_sel = [(i + 1, m.capitalize()) for i, m in enumerate(MESES)]
+    anios_sel = [(y, y) for y in range(2017, ya + 1)]
+    regiones = [(r["id"], "Nacional (total país)" if r["id"] == "NAL" else r["nombre"]) for r in rr["regiones"]]
+    rubros = [(r["id"], r["nombre"]) for r in rr["rubros"]]
+    datos_js = {
+        "ipc": {"desde": calc["ipc"]["desde"], "valores": v},
+        "dolar": {"valores": calc["dolar"]["valores"], "ultimo_mes_parcial": calc["dolar"].get("ultimo_mes_parcial", False)},
+        "dolar_minorista": {"valores": calc["dolar_minorista"]["valores"],
+                            "ultimo_mes_parcial": calc["dolar_minorista"].get("ultimo_mes_parcial", False)},
+        "regiones": rr["regiones"], "rubros": rr["rubros"],
+    }
+    rango_anual = f"enero a {mes_ult} de {ya}" if ma < 12 else str(ya)
+    if ma == 1:
+        frase_anio = f"La inflación de enero de {ya} fue de {pct(s['anio_actual'])}"
+    else:
+        frase_anio = f"La inflación acumulada de {rango_anual} fue de {pct(s['anio_actual'])}"
+
+    filas_anual = "".join(
+        f'<tr><th scope="row">{a["anio"]}{" (enero a " + MESES[mes(a["fin"]) - 1] + ")" if a["parcial"] else ""}</th>'
+        f'<td class="ipc">{pct(a["pct"])}</td></tr>' for a in s["anual"])
+    filas_desde = "".join(
+        f'<tr><th scope="row">Desde enero de {a["anio"]}</th><td class="ipc">{pct(a["desde"])}</td></tr>'
+        for a in reversed(s["anual"]))
+    filas_meses = "".join(
+        f'<tr><th scope="row">{nombre(m["i"]).capitalize()}</th><td>{pct(m["mensual"])}</td>'
+        f'<td>{pct(m["acum"])}</td><td>{pct(m["interanual"])}</td></tr>' for m in reversed(s["ultimos"]))
+
+    # Ejemplo de cálculo con datos reales (año en curso)
+    i_ini = idx(ya - 1, 12)
+    ej = (f"Para calcular la inflación acumulada de {rango_anual}, se divide el índice de {mes_ult} de {ya} "
+          f"({num(v[u], 2)}) por el de diciembre de {ya - 1} ({num(v[i_ini], 2)}): "
+          f"{num(v[u], 2)} ÷ {num(v[i_ini], 2)} = {num(r_def, 4)}. Se resta 1 y se multiplica por 100: "
+          f"{pct(s['anio_actual'], 2)}.")
+
+    titulo = "Inflación acumulada en Argentina: calculadora con datos del INDEC"
+    desc = (f"Calculá la inflación acumulada entre dos meses con el IPC oficial del INDEC, por región y rubro, "
+            f"y comparala con el dólar oficial. Datos hasta {nombre(u)}.")
+
+    faq = [
+        ("¿Qué es la inflación acumulada?",
+         "Es cuánto subieron los precios en total entre dos momentos. Por ejemplo, la inflación acumulada de enero "
+         "a junio mide cuánto más caro está, a fines de junio, lo que a principios de enero costaba 100 pesos. "
+         "Se calcula con el Índice de Precios al Consumidor (IPC) del INDEC."),
+        ("¿Cómo se calcula la inflación acumulada?",
+         "Se divide el valor del IPC del último mes del período por el del mes anterior al primero, se resta 1 "
+         "y se multiplica por 100. " + ej),
+        ("¿Por qué no se suman las inflaciones mensuales?",
+         "Porque cada aumento se aplica sobre precios que ya habían subido. Tres meses seguidos de 2% no dan 6%, "
+         "sino 6,12%: 1,02 × 1,02 × 1,02 = 1,0612. Cuanto más alta es la inflación o más largo el período, mayor "
+         "es la diferencia con la suma simple."),
+        ("¿Qué diferencia hay entre inflación mensual, interanual y acumulada?",
+         "La mensual compara un mes con el anterior. La interanual compara un mes con el mismo mes del año "
+         "anterior (12 meses). La acumulada mide el aumento entre dos meses cualesquiera que elijas; la "
+         "acumulada del año va desde enero hasta el último mes publicado."),
+        (f"¿Cuál fue la inflación de {comp['anio']}?",
+         f"Según el IPC del INDEC, la inflación de {comp['anio']} (diciembre de {comp['anio']} contra diciembre "
+         f"de {comp['anio'] - 1}) fue de {pct(comp['pct'])}."),
+        (f"¿Cuánto es la inflación acumulada de {ya}?",
+         f"{frase_anio}, según el IPC nacional del INDEC. La inflación de los últimos 12 meses "
+         f"(interanual a {nombre(u)}) fue de {pct(s['interanual'])}."),
+        ("¿De dónde salen los datos?",
+         "La inflación sale del Índice de Precios al Consumidor (IPC) del INDEC, base diciembre de 2016 = 100, "
+         "por región y por rubro, publicado en la API de series de tiempo de datos.gob.ar. El dólar sale del "
+         "Banco Central (BCRA): el tipo de cambio de referencia mayorista (Comunicación A 3500) y el minorista "
+         "promedio vendedor (Comunicación B 9791), promediados por mes."),
+        ("¿Cada cuánto se actualiza?",
+         "El sitio revisa las fuentes oficiales dos veces por día. La inflación cambia una vez por mes, cuando "
+         "el INDEC publica el IPC (a mediados de cada mes); el dólar, cada día hábil."),
+        ("¿Por qué los datos empiezan en 2017?",
+         "Porque el IPC nacional del INDEC empieza en diciembre de 2016. Antes de esa fecha no hay una serie "
+         "nacional oficial comparable."),
+        ("¿Sirve para actualizar un alquiler, un sueldo o una deuda?",
+         "Sirve como referencia de cuánto subieron los precios. Muchos contratos se ajustan por otros índices, "
+         "como el Índice para Contratos de Locación (ICL) o el Coeficiente de Estabilización de Referencia (CER) "
+         "del BCRA, así que revisá qué dice tu contrato antes de usar este resultado."),
+    ]
+    faq_html = "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in faq)
+
+    jsonld = {"@context": "https://schema.org", "@graph": [
+        {"@type": "WebPage", "@id": SITIO + "/inflacion-acumulada/#pagina", "url": SITIO + "/inflacion-acumulada/",
+         "name": titulo, "description": desc, "inLanguage": "es-AR", "dateModified": actualizado.isoformat(),
+         "isPartOf": {"@id": SITIO + "/#sitio"}, "breadcrumb": {"@id": SITIO + "/inflacion-acumulada/#migas"},
+         "about": {"@type": "Thing", "name": "Inflación en Argentina"}},
+        {"@type": "WebApplication", "name": "Calculadora de inflación acumulada", "url": SITIO + "/inflacion-acumulada/",
+         "applicationCategory": "FinanceApplication", "operatingSystem": "Cualquiera (navegador web)",
+         "inLanguage": "es-AR", "isAccessibleForFree": True,
+         "offers": {"@type": "Offer", "price": "0", "priceCurrency": "ARS"},
+         "publisher": {"@id": SITIO + "/#organizacion"}},
+        {"@type": "BreadcrumbList", "@id": SITIO + "/inflacion-acumulada/#migas", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Inicio", "item": SITIO + "/"},
+            {"@type": "ListItem", "position": 2, "name": "Inflación acumulada", "item": SITIO + "/inflacion-acumulada/"}]},
+        {"@type": "Dataset", "name": "IPC de Argentina por región y rubro, y dólar oficial mensual",
+         "description": ("Índice de Precios al Consumidor del INDEC (base diciembre 2016 = 100) por región y "
+                         "división, y tipo de cambio oficial mayorista y minorista del BCRA en promedio mensual, "
+                         "desde diciembre de 2016. Se actualiza automáticamente desde las fuentes oficiales."),
+         "url": SITIO + "/inflacion-acumulada/", "inLanguage": "es-AR", "isAccessibleForFree": True,
+         "temporalCoverage": f"2016-12/{ya}-{ma:02d}", "spatialCoverage": {"@type": "Place", "name": "Argentina"},
+         "creator": {"@id": SITIO + "/#organizacion"},
+         "isBasedOn": ["https://www.indec.gob.ar/indec/web/Nivel4-Tema-3-5-31", "https://www.bcra.gob.ar/"],
+         "license": "https://creativecommons.org/licenses/by/4.0/",
+         "distribution": [
+             {"@type": "DataDownload", "encodingFormat": "application/json",
+              "contentUrl": SITIO + "/datos/calculadora-inflacion.json"},
+             {"@type": "DataDownload", "encodingFormat": "application/json",
+              "contentUrl": SITIO + "/datos/ipc-rubros-regiones.json"}]},
+        {"@type": "FAQPage", "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]},
+    ]}
+
+    nec_def = ejemplo_monto * r_def
+    cuerpo = f"""<div class="cont">
+<nav class="migas" aria-label="Ruta"><ol><li><a href="/">Inicio</a></li><li aria-current="page">Inflación acumulada</li></ol></nav>
+<div class="cabecera-calc">
+<h1>Calculadora de inflación acumulada</h1>
+<p>Calculá cuánto subieron los precios en Argentina entre dos meses, con el IPC oficial del INDEC. Elegí región y rubro, y compará con el dólar oficial. Datos hasta <strong>{nombre(u)}</strong>.</p>
+</div>
+
+<section class="calc" aria-label="Calculadora">
+<form class="panel" onsubmit="return false" novalidate>
+<div class="campo">
+<label for="monto">Para comprar algo que costaba</label>
+<div class="monto"><span aria-hidden="true">$</span><input id="monto" name="monto" type="text" inputmode="numeric" autocomplete="off" value="{num(ejemplo_monto, 0)}"></div>
+</div>
+<div class="campo"><span class="rotulo" id="r-desde">a principios de</span>
+<div class="par">
+<select id="m1" aria-label="Mes inicial">{opciones(meses_sel, 1)}</select>
+<select id="y1" aria-label="Año inicial">{opciones(anios_sel, ya)}</select>
+</div></div>
+<div class="campo"><span class="rotulo" id="r-hasta">a fines de</span>
+<div class="par">
+<select id="m2" aria-label="Mes final">{opciones(meses_sel, ma)}</select>
+<select id="y2" aria-label="Año final">{opciones(anios_sel, ya)}</select>
+</div></div>
+<div class="par">
+<div class="campo"><label for="region">Región</label><select id="region">{opciones(regiones, "NAL")}</select></div>
+<div class="campo"><label for="rubro">Rubro</label><select id="rubro">{opciones(rubros, "GEN")}</select></div>
+</div>
+</form>
+
+<div aria-live="polite">
+<p id="calc-error" class="aviso oculto"></p>
+<div id="calc-ok">
+<div class="resultado">
+<span class="chico">necesitarías</span>
+<output id="res-monto" class="grande" for="monto m1 y1 m2 y2 region rubro">$ {num(nec_def, 2)}</output>
+<div class="linea"><span class="chico">Inflación acumulada</span><span id="res-pct" class="pct">{pct(s["anio_actual"], 2)}</span></div>
+<p id="res-periodo" class="nota">De principios de enero de {ya} a fines de {nombre(u)} · Nivel general · Nacional · IPC del INDEC</p>
+</div>
+<button type="button" id="btn-dolar" class="interruptor" aria-pressed="false"><span class="txt">Comparar con el dólar oficial</span><span class="pista" aria-hidden="true"></span></button>
+<div id="dolar-caja" class="dolar oculto">
+<div class="segmentos" role="group" aria-label="Tipo de dólar"><button type="button" data-tipo="mayorista" aria-pressed="true">Mayorista</button><button type="button" data-tipo="minorista" aria-pressed="false">Minorista</button></div>
+<div class="barras-comp">
+<div class="fila-comp"><span>Precios</span><span class="tubo"><i id="bar-ipc" style="background:#4B3F72"></i></span><b id="pct-ipc" style="color:#4B3F72"></b></div>
+<div class="fila-comp"><span id="nom-usd">Dólar mayorista</span><span class="tubo" style="background:#E3F1EE"><i id="bar-usd" style="background:#2A9D8F"></i></span><b id="pct-usd" style="color:#1F7A70"></b></div>
+</div>
+<p id="usd-frase" class="frase"></p>
+<p id="usd-det" class="det"></p>
+</div>
+<p class="fuente"><button type="button" id="btn-compartir" class="boton sec" style="color:#4B3F72;min-height:40px;font-size:.9rem">Copiar enlace de este cálculo</button></p>
+</div>
+</div>
+</section>
+</div>
+
+<section class="seccion" aria-labelledby="evo-titulo">
+<div class="cont">
+<div class="evo-cab"><div><h2 id="evo-titulo">Inflación anual 2017-{ya}</h2><p id="evo-sub">Diciembre contra diciembre, en %.</p></div>
+<div class="segmentos" role="group" aria-label="Período del gráfico"><button type="button" data-vista="anual" aria-pressed="true">Anual</button><button type="button" data-vista="periodo" aria-pressed="false">Tu período</button></div>
+</div>
+<div class="controles">
+<div class="segmentos" role="group" aria-label="Tipo de gráfico"><button type="button" data-grafico="lineas" aria-pressed="true">Líneas</button><button type="button" data-grafico="barras" aria-pressed="false">Barras</button></div>
+<button type="button" id="evo-dolar" class="interruptor" aria-pressed="false"><span class="txt">Mostrar también el dólar</span><span class="pista" aria-hidden="true"></span></button>
+<div class="segmentos solo-dolar oculto" role="group" aria-label="Tipo de dólar del gráfico"><button type="button" data-tipo="mayorista" aria-pressed="true">Mayorista</button><button type="button" data-tipo="minorista" aria-pressed="false">Minorista</button></div>
+</div>
+<div class="leyenda"><span><i style="background:#4B3F72"></i>Inflación</span><span class="solo-dolar oculto"><i style="background:#2A9D8F"></i><span id="ley-usd-txt">Dólar oficial mayorista</span></span></div>
+<div class="dos">
+<div class="grafico"><div id="evo-graf" style="aspect-ratio:640/340"></div></div>
+<div class="tabla-caja" id="evo-tabla" style="max-height:24rem"></div>
+</div>
+<p class="fuente">Fuente: INDEC, Índice de Precios al Consumidor (IPC), y BCRA, tipo de cambio oficial, vía datos.gob.ar y api.bcra.gob.ar.</p>
+</div>
+</section>
+
+<section class="seccion" aria-labelledby="t-cifras" style="background:#fff;border-top:1px solid #E2DEEA;border-bottom:1px solid #E2DEEA">
+<div class="cont">
+<h2 id="t-cifras">Inflación acumulada {ya}: los últimos datos del INDEC</h2>
+<p style="margin-top:.75rem;max-width:46rem">{frase_anio}, según el Índice de Precios al Consumidor (IPC) nacional del INDEC. En {nombre(u)} los precios subieron {pct(s["mensual"])} respecto del mes anterior y {pct(s["interanual"])} en los últimos 12 meses.</p>
+<dl class="cifras">
+<div class="cifra"><dt>Acumulada {rango_anual}</dt><dd>{pct(s["anio_actual"])}</dd></div>
+<div class="cifra"><dt>Interanual a {nombre(u)}</dt><dd>{pct(s["interanual"])}</dd></div>
+<div class="cifra"><dt>Mensual de {nombre(u)}</dt><dd>{pct(s["mensual"])}</dd></div>
+<div class="cifra"><dt>Inflación de {comp["anio"]}</dt><dd>{pct(comp["pct"])}</dd></div>
+</dl>
+<div class="dos" style="margin-top:2rem">
+<div class="tabla-caja"><table><caption>Inflación anual en Argentina (diciembre contra diciembre)</caption><thead><tr><th scope="col">Año</th><th scope="col">Inflación</th></tr></thead><tbody>{filas_anual}</tbody></table></div>
+<div class="tabla-caja"><table><caption>Inflación acumulada hasta {nombre(u)}</caption><thead><tr><th scope="col">Período</th><th scope="col">Acumulada</th></tr></thead><tbody>{filas_desde}</tbody></table></div>
+</div>
+<div class="tabla-caja" style="margin-top:1.25rem"><table><caption>Inflación mensual de los últimos 12 meses</caption><thead><tr><th scope="col">Mes</th><th scope="col">Mensual</th><th scope="col">Acumulada del año</th><th scope="col">Interanual</th></tr></thead><tbody>{filas_meses}</tbody></table></div>
+<p class="fuente">Fuente: INDEC, IPC nacional nivel general, base diciembre de 2016 = 100 (serie 148.3_INIVELNAL_DICI_M_26 de datos.gob.ar). Cifras calculadas con el índice; pueden diferir en una décima de las publicadas por el INDEC por redondeo. Actualizado el {actualizado.strftime("%d/%m/%Y")}.</p>
+</div>
+</section>
+
+<section class="seccion" aria-labelledby="t-como">
+<div class="cont angosto prosa">
+<h2 id="t-como">Cómo se calcula la inflación acumulada</h2>
+<p>La inflación acumulada mide cuánto subieron los precios en total entre dos meses. Se calcula con el Índice de Precios al Consumidor (IPC), un número que el INDEC publica cada mes y que sigue el precio de una canasta de bienes y servicios que consumen los hogares.</p>
+<p class="formula">Inflación acumulada (%) = (IPC del mes final ÷ IPC del mes anterior al inicial − 1) × 100</p>
+<p>Se usa el mes anterior al inicial porque el cálculo arranca a <em>principios</em> del primer mes, cuando rigen los precios de fines del mes previo. {e(ej)}</p>
+<h3>Por qué no hay que sumar las inflaciones mensuales</h3>
+<p>Cada aumento se aplica sobre precios que ya subieron. Tres meses de 2% no dan 6%, sino 6,12%. Por eso esta calculadora usa siempre el índice y no la suma de porcentajes.</p>
+<h3>Inflación por región y por rubro</h3>
+<p>El INDEC mide el IPC en seis regiones (GBA, Pampeana, Noreste, Noroeste, Cuyo y Patagonia) y en doce rubros o divisiones, como alimentos y bebidas, vivienda y servicios, transporte o salud. Elegí región y rubro en la calculadora para ver, por ejemplo, cuánto aumentaron los alimentos en la Patagonia.</p>
+<h3>Comparar con el dólar</h3>
+<p>La comparación muestra si el dólar oficial subió más o menos que los precios en el mismo período. Podés elegir el dólar mayorista (tipo de cambio de referencia del BCRA, Comunicación A 3500) o el minorista (promedio vendedor de los bancos que informa el BCRA, Comunicación B 9791). En los dos casos se usa el promedio del mes; no incluye cotizaciones paralelas ni financieras.</p>
+</div>
+</section>
+
+<section class="seccion" aria-labelledby="t-faq" style="padding-top:0">
+<div class="cont angosto">
+<h2 id="t-faq" style="margin-bottom:1.25rem">Preguntas frecuentes</h2>
+{faq_html}
+</div>
+</section>
+
+<section class="seccion" aria-labelledby="t-fuentes" style="padding-top:0">
+<div class="cont angosto prosa">
+<h2 id="t-fuentes">Fuentes y método</h2>
+<ul>
+<li>INDEC, <em>Índice de precios al consumidor (IPC)</em>, base diciembre de 2016 = 100, nivel general, regiones y divisiones. Publicado en la API de series de tiempo de datos.gob.ar. <a href="https://www.indec.gob.ar/indec/web/Nivel4-Tema-3-5-31" rel="noopener">indec.gob.ar</a></li>
+<li>BCRA, tipo de cambio de referencia Comunicación A 3500 (mayorista) y tipo de cambio minorista promedio vendedor (Comunicación B 9791), promedio mensual de valores diarios. <a href="https://www.bcra.gob.ar/" rel="noopener">bcra.gob.ar</a></li>
+<li>Los datos se descargan automáticamente de las fuentes oficiales dos veces por día y se pueden bajar en formato JSON: <a href="/datos/calculadora-inflacion.json">IPC nacional y dólar</a> · <a href="/datos/ipc-rubros-regiones.json">IPC por región y rubro</a>.</li>
+</ul>
+<p>Los cálculos se hacen en tu navegador: los montos que escribís no se envían a ningún servidor. Esta calculadora es informativa y no reemplaza el asesoramiento profesional.</p>
+</div>
+</section>
+"""
+    datos_txt = json.dumps(datos_js, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+    scripts = (f'<script id="datos-calc" type="application/json">{datos_txt}</script>\n'
+               '<script src="/recursos/calculadora.js" defer></script>')
+    return pagina(ruta="/inflacion-acumulada/", titulo=titulo, descripcion=desc, cuerpo=cuerpo,
+                  actual="/inflacion-acumulada/", jsonld=jsonld, scripts=scripts,
+                  og_imagen="/recursos/img/og-inflacion-acumulada.png"), actualizado, s
+
+
+# ---------- portada ----------
+def pagina_inicio(s):
+    u = s["u"]
+    titulo = "Siches Labs · Apps simples y útiles, hechas en Argentina"
+    desc = ("Siches Labs crea aplicaciones simples y útiles para Android y la web. Probá gratis la calculadora "
+            "de inflación acumulada con datos oficiales del INDEC.")
+    jsonld = {"@context": "https://schema.org", "@graph": [
+        {"@type": "Organization", "@id": SITIO + "/#organizacion", "name": "Siches Labs", "url": SITIO + "/",
+         "logo": SITIO + "/recursos/img/icono-512.png", "email": CORREO,
+         "areaServed": {"@type": "Country", "name": "Argentina"}},
+        {"@type": "WebSite", "@id": SITIO + "/#sitio", "url": SITIO + "/", "name": "Siches Labs",
+         "inLanguage": "es-AR", "publisher": {"@id": SITIO + "/#organizacion"}}]}
+    cuerpo = f"""<section class="heroe">
+<div class="cont">
+<div>
+<h1>Apps simples y útiles, hechas en Argentina</h1>
+<p>En Siches Labs creamos herramientas claras para resolver cosas de todos los días, con datos oficiales y sin vueltas. Gratis y sin registrarte.</p>
+<div class="acciones"><a class="boton" href="/inflacion-acumulada/">Calcular la inflación acumulada</a><a class="boton sec" href="#apps">Ver nuestras apps</a></div>
+</div>
+<div class="destello">{SIMBOLO.format(id="dst-heroe")}</div>
+</div>
+</section>
+
+<section class="seccion" id="apps" aria-labelledby="t-apps">
+<div class="cont">
+<h2 id="t-apps">Nuestras apps</h2>
+<div class="tarjetas">
+<article class="tarjeta">
+<span class="etiqueta web">Disponible en la web</span>
+<h3>Calculadora de inflación acumulada</h3>
+<p>Calculá cuánto subieron los precios entre dos meses con el IPC del INDEC, por región y rubro, y compará con el dólar oficial. Datos hasta {nombre(u)}.</p>
+<a class="boton" href="/inflacion-acumulada/">Usar la calculadora</a>
+</article>
+<article class="tarjeta">
+<span class="etiqueta">Próximamente en Google Play</span>
+<h3>Inflación acumulada para Android</h3>
+<p>La misma calculadora en tu teléfono, con los datos guardados para usarla sin conexión y actualización automática.</p>
+</article>
+</div>
+</div>
+</section>
+
+<section class="seccion" aria-labelledby="t-como" style="background:#fff;border-top:1px solid #E2DEEA;border-bottom:1px solid #E2DEEA">
+<div class="cont">
+<h2 id="t-como">Cómo trabajamos</h2>
+<div class="tarjetas">
+<div class="tarjeta"><h3>Datos oficiales</h3><p>Usamos fuentes públicas y documentadas, como el INDEC y el Banco Central, y decimos siempre de dónde sale cada número.</p></div>
+<div class="tarjeta"><h3>Tu información es tuya</h3><p>Nuestras apps no piden cuentas ni recopilan datos personales. Los cálculos se hacen en tu dispositivo.</p></div>
+<div class="tarjeta"><h3>Simples de usar</h3><p>Pantallas claras, pensadas para resolver una cosa bien y rápido, en el celular o en la computadora.</p></div>
+</div>
+</div>
+</section>
+
+<section class="seccion" id="contacto" aria-labelledby="t-contacto">
+<div class="cont prosa">
+<h2 id="t-contacto">Contacto</h2>
+<p>Para consultas, sugerencias o soporte, escribinos a <a href="mailto:{CORREO}">{CORREO}</a>.</p>
+</div>
+</section>
+"""
+    return pagina(ruta="/", titulo=titulo, descripcion=desc, cuerpo=cuerpo, actual="/", jsonld=jsonld)
+
+
+def pagina_privacidad():
+    cuerpo = f"""<div class="cont angosto prosa" style="padding-top:2.5rem">
+<h1>Política de privacidad</h1>
+<p class="fecha">Última actualización: 12/12/2026</p>
+<p>Esta política explica cómo tratan la información el sitio sicheslabs.com y las aplicaciones para Android publicadas por Siches Labs en Google Play. Si una aplicación necesita reglas distintas, tiene su propia sección más abajo.</p>
+<h2>1. Información que recopilamos</h2>
+<p>Nuestras aplicaciones no piden que crees una cuenta y no recopilan datos personales, como nombre, correo electrónico, ubicación, contactos, fotos o identificadores del dispositivo. Los datos que generás al usar una aplicación se guardan solo en tu teléfono.</p>
+<h2>2. Publicidad y análisis</h2>
+<p>Nuestras aplicaciones no muestran publicidad ni usan herramientas de análisis o seguimiento de terceros. Si eso cambia, vamos a actualizar esta política antes de publicar la nueva versión.</p>
+<h2>3. Sitio web</h2>
+<p>El sitio sicheslabs.com no usa cookies ni herramientas de análisis o seguimiento. La calculadora de inflación hace las cuentas en tu navegador: los montos y fechas que elegís no se envían a ningún servidor. El sitio está alojado en GitHub Pages, que puede registrar datos técnicos de las visitas (como la dirección IP) por motivos de seguridad, según la <a href="https://docs.github.com/es/site-policy/privacy-policies/github-general-privacy-statement">declaración de privacidad de GitHub</a>.</p>
+<h2>4. Datos que procesa Google Play</h2>
+<p>Al descargar una aplicación desde Google Play, Google puede tratar datos según su propia política de privacidad, disponible en <a href="https://policies.google.com/privacy">policies.google.com/privacy</a>. Siches Labs no controla ese tratamiento.</p>
+<h2>5. Menores de edad</h2>
+<p>Nuestras aplicaciones no están dirigidas especialmente a menores de 13 años y no recopilan datos de ninguna persona.</p>
+<h2>6. Cambios en esta política</h2>
+<p>Si modificamos esta política, vamos a publicar la nueva versión en esta página con la fecha de actualización.</p>
+<h2>7. Contacto</h2>
+<p>Si tenés preguntas sobre esta política, escribinos a <a href="mailto:{CORREO}">{CORREO}</a>.</p>
+<h2 id="inflacion-acumulada">Aplicación «Inflación acumulada»</h2>
+<p>Inflación acumulada descarga al abrirse y una vez por día un archivo público con los datos del INDEC y del BCRA desde sicheslabs.com, alojado en GitHub Pages. La descarga no envía datos tuyos. Como en toda conexión a internet, el servidor recibe la dirección IP del teléfono, y GitHub puede registrarla por seguridad según su propia política de privacidad.</p>
+</div>
+"""
+    return pagina(ruta="/politica-de-privacidad.html", titulo="Política de privacidad · Siches Labs",
+                  descripcion="Cómo tratan la información el sitio y las aplicaciones de Siches Labs.",
+                  cuerpo=cuerpo, actual="/politica-de-privacidad.html")
+
+
+def pagina_404():
+    cuerpo = """<div class="cont angosto prosa" style="padding:4rem 1.25rem">
+<h1>No encontramos esta página</h1>
+<p>Puede que la dirección esté mal escrita o que la página se haya movido.</p>
+<div class="acciones"><a class="boton" href="/inflacion-acumulada/">Ir a la calculadora de inflación</a><a class="boton sec" style="color:#4B3F72" href="/">Ir al inicio</a></div>
+</div>
+"""
+    return pagina(ruta="/404.html", titulo="Página no encontrada · Siches Labs",
+                  descripcion="La página que buscás no existe.", cuerpo=cuerpo, actual="", indexable=False)
+
+
+def sitemap(fecha_datos):
+    urls = [("/", fecha_datos), ("/inflacion-acumulada/", fecha_datos), ("/politica-de-privacidad.html", dt.date(2026, 12, 12))]
+    filas = "".join(f"<url><loc>{SITIO}{p}</loc><lastmod>{f.isoformat()}</lastmod></url>" for p, f in urls)
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{filas}</urlset>\n')
+
+
+def main():
+    calc, rr = cargar()
+    infl, actualizado, s = pagina_inflacion(calc, rr)
+    escribir("inflacion-acumulada/index.html", infl)
+    escribir("index.html", pagina_inicio(s))
+    escribir("politica-de-privacidad.html", pagina_privacidad())
+    escribir("404.html", pagina_404())
+    escribir("sitemap.xml", sitemap(actualizado))
+    print(f"Sitio generado con datos hasta {nombre(s['u'])}")
+
+
+if __name__ == "__main__":
+    main()
