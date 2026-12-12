@@ -1,0 +1,38 @@
+name: Actualizar datos de la calculadora de inflación
+
+on:
+  schedule:
+    # 09:15 y 19:30 hora de Buenos Aires (UTC-3). El INDEC publica el IPC a las 16:00.
+    - cron: "15 12 * * *"
+    - cron: "30 22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: actualizar-datos
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Bajar datos oficiales
+        run: python scripts/actualizar_datos.py
+      - name: Guardar si cambió
+        run: |
+          if [ -z "$(git status --porcelain datos/)" ]; then
+            echo "Sin cambios en los datos"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos/calculadora-inflacion.json
+          git commit -m "Actualiza datos de inflación y dólar"
+          git push
