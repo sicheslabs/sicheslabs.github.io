@@ -99,6 +99,14 @@
 "use strict";
 var FIN = "https://sicheslabs.goatcounter.com/count";
 var activo = /(^|\.)sicheslabs\.com$/.test(location.hostname) && !navigator.webdriver;
+try {
+if (location.hash === "#no-contar" || location.hash === "#toggle-goatcounter") {
+if (localStorage.getItem("no-contar")) localStorage.removeItem("no-contar");
+else localStorage.setItem("no-contar", "1");
+history.replaceState(null, "", location.pathname + location.search);
+}
+if (localStorage.getItem("no-contar")) activo = false;
+} catch (e) {  }
 function enviar(d) {
 if (!activo) return;
 d.s = screen.width;

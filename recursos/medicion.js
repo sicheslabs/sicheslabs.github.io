@@ -7,6 +7,16 @@
   var FIN = "https://__CONTADOR__.goatcounter.com/count";
   // Solo mide en el sitio publicado y no en navegadores automatizados.
   var activo = /(^|\.)sicheslabs\.com$/.test(location.hostname) && !navigator.webdriver;
+  // Para no contar las visitas propias: abrir sicheslabs.com/#no-contar una vez en cada navegador
+  // (y otra vez para volver a contar). Es la única marca que se guarda, y solo en ese navegador.
+  try {
+    if (location.hash === "#no-contar" || location.hash === "#toggle-goatcounter") {
+      if (localStorage.getItem("no-contar")) localStorage.removeItem("no-contar");
+      else localStorage.setItem("no-contar", "1");
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+    if (localStorage.getItem("no-contar")) activo = false;
+  } catch (e) { /* almacenamiento bloqueado */ }
 
   function enviar(d) {
     if (!activo) return;
