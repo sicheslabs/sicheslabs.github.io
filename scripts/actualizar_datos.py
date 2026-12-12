@@ -6,6 +6,8 @@
 - Dólar: tipo de cambio de referencia del BCRA (Comunicación A 3500, mayorista),
   promedio mensual de valores diarios. Historia: datos.gob.ar (serie
   168.1_T_CAMBI500_D_0_0_17); meses recientes: API de Estadísticas Cambiarias del BCRA.
+- Dólar minorista: tipo de cambio minorista del BCRA (promedio vendedor de las entidades,
+  Comunicación B 9791), variable 4 de la API de Principales Variables v4.0, promedio mensual.
 
 Solo usa la biblioteca estándar. Si algo no cierra, termina con error y no toca el archivo.
 """
@@ -22,6 +24,8 @@ URL_USD_HIST = ("https://apis.datos.gob.ar/series/api/series/?ids=168.1_T_CAMBI5
                 "&collapse=month&collapse_aggregation=avg&start_date=2016-12-01&limit=1000&format=json")
 URL_BCRA = ("https://api.bcra.gob.ar/estadisticascambiarias/v1.0/Cotizaciones/USD"
             "?fechadesde={d}&fechahasta={h}&limit=1000&offset={o}")
+URL_MINORISTA = ("https://api.bcra.gob.ar/estadisticas/v4.0/monetarias/4"
+                 "?desde=2016-12-01&hasta={h}&limit=3000&offset={o}")
 SALIDA_RUBROS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "datos", "ipc-rubros-regiones.json")
 URL_SERIES = "https://apis.datos.gob.ar/series/api/series/?ids={ids}&limit=1000&format=json&start_date=2016-12-01"
 REGIONES = [("NAL", "Nacional"), ("GBA", "GBA"), ("ANA", "Pampeana"), ("NEA", "Noreste"),
@@ -106,7 +110,28 @@ def bcra(hoy):
             return out
 
 
-def armar(ipc_vals, usd_vals, parcial, anterior, ahora):
+def minorista(hoy):
+    """Promedio mensual del dólar minorista (BCRA, variable 4). Devuelve (valores, último mes parcial)."""
+    diarios, offset = {}, 0
+    while True:
+        r = bajar(URL_MINORISTA.format(h=hoy.isoformat(), o=offset))
+        res = r.get("results") or []
+        det = res[0].get("detalle") if res else []
+        det = det or []
+        for x in det:
+            if x.get("valor") is not None:
+                diarios.setdefault(mes(x["fecha"]), {})[x["fecha"][:10]] = float(x["valor"])
+        total = ((r.get("metadata") or {}).get("resultset") or {}).get("count", 0)
+        offset += len(det)
+        if not det or offset >= total:
+            break
+    tope = hoy.strftime("%Y-%m")
+    pares = sorted((m, sum(d.values()) / len(d)) for m, d in diarios.items() if DESDE <= m <= tope)
+    valores = serie_continua(pares, "Dólar minorista")
+    return [round(v, 2) for v in valores], pares[-1][0] == tope
+
+
+def armar(ipc_vals, usd_vals, parcial, anterior, ahora, min_vals=None, min_parcial=False):
     datos = {
         "version": 1,
         "actualizado": ahora,
@@ -117,11 +142,17 @@ def armar(ipc_vals, usd_vals, parcial, anterior, ahora):
                             "promedio mensual",
                   "desde": DESDE, "valores": usd_vals, "ultimo_mes_parcial": parcial},
     }
+    if min_vals is not None:
+        datos["dolar_minorista"] = {
+            "fuente": "BCRA, tipo de cambio minorista, promedio vendedor de las entidades "
+                      "(Comunicación B 9791), promedio mensual",
+            "desde": DESDE, "valores": min_vals, "ultimo_mes_parcial": min_parcial}
+    claves = [k for k in ("ipc", "dolar", "dolar_minorista") if k in datos]
     if anterior:
-        for k in ("ipc", "dolar"):
-            if len(datos[k]["valores"]) < len(anterior[k]["valores"]):
+        for k in claves:
+            if k in anterior and len(datos[k]["valores"]) < len(anterior[k]["valores"]):
                 raise SystemExit(f"{k}: la serie nueva es más corta que la publicada; no se actualiza")
-        if all(datos[k] == anterior[k] for k in ("ipc", "dolar")):
+        if all(datos[k] == anterior.get(k) for k in claves):
             datos["actualizado"] = anterior["actualizado"]
     return datos
 
@@ -192,9 +223,11 @@ def main():
     anterior = leer(SALIDA)
     ipc_vals = ipc(bajar(URL_IPC))
     usd_vals, parcial = dolar(bajar(URL_USD_HIST), bcra(hoy), hoy)
-    datos = armar(ipc_vals, usd_vals, parcial, anterior, ahora)
+    min_vals, min_parcial = minorista(hoy)
+    datos = armar(ipc_vals, usd_vals, parcial, anterior, ahora, min_vals, min_parcial)
     guardar(SALIDA, datos)
-    print(f"IPC: {len(ipc_vals)} meses; dólar: {len(usd_vals)} meses (último parcial: {parcial})")
+    print(f"IPC: {len(ipc_vals)} meses; dólar: {len(usd_vals)} meses (último parcial: {parcial}); "
+          f"minorista: {len(min_vals)} meses")
     rubros = armar_rubros(rubros_regiones(), leer(SALIDA_RUBROS), ahora)
     guardar(SALIDA_RUBROS, rubros)
     print(f"Rubros y regiones: {sum(len(v) for v in rubros['series'].values())} series")
