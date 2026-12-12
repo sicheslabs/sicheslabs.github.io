@@ -21,6 +21,8 @@ MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto
 BASE = 2016 * 12 + 11  # índice 0 = diciembre de 2016
 AR = dt.timezone(dt.timedelta(hours=-3))
 CORREO = "sicheslabs@gmail.com"
+# Código del sitio en GoatCounter (analítica sin cookies): https://<código>.goatcounter.com
+CONTADOR = "sicheslabs"
 
 
 # ---------- utilidades ----------
@@ -69,6 +71,15 @@ def e(s):
 def fecha_ar(iso):
     t = dt.datetime.fromisoformat(iso.replace("Z", "+00:00")).astimezone(AR)
     return t.date()
+
+
+def js_medicion():
+    """Script de medición sin cookies, sin comentarios, para insertar al final de cada página."""
+    js = leer("recursos/medicion.js").replace("__CONTADOR__", CONTADOR)
+    js = re.sub(r"/\*.*?\*/", "", js, flags=re.S)
+    js = re.sub(r"\s*//[^\n\"]*\n", "\n", js)
+    js = re.sub(r"\n\s*", "\n", js)
+    return "<script>" + js.strip() + "</script>"
 
 
 def css_min(css):
@@ -151,6 +162,7 @@ def pagina(*, ruta, titulo, descripcion, cuerpo, actual, jsonld=None, extra_head
 </ul>
 </div>
 </footer>
+{js_medicion()}
 {scripts}
 </body>
 </html>
@@ -514,7 +526,9 @@ def pagina_privacidad():
 <h2>2. Publicidad y análisis</h2>
 <p>Nuestras aplicaciones no muestran publicidad ni usan herramientas de análisis o seguimiento de terceros. Si eso cambia, vamos a actualizar esta política antes de publicar la nueva versión.</p>
 <h2>3. Sitio web</h2>
-<p>El sitio sicheslabs.com no usa cookies ni herramientas de análisis o seguimiento. La calculadora de inflación hace las cuentas en tu navegador: los montos y fechas que elegís no se envían a ningún servidor. El sitio está alojado en GitHub Pages, que puede registrar datos técnicos de las visitas (como la dirección IP) por motivos de seguridad, según la <a href="https://docs.github.com/es/site-policy/privacy-policies/github-general-privacy-statement">declaración de privacidad de GitHub</a>.</p>
+<p>El sitio sicheslabs.com no usa cookies ni guarda información en tu navegador. La calculadora de inflación hace las cuentas en tu navegador: los montos y las fechas que elegís no se envían a ningún servidor.</p>
+<p>Para saber cuántas personas visitan el sitio y cómo se usa la calculadora, usamos GoatCounter, un servicio de estadísticas que funciona sin cookies. Por cada página vista recibe la dirección de la página, el sitio desde el que llegaste, el navegador, el sistema operativo, el idioma, el ancho de la pantalla y el país aproximado, que deduce de la dirección IP. En la calculadora también cuenta, de forma anónima, qué opciones se usan: si se hizo un cálculo, qué región y rubro se eligieron, si se comparó con el dólar mayorista o minorista y si se compartió el enlace. GoatCounter no guarda la dirección IP ni identificadores de tu dispositivo y solo conserva totales agregados, que no permiten identificarte. Sus servidores están en la Unión Europea y su tratamiento se rige por la <a href="https://www.goatcounter.com/help/privacy">política de privacidad de GoatCounter</a>. Si tu navegador bloquea estas estadísticas, el sitio funciona igual.</p>
+<p>El sitio está alojado en GitHub Pages, que puede registrar datos técnicos de las visitas (como la dirección IP) por motivos de seguridad, según la <a href="https://docs.github.com/es/site-policy/privacy-policies/github-general-privacy-statement">declaración de privacidad de GitHub</a>.</p>
 <h2>4. Datos que procesa Google Play</h2>
 <p>Al descargar una aplicación desde Google Play, Google puede tratar datos según su propia política de privacidad, disponible en <a href="https://policies.google.com/privacy">policies.google.com/privacy</a>. Siches Labs no controla ese tratamiento.</p>
 <h2>5. Menores de edad</h2>

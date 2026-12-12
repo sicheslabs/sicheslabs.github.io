@@ -42,6 +42,32 @@
     if (q.get("dolar") === "minorista" || q.get("dolar") === "mayorista") { estado.dolar = true; estado.tipo = q.get("dolar"); }
   })();
 
+  // ---------- Medición de uso (anónima: no envía montos ni fechas) ----------
+  // Un "cálculo" se cuenta cuando la persona cambia algo y deja el resultado quieto 2,5 s;
+  // región, rubro y dólar se cuentan una vez por visita para cada opción elegida.
+  var enviados = {}, usoPropio = false, ultimaFirma = "", espera = null, calculos = 0;
+  var medir = function (nombre, titulo, repetir) {
+    if (!window.sichesMedir || (!repetir && enviados[nombre])) return;
+    enviados[nombre] = 1;
+    window.sichesMedir(nombre, titulo);
+  };
+  function medirCalculo() {
+    if (!usoPropio) return;
+    clearTimeout(espera);
+    espera = setTimeout(function () {
+      var firma = [estado.y1, estado.m1, estado.y2, estado.m2, estado.region, estado.rubro, estado.dolar && estado.tipo, estado.monto].join("|");
+      if (firma === ultimaFirma || calculos >= 30) return;
+      ultimaFirma = firma;
+      calculos++;
+      medir("calculadora-calculo", "Calculadora: cálculo realizado", true);
+      medir("calculadora-region-" + estado.region, "Calculadora: región " + nomRegion());
+      medir("calculadora-rubro-" + estado.rubro, "Calculadora: rubro " + nomRubro());
+      if (estado.dolar) medir("calculadora-dolar-" + estado.tipo, "Calculadora: comparó con el dólar " + estado.tipo);
+    }, 2500);
+  }
+  var usar = function () { usoPropio = true; calcular(); };
+  if (/[?&]desde=/.test(location.search)) medir("calculadora-enlace-abierto", "Calculadora: abrieron un enlace compartido");
+
   function guardarUrl() {
     var p = new URLSearchParams();
     var dd = function (y, m) { return y + "-" + (m < 10 ? "0" : "") + m; };
@@ -99,6 +125,7 @@
       $("calc-ok").classList.toggle("oculto", !!err);
       guardarUrl();
       if (err) { $("evo-graf").innerHTML = ""; $("evo-tabla").innerHTML = ""; return; }
+      medirCalculo();
 
       var r = V[i2] / V[i1 - 1], p = (r - 1) * 100, nec = estado.monto * r;
       $("res-monto").textContent = "$ " + nf(nec, 2);
@@ -235,40 +262,43 @@
     var d = monto.value.replace(/\D/g, "").slice(0, 13);
     estado.monto = d ? +d : 0;
     fmtMonto();
-    calcular();
+    usar();
   });
   [["m1", "m1"], ["y1", "y1"], ["m2", "m2"], ["y2", "y2"]].forEach(function (p) {
     var s = $(p[0]);
     s.value = String(estado[p[1]]);
-    s.addEventListener("change", function () { estado[p[1]] = +s.value; calcular(); });
+    s.addEventListener("change", function () { estado[p[1]] = +s.value; usar(); });
   });
   [["region", "region"], ["rubro", "rubro"]].forEach(function (p) {
     var s = $(p[0]);
     s.value = estado[p[1]];
-    s.addEventListener("change", function () { estado[p[1]] = s.value; calcular(); });
+    s.addEventListener("change", function () { estado[p[1]] = s.value; usar(); });
   });
-  var alternarDolar = function () { estado.dolar = !estado.dolar; calcular(); };
+  var alternarDolar = function () { estado.dolar = !estado.dolar; usar(); };
   $("btn-dolar").addEventListener("click", alternarDolar);
   $("evo-dolar").addEventListener("click", alternarDolar);
   document.querySelectorAll("[data-tipo]").forEach(function (b) {
-    b.addEventListener("click", function () { estado.tipo = b.dataset.tipo; calcular(); });
+    b.addEventListener("click", function () { estado.tipo = b.dataset.tipo; usar(); });
   });
   document.querySelectorAll("[data-vista]").forEach(function (b) {
     b.addEventListener("click", function () {
       estado.vista = b.dataset.vista;
+      medir("calculadora-vista-" + estado.vista, "Calculadora: vista " + (estado.vista === "anual" ? "anual" : "mes a mes"));
       document.querySelectorAll("[data-vista]").forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
-      calcular();
+      usar();
     });
   });
   document.querySelectorAll("[data-grafico]").forEach(function (b) {
     b.addEventListener("click", function () {
       estado.grafico = b.dataset.grafico;
+      medir("calculadora-grafico-" + estado.grafico, "Calculadora: gráfico de " + estado.grafico);
       document.querySelectorAll("[data-grafico]").forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
-      calcular();
+      usar();
     });
   });
   $("btn-compartir").addEventListener("click", function () {
     var url = location.href, b = this;
+    medir("calculadora-compartir", "Calculadora: copió o compartió el enlace", true);
     var listo = function () { b.textContent = "Enlace copiado"; setTimeout(function () { b.textContent = "Copiar enlace de este cálculo"; }, 2500); };
     if (navigator.share && matchMedia("(pointer:coarse)").matches) {
       navigator.share({ title: document.title, url: url }).catch(function () {});
