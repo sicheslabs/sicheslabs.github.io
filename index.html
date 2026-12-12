@@ -95,6 +95,33 @@
 </ul>
 </div>
 </footer>
+<script>(function () {
+"use strict";
+var FIN = "https://sicheslabs.goatcounter.com/count";
+var activo = /(^|\.)sicheslabs\.com$/.test(location.hostname) && !navigator.webdriver;
+function enviar(d) {
+if (!activo) return;
+d.s = screen.width;
+d.rnd = Math.random().toString(36).slice(2, 7);
+var q = [];
+for (var k in d) if (d[k]) q.push(k + "=" + encodeURIComponent(d[k]));
+var url = FIN + "?" + q.join("&");
+try { if (navigator.sendBeacon && navigator.sendBeacon(url)) return; } catch (e) {  }
+new Image().src = url;
+}
+var canon = document.querySelector('link[rel="canonical"]');
+var ruta = canon ? new URL(canon.href).pathname : location.pathname;
+var orig = new URLSearchParams(location.search), camp = new URLSearchParams();
+["utm_source", "utm_medium", "utm_campaign", "ref"].forEach(function (k) { if (orig.get(k)) camp.set(k, orig.get(k)); });
+var vista = function () { enviar({ p: ruta, t: document.title, r: document.referrer, q: camp.toString() ? "?" + camp : "" }); };
+if (document.visibilityState === "visible" || !("visibilityState" in document)) vista();
+else document.addEventListener("visibilitychange", function f() {
+if (document.visibilityState !== "visible") return;
+document.removeEventListener("visibilitychange", f);
+vista();
+});
+window.sichesMedir = function (nombre, titulo) { enviar({ p: nombre, t: titulo, e: "true" }); };
+})();</script>
 
 </body>
 </html>

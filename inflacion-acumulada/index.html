@@ -173,6 +173,33 @@
 </ul>
 </div>
 </footer>
+<script>(function () {
+"use strict";
+var FIN = "https://sicheslabs.goatcounter.com/count";
+var activo = /(^|\.)sicheslabs\.com$/.test(location.hostname) && !navigator.webdriver;
+function enviar(d) {
+if (!activo) return;
+d.s = screen.width;
+d.rnd = Math.random().toString(36).slice(2, 7);
+var q = [];
+for (var k in d) if (d[k]) q.push(k + "=" + encodeURIComponent(d[k]));
+var url = FIN + "?" + q.join("&");
+try { if (navigator.sendBeacon && navigator.sendBeacon(url)) return; } catch (e) {  }
+new Image().src = url;
+}
+var canon = document.querySelector('link[rel="canonical"]');
+var ruta = canon ? new URL(canon.href).pathname : location.pathname;
+var orig = new URLSearchParams(location.search), camp = new URLSearchParams();
+["utm_source", "utm_medium", "utm_campaign", "ref"].forEach(function (k) { if (orig.get(k)) camp.set(k, orig.get(k)); });
+var vista = function () { enviar({ p: ruta, t: document.title, r: document.referrer, q: camp.toString() ? "?" + camp : "" }); };
+if (document.visibilityState === "visible" || !("visibilityState" in document)) vista();
+else document.addEventListener("visibilitychange", function f() {
+if (document.visibilityState !== "visible") return;
+document.removeEventListener("visibilitychange", f);
+vista();
+});
+window.sichesMedir = function (nombre, titulo) { enviar({ p: nombre, t: titulo, e: "true" }); };
+})();</script>
 <script id="datos-calc" type="application/json">{"ipc":{"desde":"2016-12","valores":[100.0,101.5859,103.6859,106.1476,108.9667,110.5301,111.8477,113.7852,115.3819,117.5719,119.3528,120.994,124.7956,126.9887,130.0606,133.1054,136.7512,139.5893,144.8053,149.2966,155.1034,165.2383,174.1473,179.6388,184.2552,189.6101,196.7501,205.9571,213.0517,219.5691,225.537,230.494,239.6077,253.7102,262.0661,273.2158,283.4442,289.8299,295.666,305.5515,310.1243,314.9087,321.9738,328.2014,337.0632,346.6207,359.657,371.0211,385.8826,401.5071,415.8595,435.8657,453.6503,468.725,483.6049,498.0987,510.3942,528.4968,547.0802,560.9184,582.4575,605.0317,633.4341,676.0566,716.9399,753.147,793.0278,851.761,911.1316,967.3076,1028.706,1079.2787,1134.5875,1202.979,1282.7091,1381.1601,1497.2147,1613.5895,1709.6115,1818.0838,2044.2832,2304.9242,2496.273,2816.0628,3533.1922,4261.5324,4825.7881,5357.0929,5830.2271,6073.7165,6351.7145,6607.7479,6883.4412,7122.2421,7313.9542,7491.4314,7694.0075,7864.1257,8052.9927,8353.3158,8585.6078,8714.4871,8855.5681,9023.973,9193.2441,9384.0922,9603.8623,9841.3581,10121.3715,10413.0309,10714.6255,11077.0608,11363.0904,11607.3937,11826.4103,12076.3937,12276.766,12514.1508,12785.9321]},"dolar":{"valores":[15.84,15.89,15.58,15.53,15.34,15.69,16.09,17.15,17.43,17.23,17.46,17.49,17.72,19.02,19.85,20.23,20.27,23.56,26.61,27.67,29.88,38.55,37.03,36.34,37.9,37.4,38.34,41.19,43.11,44.88,43.78,42.45,52.46,56.59,58.51,59.73,59.88,59.99,61.34,63.25,65.68,67.71,69.55,71.38,73.25,75.18,77.54,79.9,82.64,85.85,88.72,91.1,92.73,94.1,95.26,96.21,97.2,98.27,99.22,100.33,101.88,103.93,106.38,109.37,113.18,117.79,122.65,128.39,135.26,143.13,152.05,162.1,172.45,182.12,191.97,202.91,215.78,231.14,248.31,266.05,321.62,350.0,350.02,353.47,633.76,817.91,834.17,850.84,868.13,885.99,903.61,923.82,942.93,962.06,981.51,1001.44,1021.87,1042.84,1058.1,1068.71,1124.42,1149.27,1181.08,1266.4,1328.65,1401.21,1437.42,1428.81,1447.36,1449.8,1408.63,1395.98,1381.41,1410.38,1450.88,1485.98,1499.92,1513.77,1524.64,1567.18,1621.86],"ultimo_mes_parcial":true},"dolar_minorista":{"valores":[16.07,16.15,15.87,15.8,15.65,15.99,16.39,17.46,17.7,17.52,17.75,17.77,18.03,19.34,20.14,20.54,20.53,24.22,27.25,28.27,30.88,39.39,38.08,37.49,38.84,38.43,39.43,42.54,44.35,46.09,44.96,43.75,54.65,58.79,61.4,63.01,63.01,62.98,63.58,65.2,67.87,70.05,72.52,75.32,77.49,79.43,83.13,85.48,88.18,91.47,94.0,96.64,98.53,99.61,100.62,101.62,102.57,103.78,104.77,105.83,107.44,109.48,111.95,114.92,118.7,123.2,127.99,135.21,142.29,150.42,159.47,169.15,179.98,189.61,199.09,210.34,223.62,241.49,260.95,279.59,337.29,366.88,367.42,371.66,687.36,863.96,880.6,895.13,911.85,927.36,942.2,961.71,981.82,996.49,1013.2,1030.78,1049.33,1070.72,1087.29,1098.77,1151.43,1170.52,1198.46,1287.6,1343.78,1423.61,1465.28,1455.45,1471.59,1469.94,1431.88,1418.62,1407.29,1419.19,1471.46,1509.04,1521.62,1534.78,1545.81,1592.01,1646.54],"ultimo_mes_parcial":true},"regiones":[{"id":"NAL","nombre":"Nacional"},{"id":"GBA","nombre":"GBA"},{"id":"ANA","nombre":"Pampeana"},{"id":"NEA","nombre":"Noreste"},{"id":"NOA","nombre":"Noroeste"},{"id":"UYO","nombre":"Cuyo"},{"id":"NIA","nombre":"Patagonia"}],"rubros":[{"id":"GEN","nombre":"Nivel general"},{"id":"ALIMEN","nombre":"Alimentos y bebidas no alcohólicas"},{"id":"BEBIDA","nombre":"Bebidas alcohólicas y tabaco"},{"id":"PRENDA","nombre":"Prendas de vestir y calzado"},{"id":"VIVIEN","nombre":"Vivienda, agua, electricidad, gas y otros combustibles"},{"id":"EQUIPA","nombre":"Equipamiento y mantenimiento del hogar"},{"id":"SALUD","nombre":"Salud"},{"id":"TRANSP","nombre":"Transporte"},{"id":"COMUNI","nombre":"Comunicación"},{"id":"RECREA","nombre":"Recreación y cultura"},{"id":"EDUCAC","nombre":"Educación"},{"id":"RESTAU","nombre":"Restaurantes y hoteles"},{"id":"BIENES","nombre":"Bienes y servicios varios"}]}</script>
 <script src="/recursos/calculadora.js" defer></script>
 </body>
