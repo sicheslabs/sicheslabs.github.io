@@ -25,14 +25,16 @@ jobs:
           python-version: "3.12"
       - name: Bajar datos oficiales
         run: python scripts/actualizar_datos.py
+      - name: Regenerar páginas con los datos nuevos
+        run: python scripts/generar_sitio.py
       - name: Guardar si cambió
         run: |
-          if [ -z "$(git status --porcelain datos/)" ]; then
+          if [ -z "$(git status --porcelain)" ]; then
             echo "Sin cambios en los datos"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add datos/
+          git add datos/ index.html inflacion-acumulada/ politica-de-privacidad.html 404.html sitemap.xml
           git commit -m "Actualiza datos de inflación y dólar"
           git push

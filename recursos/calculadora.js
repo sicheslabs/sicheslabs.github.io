@@ -1,0 +1,281 @@
+/* Calculadora de inflación acumulada · Siches Labs
+   Datos: IPC del INDEC (base dic 2016 = 100) y tipo de cambio del BCRA.
+   Inflación acumulada = IPC(mes final) / IPC(mes anterior al inicial) − 1. */
+(function () {
+  "use strict";
+  var D = JSON.parse(document.getElementById("datos-calc").textContent);
+  var MES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  var MES_C = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  var NS = "http://www.w3.org/2000/svg";
+  var $ = function (id) { return document.getElementById(id); };
+
+  // Índice 0 = diciembre de 2016 (primer dato de todas las series).
+  var BASE = 2016 * 12 + 11;
+  var idx = function (y, m) { return y * 12 + (m - 1) - BASE; };
+  var anio = function (i) { return Math.floor((i + BASE) / 12); };
+  var mes = function (i) { return ((i + BASE) % 12) + 1; };
+  var nombre = function (i) { return MES[mes(i) - 1] + " de " + anio(i); };
+  var corto = function (i) { return MES_C[mes(i) - 1] + " " + String(anio(i)).slice(2); };
+
+  var nf = function (x, d) {
+    var s = Math.abs(x).toLocaleString("es-AR", { minimumFractionDigits: d, maximumFractionDigits: d });
+    return (x < 0 && s.replace(/[0,.]/g, "") !== "" ? "−" : "") + s;
+  };
+  var pct = function (x, d) { return nf(x, d) + "%"; };
+
+  var series = { "NAL|GEN": D.ipc };
+  var estado = {
+    monto: 100000, m1: 1, y1: anio(D.ipc.valores.length - 1), m2: mes(D.ipc.valores.length - 1), y2: anio(D.ipc.valores.length - 1),
+    region: "NAL", rubro: "GEN", dolar: false, tipo: "mayorista", vista: "anual", grafico: "lineas"
+  };
+
+  // Estado inicial desde la dirección (permite compartir un cálculo).
+  (function () {
+    var q = new URLSearchParams(location.search);
+    var ym = function (s) { var m = /^(\d{4})-(\d{2})$/.exec(s || ""); return m ? [+m[1], +m[2]] : null; };
+    var a = ym(q.get("desde")), b = ym(q.get("hasta"));
+    if (a && a[1] >= 1 && a[1] <= 12) { estado.y1 = a[0]; estado.m1 = a[1]; }
+    if (b && b[1] >= 1 && b[1] <= 12) { estado.y2 = b[0]; estado.m2 = b[1]; }
+    var mo = parseInt(q.get("monto"), 10); if (mo > 0) estado.monto = mo;
+    if (q.get("region") && D.regiones.some(function (r) { return r.id === q.get("region"); })) estado.region = q.get("region");
+    if (q.get("rubro") && D.rubros.some(function (r) { return r.id === q.get("rubro"); })) estado.rubro = q.get("rubro");
+    if (q.get("dolar") === "minorista" || q.get("dolar") === "mayorista") { estado.dolar = true; estado.tipo = q.get("dolar"); }
+  })();
+
+  function guardarUrl() {
+    var p = new URLSearchParams();
+    var dd = function (y, m) { return y + "-" + (m < 10 ? "0" : "") + m; };
+    p.set("monto", String(estado.monto));
+    p.set("desde", dd(estado.y1, estado.m1));
+    p.set("hasta", dd(estado.y2, estado.m2));
+    if (estado.region !== "NAL") p.set("region", estado.region);
+    if (estado.rubro !== "GEN") p.set("rubro", estado.rubro);
+    if (estado.dolar) p.set("dolar", estado.tipo);
+    history.replaceState(null, "", location.pathname + "?" + p.toString() + location.hash);
+  }
+
+  var cargando = null;
+  function serieActual(cb) {
+    var k = estado.region + "|" + estado.rubro;
+    if (series[k]) return cb(series[k].valores);
+    if (!cargando) {
+      cargando = fetch("/datos/ipc-rubros-regiones.json").then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        return r.json();
+      }).then(function (j) {
+        Object.keys(j.series).forEach(function (reg) {
+          Object.keys(j.series[reg]).forEach(function (rub) {
+            if (!(reg === "NAL" && rub === "GEN")) series[reg + "|" + rub] = { valores: j.series[reg][rub] };
+          });
+        });
+      });
+    }
+    cargando.then(function () {
+      var s = series[estado.region + "|" + estado.rubro];
+      cb(s ? s.valores : null);
+    }).catch(function () {
+      cargando = null;
+      cb(null);
+    });
+  }
+
+  var nomRegion = function () { return D.regiones.filter(function (r) { return r.id === estado.region; })[0].nombre; };
+  var nomRubro = function () { return D.rubros.filter(function (r) { return r.id === estado.rubro; })[0].nombre; };
+  var usd = function () { return (estado.tipo === "minorista" ? D.dolar_minorista : D.dolar).valores; };
+  var nomDolar = function () { return estado.tipo === "minorista" ? "Dólar oficial minorista" : "Dólar oficial mayorista"; };
+
+  // ---------- Cálculo principal ----------
+  function calcular() {
+    serieActual(function (V) {
+      var i1 = idx(estado.y1, estado.m1), i2 = idx(estado.y2, estado.m2);
+      var err = "";
+      if (!V) err = "No se pudieron cargar los datos de esa región o rubro. Revisá la conexión y probá de nuevo.";
+      else if (i2 > V.length - 1) err = "El último dato del INDEC es de " + nombre(V.length - 1) + ". Elegí un mes final hasta esa fecha.";
+      else if (i1 < 1) err = "Los datos empiezan en enero de 2017.";
+      else if (i2 < i1) err = "El mes final tiene que ser igual o posterior al inicial.";
+      else if (!(estado.monto > 0)) err = "Ingresá un monto mayor que cero.";
+      $("calc-error").textContent = err;
+      $("calc-error").classList.toggle("oculto", !err);
+      $("calc-ok").classList.toggle("oculto", !!err);
+      guardarUrl();
+      if (err) { $("evo-graf").innerHTML = ""; $("evo-tabla").innerHTML = ""; return; }
+
+      var r = V[i2] / V[i1 - 1], p = (r - 1) * 100, nec = estado.monto * r;
+      $("res-monto").textContent = "$ " + nf(nec, 2);
+      $("res-pct").textContent = pct(p, 2);
+      $("res-periodo").textContent = "De principios de " + nombre(i1) + " a fines de " + nombre(i2) +
+        " · " + nomRubro() + " · " + nomRegion() + " · IPC del INDEC";
+
+      // Comparación con el dólar
+      $("dolar-caja").classList.toggle("oculto", !estado.dolar);
+      $("btn-dolar").setAttribute("aria-pressed", String(estado.dolar));
+      $("evo-dolar").setAttribute("aria-pressed", String(estado.dolar));
+      document.querySelectorAll(".solo-dolar").forEach(function (e) { e.classList.toggle("oculto", !estado.dolar); });
+      document.querySelectorAll("[data-tipo]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.tipo === estado.tipo)); });
+      if (estado.dolar) {
+        var U = usd(), j2 = Math.min(i2, U.length - 1);
+        var d0 = U[i1 - 1], d1 = U[j2], up = (d1 / d0 - 1) * 100;
+        var mx = Math.max(Math.abs(p), Math.abs(up), 1);
+        $("bar-ipc").style.width = Math.max(2, Math.abs(p) / mx * 100).toFixed(1) + "%";
+        $("bar-usd").style.width = Math.max(2, Math.abs(up) / mx * 100).toFixed(1) + "%";
+        $("pct-ipc").textContent = pct(p, 2);
+        $("pct-usd").textContent = pct(up, 2);
+        $("nom-usd").textContent = estado.tipo === "minorista" ? "Dólar minorista" : "Dólar mayorista";
+        $("usd-frase").textContent = up < p
+          ? "El dólar oficial subió menos que los precios: medidas en dólares, las cosas se encarecieron."
+          : "El dólar oficial subió más que los precios: medidas en dólares, las cosas se abarataron.";
+        var parcial = j2 === U.length - 1 && (estado.tipo === "minorista" ? D.dolar_minorista : D.dolar).ultimo_mes_parcial;
+        $("usd-det").textContent = "Dólar promedio: $ " + nf(d0, 2) + " en " + nombre(i1 - 1) + " y $ " + nf(d1, 2) + " en " + nombre(j2) +
+          (parcial ? " (mes en curso)" : "") + ". Tu monto equivalía a US$ " + nf(estado.monto / d0, 2) +
+          "; el monto actualizado equivale a US$ " + nf(nec / d1, 2) + ".";
+      }
+      evolucion(V, i1, i2);
+    });
+  }
+
+  // ---------- Evolución ----------
+  function evolucion(V, i1, i2) {
+    var U = usd(), filas = [], ult = V.length - 1, titulo, sub;
+    if (estado.vista === "anual") {
+      for (var y = 2017; y <= anio(ult); y++) {
+        var e = Math.min(idx(y, 12), ult), b = idx(y - 1, 12);
+        var parcial = e < idx(y, 12);
+        filas.push({
+          et: String(y) + (parcial ? "*" : ""), largo: parcial ? y + " (enero a " + MES[mes(e) - 1] + ")" : String(y),
+          ipc: (V[e] / V[b] - 1) * 100, usd: (U[Math.min(e, U.length - 1)] / U[b] - 1) * 100
+        });
+      }
+      titulo = "Inflación anual " + 2017 + "-" + anio(ult);
+      sub = "Diciembre contra diciembre, en %. " + (mes(ult) < 12 ? "* " + anio(ult) + ": de enero a " + MES[mes(ult) - 1] + ". " : "") + nomRubro() + " · " + nomRegion() + ".";
+    } else {
+      for (var i = i1; i <= i2; i++) {
+        var j = Math.min(i, U.length - 1);
+        filas.push({ et: corto(i), largo: nombre(i), ipc: (V[i] / V[i - 1] - 1) * 100, usd: (U[j] / U[j - 1] - 1) * 100 });
+      }
+      titulo = "Inflación mes a mes de tu período";
+      sub = "Variación de cada mes respecto del anterior, en %, de " + nombre(i1) + " a " + nombre(i2) + ". " + nomRubro() + " · " + nomRegion() + ".";
+    }
+    $("evo-titulo").textContent = titulo;
+    $("evo-sub").textContent = sub;
+    $("ley-usd-txt").textContent = nomDolar();
+    dibujar(filas);
+    tabla(filas);
+  }
+
+  function el(tag, at, txt) {
+    var n = document.createElementNS(NS, tag);
+    for (var k in at) n.setAttribute(k, at[k]);
+    if (txt != null) n.textContent = txt;
+    return n;
+  }
+
+  function dibujar(filas) {
+    var cont = $("evo-graf");
+    cont.innerHTML = "";
+    var W = 640, H = 340, L = 58, R = 24, T = 14, B = 34;
+    var vals = [];
+    filas.forEach(function (f) { vals.push(f.ipc); if (estado.dolar) vals.push(f.usd); });
+    var mx = Math.max.apply(null, vals.concat([0])), mn = Math.min.apply(null, vals.concat([0]));
+    var rango = mx - mn || 1, crudo = rango / 5, pot = Math.pow(10, Math.floor(Math.log10(crudo)));
+    var paso = [1, 2, 2.5, 5, 10].map(function (k) { return k * pot; }).filter(function (k) { return k >= crudo; })[0];
+    var top = Math.ceil(mx / paso) * paso, bot = Math.floor(mn / paso) * paso;
+    if (top === bot) top = bot + paso;
+    var n = filas.length, aw = W - L - R, ah = H - T - B;
+    var X = function (i) { return L + (n === 1 ? aw / 2 : (estado.grafico === "barras" ? (i + 0.5) * aw / n : i * aw / (n - 1))); };
+    var Y = function (v) { return T + (top - v) / (top - bot) * ah; };
+    var svg = el("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-labelledby": "evo-titulo" });
+    for (var v = bot; v <= top + paso / 2; v += paso) {
+      svg.appendChild(el("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: Math.abs(v) < 1e-9 ? "#B9B0D9" : "#ECE9F2", "stroke-width": 1 }));
+      svg.appendChild(el("text", { x: L - 8, y: Y(v) + 4, "text-anchor": "end" }, nf(v, paso % 1 ? 1 : 0) + "%"));
+    }
+    var cada = Math.max(1, Math.ceil(n / 10));
+    filas.forEach(function (f, i) {
+      if (i % cada === 0 || i === n - 1) svg.appendChild(el("text", { x: X(i), y: H - 8, "text-anchor": "middle" }, f.et));
+    });
+    var claves = estado.dolar ? [["ipc", "#4B3F72"], ["usd", "#2A9D8F"]] : [["ipc", "#4B3F72"]];
+    if (estado.grafico === "barras") {
+      var grupo = aw / n * 0.72, bw = grupo / claves.length;
+      claves.forEach(function (c, k) {
+        filas.forEach(function (f, i) {
+          var x = X(i) - grupo / 2 + k * bw, y0 = Y(0), y1 = Y(f[c[0]]);
+          var r = el("rect", { x: x.toFixed(1), y: Math.min(y0, y1).toFixed(1), width: Math.max(1, bw - (n > 40 ? 0 : 1)).toFixed(1), height: Math.max(1, Math.abs(y1 - y0)).toFixed(1), rx: n > 40 ? 0 : 2, fill: c[1] });
+          r.appendChild(el("title", {}, f.largo + ": " + pct(f[c[0]], 1)));
+          svg.appendChild(r);
+        });
+      });
+    } else {
+      claves.forEach(function (c) {
+        var d = filas.map(function (f, i) { return (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(f[c[0]]).toFixed(1); }).join(" ");
+        svg.appendChild(el("path", { d: d, fill: "none", stroke: c[1], "stroke-width": c[0] === "ipc" ? 3 : 2.5, "stroke-linejoin": "round", "stroke-linecap": "round" }));
+        if (n <= 40) filas.forEach(function (f, i) {
+          var p = el("circle", { cx: X(i).toFixed(1), cy: Y(f[c[0]]).toFixed(1), r: i === n - 1 ? 6 : 4, fill: c[1], stroke: "#fff", "stroke-width": 1.5 });
+          p.appendChild(el("title", {}, f.largo + ": " + pct(f[c[0]], 1)));
+          svg.appendChild(p);
+        });
+      });
+    }
+    cont.appendChild(svg);
+  }
+
+  function tabla(filas) {
+    var h = "<table><caption class=\"sr\">" + $("evo-titulo").textContent + "</caption><thead><tr><th scope=\"col\">" +
+      (estado.vista === "anual" ? "Año" : "Mes") + "</th><th scope=\"col\">Inflación</th>" +
+      (estado.dolar ? "<th scope=\"col\">" + nomDolar() + "</th>" : "") + "</tr></thead><tbody>";
+    filas.forEach(function (f) {
+      h += "<tr><th scope=\"row\">" + f.largo + "</th><td class=\"ipc\">" + pct(f.ipc, 1) + "</td>" +
+        (estado.dolar ? "<td class=\"usd\">" + pct(f.usd, 1) + "</td>" : "") + "</tr>";
+    });
+    $("evo-tabla").innerHTML = h + "</tbody></table>";
+  }
+
+  // ---------- Controles ----------
+  var monto = $("monto");
+  var fmtMonto = function () { monto.value = estado.monto ? nf(estado.monto, 0) : ""; };
+  monto.addEventListener("input", function () {
+    var d = monto.value.replace(/\D/g, "").slice(0, 13);
+    estado.monto = d ? +d : 0;
+    fmtMonto();
+    calcular();
+  });
+  [["m1", "m1"], ["y1", "y1"], ["m2", "m2"], ["y2", "y2"]].forEach(function (p) {
+    var s = $(p[0]);
+    s.value = String(estado[p[1]]);
+    s.addEventListener("change", function () { estado[p[1]] = +s.value; calcular(); });
+  });
+  [["region", "region"], ["rubro", "rubro"]].forEach(function (p) {
+    var s = $(p[0]);
+    s.value = estado[p[1]];
+    s.addEventListener("change", function () { estado[p[1]] = s.value; calcular(); });
+  });
+  var alternarDolar = function () { estado.dolar = !estado.dolar; calcular(); };
+  $("btn-dolar").addEventListener("click", alternarDolar);
+  $("evo-dolar").addEventListener("click", alternarDolar);
+  document.querySelectorAll("[data-tipo]").forEach(function (b) {
+    b.addEventListener("click", function () { estado.tipo = b.dataset.tipo; calcular(); });
+  });
+  document.querySelectorAll("[data-vista]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      estado.vista = b.dataset.vista;
+      document.querySelectorAll("[data-vista]").forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
+      calcular();
+    });
+  });
+  document.querySelectorAll("[data-grafico]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      estado.grafico = b.dataset.grafico;
+      document.querySelectorAll("[data-grafico]").forEach(function (o) { o.setAttribute("aria-pressed", String(o === b)); });
+      calcular();
+    });
+  });
+  $("btn-compartir").addEventListener("click", function () {
+    var url = location.href, b = this;
+    var listo = function () { b.textContent = "Enlace copiado"; setTimeout(function () { b.textContent = "Copiar enlace de este cálculo"; }, 2500); };
+    if (navigator.share && matchMedia("(pointer:coarse)").matches) {
+      navigator.share({ title: document.title, url: url }).catch(function () {});
+    } else if (navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(listo, function () {});
+    }
+  });
+  fmtMonto();
+  calcular();
+})();
