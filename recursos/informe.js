@@ -102,7 +102,7 @@
     var regionTxt = e.region === "NAL" ? "en el total del país" : "en la región " + C.nomRegion();
     h += '<div class="inf-conclusion"><p class="fuerte">' + esc("Entre principios de " + C.nombre(i1) + " y fines de " + C.nombre(i2) + ", " +
       rubroTxt + " " + regionTxt + " " + suben + ".") + "</p><p>" +
-      esc("Lo que costaba $ " + C.nf(e.monto, 2) + " al principio cuesta $ " + C.nf(act, 2) + " al final. " +
+      esc(C.textos().ini.replace("{a}", C.nf(e.monto, 2)).replace("{b}", C.nf(act, 2)) + " " +
         (poder >= 0 ? "Con el mismo monto en pesos se compra un " + C.pct(poder, 1) + " menos."
                     : "Con el mismo monto en pesos se compra un " + C.pct(-poder, 1) + " más.")) + "</p></div>";
 

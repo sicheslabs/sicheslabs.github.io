@@ -334,7 +334,7 @@ def pagina_inflacion(calc, rr):
 <section class="calc" aria-label="Calculadora">
 <form class="panel" onsubmit="return false" novalidate>
 <div class="campo">
-<label for="monto">Para comprar algo que costaba</label>
+<label for="monto" id="monto-rotulo">Para comprar algo que costaba</label>
 <div class="monto"><span aria-hidden="true">$</span><input id="monto" name="monto" type="text" inputmode="numeric" autocomplete="off" value="{num(ejemplo_monto, 0)}"></div>
 </div>
 <div class="campo"><span class="rotulo" id="r-desde">a principios de</span>
@@ -357,7 +357,7 @@ def pagina_inflacion(calc, rr):
 <p id="calc-error" class="aviso oculto"></p>
 <div id="calc-ok">
 <div class="resultado">
-<span class="chico">necesitarías</span>
+<span class="chico" id="res-rotulo">necesitarías</span>
 <output id="res-monto" class="grande" for="monto m1 y1 m2 y2 region rubro">$ {num(nec_def, 2)}</output>
 <div class="linea"><span class="chico">Inflación acumulada</span><span id="res-pct" class="pct">{pct(s["anio_actual"], 2)}</span></div>
 <p id="res-periodo" class="nota">De principios de enero de {ya} a fines de {nombre(u)} · Nivel general · Nacional · IPC del INDEC</p>

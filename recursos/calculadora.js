@@ -29,6 +29,17 @@
     region: "NAL", rubro: "GEN", dolar: false, tipo: "mayorista", vista: "anual", grafico: "lineas",
     propioOn: false, propio: 0, concepto: "sueldo"
   };
+  // Textos de arriba y del resultado según lo que se compara (sin valor propio: un precio).
+  var TEXTOS = {
+    compra: { arriba: "Para comprar algo que costaba", resultado: "necesitarías", ini: "Lo que costaba $ {a} al principio cuesta $ {b} al final." },
+    cobro: { arriba: "Si cobrabas", resultado: "para no perder, deberías cobrar", ini: "Lo que se cobraba $ {a} al principio equivale a $ {b} al final." },
+    pago: { arriba: "Si pagabas", resultado: "hoy equivale a pagar", ini: "Lo que se pagaba $ {a} al principio equivale a $ {b} al final." },
+    valor: { arriba: "Si valía", resultado: "hoy equivale a", ini: "Lo que valía $ {a} al principio equivale a $ {b} al final." }
+  };
+  var tipoTexto = function () {
+    if (!estado.propioOn) return "compra";
+    return { sueldo: "cobro", jubilacion: "cobro", alquiler: "pago", cuota: "pago" }[estado.concepto] || "valor";
+  };
   var CONCEPTOS = { sueldo: "tu sueldo", alquiler: "tu alquiler", jubilacion: "tu jubilación", precio: "el precio", cuota: "la cuota", valor: "el valor" };
 
   // Estado inicial desde la dirección (permite compartir un cálculo).
@@ -167,6 +178,9 @@
       $("propio-caja").classList.toggle("oculto", !estado.propioOn);
       $("btn-propio").setAttribute("aria-pressed", String(estado.propioOn));
       $("propio-rotulo").textContent = "Cuánto es a fines de " + nombre(i2);
+      var tx = TEXTOS[tipoTexto()];
+      $("monto-rotulo").textContent = tx.arriba;
+      $("res-rotulo").textContent = tx.resultado;
       $("propio-ini-rotulo").textContent = "Cuánto era a principios de " + nombre(i1);
       $("propio-frase").textContent = estado.propioOn ? frasePropio(estado.monto, estado.propio, r).corta : "";
       evolucion(V, i1, i2);
@@ -369,6 +383,7 @@
   window.sichesCalc = {
     D: D, estado: estado, serieActual: serieActual, idx: idx, anio: anio, mes: mes, nombre: nombre, corto: corto,
     nf: nf, pct: pct, MES: MES, usd: usd, nomRegion: nomRegion, nomRubro: nomRubro, frasePropio: frasePropio, medir: medir,
+    textos: function () { return TEXTOS[tipoTexto()]; },
     usdParcial: function () { return (estado.tipo === "minorista" ? D.dolar_minorista : D.dolar).ultimo_mes_parcial; }
   };
 
