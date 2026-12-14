@@ -167,6 +167,7 @@
       $("propio-caja").classList.toggle("oculto", !estado.propioOn);
       $("btn-propio").setAttribute("aria-pressed", String(estado.propioOn));
       $("propio-rotulo").textContent = "Cuánto es a fines de " + nombre(i2);
+      $("propio-ini-rotulo").textContent = "Cuánto era a principios de " + nombre(i1);
       $("propio-frase").textContent = estado.propioOn ? frasePropio(estado.monto, estado.propio, r).corta : "";
       evolucion(V, i1, i2);
     });
@@ -288,7 +289,12 @@
 
   // ---------- Controles ----------
   var monto = $("monto");
-  var fmtMonto = function () { monto.value = estado.monto ? nf(estado.monto, 0) : ""; };
+  var fmtMonto = function () {
+    var t = estado.monto ? nf(estado.monto, 0) : "";
+    if (monto.value !== t) monto.value = t;
+    var pi = $("propio-ini");
+    if (pi && pi.value !== t) pi.value = t;
+  };
   monto.addEventListener("input", function () {
     var d = monto.value.replace(/\D/g, "").slice(0, 13);
     estado.monto = d ? +d : 0;
@@ -336,6 +342,12 @@
     } else if (navigator.clipboard) {
       navigator.clipboard.writeText(url).then(listo, function () {});
     }
+  });
+  $("propio-ini").addEventListener("input", function () {
+    var d = this.value.replace(/\D/g, "").slice(0, 13);
+    estado.monto = d ? +d : 0;
+    fmtMonto();
+    usar();
   });
   var propio = $("propio");
   var fmtPropio = function () { propio.value = estado.propio ? nf(estado.propio, 0) : ""; };

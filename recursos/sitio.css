@@ -133,6 +133,7 @@ details[open] summary{border-bottom:1px solid #F0EDF5;margin-bottom:.75rem}
 details p{padding-bottom:1rem}
 /* Valor propio y acciones */
 .propio{margin-top:1rem;background:#fff;border:1.5px solid #E8DDBF;border-radius:20px;padding:1.25rem 1.25rem .5rem;display:flex;flex-direction:column;gap:.25rem}
+.nota-propio{font-size:.82rem;color:var(--piedra);margin:-.4rem 0 .6rem}
 .propio .frase{font-weight:600;padding-bottom:.75rem}
 .acciones-calc{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem}
 .acciones-calc .boton{flex:1 1 12rem}

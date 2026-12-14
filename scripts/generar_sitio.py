@@ -374,10 +374,12 @@ def pagina_inflacion(calc, rr):
 </div>
 <button type="button" id="btn-propio" class="interruptor" aria-pressed="false" aria-controls="propio-caja"><span class="txt">Comparar con un valor tuyo (sueldo, alquiler)</span><span class="pista" aria-hidden="true"></span></button>
 <div id="propio-caja" class="propio oculto">
-<div class="par">
 <div class="campo"><label for="concepto">Qué es</label><select id="concepto">{opciones(CONCEPTOS, "sueldo")}</select></div>
+<div class="par">
+<div class="campo"><label for="propio-ini" id="propio-ini-rotulo">Cuánto era a principios del período</label><div class="monto"><span aria-hidden="true">$</span><input id="propio-ini" name="propio-ini" type="text" inputmode="numeric" autocomplete="off" value="{num(ejemplo_monto, 0)}"></div></div>
 <div class="campo"><label for="propio" id="propio-rotulo">Cuánto es a fines del período</label><div class="monto"><span aria-hidden="true">$</span><input id="propio" name="propio" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></div></div>
 </div>
+<p class="nota-propio">El valor inicial es el mismo monto de arriba: si cambiás uno, cambia el otro.</p>
 <p id="propio-frase" class="frase"></p>
 </div>
 <div class="acciones-calc">
