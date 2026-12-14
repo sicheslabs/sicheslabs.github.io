@@ -194,6 +194,10 @@ def estadisticas(v):
 
 
 # ---------- calculadora ----------
+CONCEPTOS = [("sueldo", "Mi sueldo"), ("alquiler", "Mi alquiler"), ("jubilacion", "Mi jubilación"),
+             ("precio", "Un precio"), ("cuota", "Una cuota"), ("valor", "Otro valor")]
+
+
 def opciones(lista, sel):
     return "".join(f'<option value="{e(str(v))}"{" selected" if str(v) == str(sel) else ""}>{e(str(t))}</option>'
                    for v, t in lista)
@@ -219,6 +223,7 @@ def pagina_inflacion(calc, rr):
         "dolar_minorista": {"valores": calc["dolar_minorista"]["valores"],
                             "ultimo_mes_parcial": calc["dolar_minorista"].get("ultimo_mes_parcial", False)},
         "regiones": rr["regiones"], "rubros": rr["rubros"],
+        "actualizado": calc["actualizado"],
     }
     rango_anual = f"enero a {mes_ult} de {ya}" if ma < 12 else str(ya)
     if ma == 1:
@@ -367,7 +372,18 @@ def pagina_inflacion(calc, rr):
 <p id="usd-frase" class="frase"></p>
 <p id="usd-det" class="det"></p>
 </div>
-<p class="fuente"><button type="button" id="btn-compartir" class="boton sec" style="color:#4B3F72;min-height:40px;font-size:.9rem">Copiar enlace de este cálculo</button></p>
+<button type="button" id="btn-propio" class="interruptor" aria-pressed="false" aria-controls="propio-caja"><span class="txt">Comparar con un valor tuyo (sueldo, alquiler)</span><span class="pista" aria-hidden="true"></span></button>
+<div id="propio-caja" class="propio oculto">
+<div class="par">
+<div class="campo"><label for="concepto">Qué es</label><select id="concepto">{opciones(CONCEPTOS, "sueldo")}</select></div>
+<div class="campo"><label for="propio" id="propio-rotulo">Cuánto es a fines del período</label><div class="monto"><span aria-hidden="true">$</span><input id="propio" name="propio" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></div></div>
+</div>
+<p id="propio-frase" class="frase"></p>
+</div>
+<div class="acciones-calc">
+<button type="button" id="btn-informe" class="boton">Ver informe</button>
+<button type="button" id="btn-compartir" class="boton sec" style="color:#4B3F72">Copiar enlace</button>
+</div>
 </div>
 </div>
 </section>
@@ -444,10 +460,28 @@ def pagina_inflacion(calc, rr):
 <p>Los cálculos se hacen en tu navegador: los montos que escribís no se envían a ningún servidor. Esta calculadora es informativa y no reemplaza el asesoramiento profesional.</p>
 </div>
 </section>
+
+<div id="informe" class="informe oculto" role="dialog" aria-modal="true" aria-labelledby="inf-titulo">
+<div class="inf-barra">
+<button type="button" id="inf-volver" class="boton sec">← Volver</button>
+<button type="button" id="inf-imprimir" class="boton">Guardar PDF</button>
+<button type="button" id="inf-compartir" class="boton sec">Copiar enlace</button>
+</div>
+<article class="hoja">
+<header class="inf-cab">
+<div class="inf-marca">{SIMBOLO.format(id="dst-inf")}<span>Siches Labs</span></div>
+<h2 id="inf-titulo">Informe de inflación</h2>
+<p id="inf-fechas"></p>
+</header>
+<div id="inf-cuerpo"></div>
+<footer class="inf-pie">Siches Labs · sicheslabs.com</footer>
+</article>
+</div>
 """
     datos_txt = json.dumps(datos_js, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     scripts = (f'<script id="datos-calc" type="application/json">{datos_txt}</script>\n'
-               '<script src="/recursos/calculadora.js" defer></script>')
+               '<script src="/recursos/calculadora.js" defer></script>\n'
+               '<script src="/recursos/informe.js" defer></script>')
     return pagina(ruta="/inflacion-acumulada/", titulo=titulo, descripcion=desc, cuerpo=cuerpo,
                   actual="/inflacion-acumulada/", jsonld=jsonld, scripts=scripts,
                   og_imagen="/recursos/img/og-inflacion-acumulada.png"), actualizado, s
@@ -519,7 +553,7 @@ def pagina_inicio(s):
 def pagina_privacidad():
     cuerpo = f"""<div class="cont angosto prosa" style="padding-top:2.5rem">
 <h1>Política de privacidad</h1>
-<p class="fecha">Última actualización: 12/12/2026</p>
+<p class="fecha">Última actualización: 14/12/2026</p>
 <p>Esta política explica cómo tratan la información el sitio sicheslabs.com y las aplicaciones para Android publicadas por Siches Labs en Google Play. Si una aplicación necesita reglas distintas, tiene su propia sección más abajo.</p>
 <h2>1. Información que recopilamos</h2>
 <p>Nuestras aplicaciones no piden que crees una cuenta y no recopilan datos personales, como nombre, correo electrónico, ubicación, contactos, fotos o identificadores del dispositivo. Los datos que generás al usar una aplicación se guardan solo en tu teléfono.</p>
@@ -527,7 +561,7 @@ def pagina_privacidad():
 <p>Nuestras aplicaciones no muestran publicidad ni usan herramientas de análisis o seguimiento de terceros. Si eso cambia, vamos a actualizar esta política antes de publicar la nueva versión.</p>
 <h2>3. Sitio web</h2>
 <p>El sitio sicheslabs.com no usa cookies ni guarda información en tu navegador. La calculadora de inflación hace las cuentas en tu navegador: los montos y las fechas que elegís no se envían a ningún servidor.</p>
-<p>Para saber cuántas personas visitan el sitio y cómo se usa la calculadora, usamos GoatCounter, un servicio de estadísticas que funciona sin cookies. Por cada página vista recibe la dirección de la página, el sitio desde el que llegaste, el navegador, el sistema operativo, el idioma, el ancho de la pantalla y el país aproximado, que deduce de la dirección IP. En la calculadora también cuenta, de forma anónima, qué opciones se usan: si se hizo un cálculo, qué región y rubro se eligieron, si se comparó con el dólar mayorista o minorista y si se compartió el enlace. GoatCounter no guarda la dirección IP ni identificadores de tu dispositivo y solo conserva totales agregados, que no permiten identificarte. Sus servidores están en la Unión Europea y su tratamiento se rige por la <a href="https://www.goatcounter.com/help/privacy">política de privacidad de GoatCounter</a>. Si tu navegador bloquea estas estadísticas, el sitio funciona igual.</p>
+<p>Para saber cuántas personas visitan el sitio y cómo se usa la calculadora, usamos GoatCounter, un servicio de estadísticas que funciona sin cookies. Por cada página vista recibe la dirección de la página, el sitio desde el que llegaste, el navegador, el sistema operativo, el idioma, el ancho de la pantalla y el país aproximado, que deduce de la dirección IP. En la calculadora también cuenta, de forma anónima, qué opciones se usan: si se hizo un cálculo, qué región y rubro se eligieron, si se comparó con el dólar mayorista o minorista, si se comparó con un valor propio (sin el valor), si se abrió o imprimió el informe y si se compartió el enlace. GoatCounter no guarda la dirección IP ni identificadores de tu dispositivo y solo conserva totales agregados, que no permiten identificarte. Sus servidores están en la Unión Europea y su tratamiento se rige por la <a href="https://www.goatcounter.com/help/privacy">política de privacidad de GoatCounter</a>. Si tu navegador bloquea estas estadísticas, el sitio funciona igual.</p>
 <p>El sitio está alojado en GitHub Pages, que puede registrar datos técnicos de las visitas (como la dirección IP) por motivos de seguridad, según la <a href="https://docs.github.com/es/site-policy/privacy-policies/github-general-privacy-statement">declaración de privacidad de GitHub</a>.</p>
 <h2>4. Datos que procesa Google Play</h2>
 <p>Al descargar una aplicación desde Google Play, Google puede tratar datos según su propia política de privacidad, disponible en <a href="https://policies.google.com/privacy">policies.google.com/privacy</a>. Siches Labs no controla ese tratamiento.</p>
@@ -558,7 +592,7 @@ def pagina_404():
 
 
 def sitemap(fecha_datos):
-    urls = [("/", fecha_datos), ("/inflacion-acumulada/", fecha_datos), ("/politica-de-privacidad.html", dt.date(2026, 12, 12))]
+    urls = [("/", fecha_datos), ("/inflacion-acumulada/", fecha_datos), ("/politica-de-privacidad.html", dt.date(2026, 12, 14))]
     filas = "".join(f"<url><loc>{SITIO}{p}</loc><lastmod>{f.isoformat()}</lastmod></url>" for p, f in urls)
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
             f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{filas}</urlset>\n')
