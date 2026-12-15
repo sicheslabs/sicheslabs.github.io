@@ -116,12 +116,12 @@
     } else {
       var fp = C.frasePropio(e.monto, e.propio, r);
       h += '<div class="inf-conclusion"><p class="fuerte">' + esc(fp.titulo + ".") + "</p><p>" +
-        esc((fp.larga || fp.sub) + " " + fp.det) + "</p></div>";
+        esc((fp.larga || fp.sub) + " " + fp.det.replace(/^Poder de compra: [^ ]+ /, "")) + "</p></div>";
       tarjetas = [
         ["Variación del valor", e.propio > 0 ? (fp.nom >= 0 ? "+" : "−") + C.pct(Math.abs(fp.nom), 1) : "—", "$ " + C.nf(e.monto, 0) + " → $ " + C.nf(e.propio, 0)],
         ["Inflación del período", signo(acum, 1), n === 1 ? "en un mes" : "en " + n + " meses"],
-        ["Resultado real", e.propio > 0 ? signo(fp.real, 1) : "—", "descontada la inflación"],
-        ["Para empatar", "$ " + C.nf(act, 0), "a fines de " + C.nombre(i2)]
+        ["Poder de compra", e.propio > 0 ? (fp.real >= 0 ? "+" : "−") + C.pct(Math.abs(fp.real), 1) : "—", "descontada la inflación"],
+        ["Para que rinda igual", "$ " + C.nf(act, 0), "a fines de " + C.nombre(i2)]
       ];
     }
 
@@ -136,7 +136,7 @@
       h += '<section class="inf-sec"><h3>Tu valor frente a la inflación</h3>' +
         '<div class="inf-barras">' +
         '<div class="inf-fila"><span>Valor a fines del período</span><span class="tubo"><i class="gris" style="width:' + (e.propio / mx * 100).toFixed(1) + '%"></i></span><b>$ ' + esc(C.nf(e.propio, 0)) + "</b></div>" +
-        '<div class="inf-fila"><span>Necesario para empatar</span><span class="tubo"><i style="width:' + (act / mx * 100).toFixed(1) + '%"></i></span><b>$ ' + esc(C.nf(act, 0)) + "</b></div>" +
+        '<div class="inf-fila"><span>Para que rinda igual</span><span class="tubo"><i style="width:' + (act / mx * 100).toFixed(1) + '%"></i></span><b>$ ' + esc(C.nf(act, 0)) + "</b></div>" +
         "</div></section>";
     }
 

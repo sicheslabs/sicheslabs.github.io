@@ -202,18 +202,21 @@
     var base = C + " pasó de $ " + nf(ini, 2) + " a $ " + nf(fin, 2) + " (" + (nom >= 0 ? "+" : "−") + pct(Math.abs(nom), 1) + ") y " + precios + ".";
     var ingreso = estado.concepto === "sueldo" || estado.concepto === "jubilacion";
     var dif = fin - nec, detDif = ingreso
-      ? "Para empatar tendría que ser $ " + nf(nec, 2) + ": " + (dif >= 0 ? "es $ " + nf(dif, 2) + " más." : "le faltan $ " + nf(-dif, 2) + ".")
+      ? "Para que rinda lo mismo que al principio tendría que ser $ " + nf(nec, 2) + ": " + (dif >= 0 ? "es $ " + nf(dif, 2) + " más." : "le faltan $ " + nf(-dif, 2) + ".")
       : "Si hubiera subido igual que la inflación sería $ " + nf(nec, 2) + " ($ " + nf(Math.abs(dif), 2) + (dif >= 0 ? " menos que ahora)." : " más que ahora).");
-    // Sueldo y jubilación: «le ganó / perdió». Pagos y precios: «por encima / por debajo», sin juzgar si es bueno o malo.
+    // Sueldo y jubilación: «rinde X% más / menos» (poder de compra). Pagos y precios: «por encima / por debajo», sin juzgar si es bueno o malo.
+    var en = " que en " + nombre(idx(estado.y1, estado.m1));
+    var poderTxt = "Poder de compra: " + (real >= 0 ? "+" : "−") + pct(Math.abs(real), 1) + ". ";
+    if (ingreso) detDif = poderTxt + detDif;
     if (Math.abs(real) <= 0.5) return { estado: "igual", real: real, nom: nom, nec: nec, sub: sub, det: detDif,
-      titulo: ingreso ? "Empató con la inflación" : "Subió lo mismo que la inflación",
+      titulo: ingreso ? C + " rinde lo mismo" + en : "Subió lo mismo que la inflación",
       larga: base + " Subió prácticamente lo mismo que los precios." };
     if (real > 0) return { estado: ingreso ? "gano" : "neutro", real: real, nom: nom, nec: nec, sub: sub, det: detDif,
-      titulo: ingreso ? "Le ganó a la inflación por " + pct(real, 1) : "Quedó " + pct(real, 1) + " por encima de la inflación",
-      larga: base + (ingreso ? " Le ganó a la inflación por " : " Quedó por encima de la inflación por ") + pct(real, 1) + " en términos reales." };
+      titulo: ingreso ? C + " rinde " + pct(real, 1) + " más" + en : "Quedó " + pct(real, 1) + " por encima de la inflación",
+      larga: base + (ingreso ? " Rinde " + pct(real, 1) + " más que al principio del período." : " Quedó por encima de la inflación por " + pct(real, 1) + " en términos reales.") };
     return { estado: ingreso ? "perdio" : "neutro", real: real, nom: nom, nec: nec, sub: sub, det: detDif,
-      titulo: ingreso ? "Perdió " + pct(-real, 1) + " contra la inflación" : "Quedó " + pct(-real, 1) + " por debajo de la inflación",
-      larga: base + (ingreso ? " Perdió " : " Quedó por debajo de la inflación por ") + pct(-real, 1) + " en términos reales." };
+      titulo: ingreso ? C + " rinde " + pct(-real, 1) + " menos" + en : "Quedó " + pct(-real, 1) + " por debajo de la inflación",
+      larga: base + (ingreso ? " Rinde " + pct(-real, 1) + " menos que al principio del período." : " Quedó por debajo de la inflación por " + pct(-real, 1) + " en términos reales.") };
   }
 
   // ---------- Evolución ----------
