@@ -331,8 +331,10 @@ def pagina_inflacion(calc, rr):
 <p>Calculá cuánto subieron los precios en Argentina entre dos meses, con el IPC oficial del INDEC. Elegí región y rubro, y compará con el dólar oficial. Datos hasta <strong>{nombre(u)}</strong>.</p>
 </div>
 
+<div class="segmentos modos" role="group" aria-label="Qué querés calcular"><button type="button" data-modo="monto" aria-pressed="true">Actualizar un monto</button><button type="button" data-modo="gano" aria-pressed="false">¿Le ganó a la inflación?</button></div>
 <section class="calc" aria-label="Calculadora">
 <form class="panel" onsubmit="return false" novalidate>
+<div class="campo solo-gano oculto"><label for="concepto">¿Qué querés comparar?</label><select id="concepto">{opciones(CONCEPTOS, "sueldo")}</select></div>
 <div class="campo">
 <label for="monto" id="monto-rotulo">Para comprar algo que costaba</label>
 <div class="monto"><span aria-hidden="true">$</span><input id="monto" name="monto" type="text" inputmode="numeric" autocomplete="off" value="{num(ejemplo_monto, 0)}"></div>
@@ -342,6 +344,7 @@ def pagina_inflacion(calc, rr):
 <select id="m1" aria-label="Mes inicial">{opciones(meses_sel, 1)}</select>
 <select id="y1" aria-label="Año inicial">{opciones(anios_sel, ya)}</select>
 </div></div>
+<div class="campo solo-gano oculto"><label for="propio" id="propio-rotulo">y es</label><div class="monto"><span aria-hidden="true">$</span><input id="propio" name="propio" type="text" inputmode="numeric" autocomplete="off" placeholder="Escribí el valor actual"></div></div>
 <div class="campo"><span class="rotulo" id="r-hasta">a fines de</span>
 <div class="par">
 <select id="m2" aria-label="Mes final">{opciones(meses_sel, ma)}</select>
@@ -356,13 +359,19 @@ def pagina_inflacion(calc, rr):
 <div aria-live="polite">
 <p id="calc-error" class="aviso oculto"></p>
 <div id="calc-ok">
-<div class="resultado">
-<span class="chico" id="res-rotulo">necesitarías</span>
+<div class="resultado solo-monto">
+<span class="chico">necesitarías</span>
 <output id="res-monto" class="grande" for="monto m1 y1 m2 y2 region rubro">$ {num(nec_def, 2)}</output>
 <div class="linea"><span class="chico">Inflación acumulada</span><span id="res-pct" class="pct">{pct(s["anio_actual"], 2)}</span></div>
 <p id="res-periodo" class="nota">De principios de enero de {ya} a fines de {nombre(u)} · Nivel general · Nacional · IPC del INDEC</p>
 </div>
-<button type="button" id="btn-dolar" class="interruptor" aria-pressed="false"><span class="txt">Comparar con el dólar oficial</span><span class="pista" aria-hidden="true"></span></button>
+<div id="gano-res" class="gano solo-gano oculto">
+<p id="gano-sub" class="chico"></p>
+<p id="gano-titulo" class="titulo-gano"></p>
+<p id="gano-det" class="det"></p>
+<p id="gano-periodo" class="nota"></p>
+</div>
+<button type="button" id="btn-dolar" class="interruptor solo-monto" aria-pressed="false"><span class="txt">Comparar con el dólar oficial</span><span class="pista" aria-hidden="true"></span></button>
 <div id="dolar-caja" class="dolar oculto">
 <div class="segmentos" role="group" aria-label="Tipo de dólar"><button type="button" data-tipo="mayorista" aria-pressed="true">Mayorista</button><button type="button" data-tipo="minorista" aria-pressed="false">Minorista</button></div>
 <div class="barras-comp">
@@ -371,16 +380,6 @@ def pagina_inflacion(calc, rr):
 </div>
 <p id="usd-frase" class="frase"></p>
 <p id="usd-det" class="det"></p>
-</div>
-<button type="button" id="btn-propio" class="interruptor" aria-pressed="false" aria-controls="propio-caja"><span class="txt">Comparar con un valor tuyo (sueldo, alquiler)</span><span class="pista" aria-hidden="true"></span></button>
-<div id="propio-caja" class="propio oculto">
-<div class="campo"><label for="concepto">¿Qué querés comparar?</label><select id="concepto">{opciones(CONCEPTOS, "sueldo")}</select></div>
-<div class="par">
-<div class="campo"><label for="propio-ini" id="propio-ini-rotulo">Cuánto era a principios del período</label><div class="monto"><span aria-hidden="true">$</span><input id="propio-ini" name="propio-ini" type="text" inputmode="numeric" autocomplete="off" value="{num(ejemplo_monto, 0)}"></div></div>
-<div class="campo"><label for="propio" id="propio-rotulo">Cuánto es a fines del período</label><div class="monto"><span aria-hidden="true">$</span><input id="propio" name="propio" type="text" inputmode="numeric" autocomplete="off" placeholder="0"></div></div>
-</div>
-<p class="nota-propio">El valor inicial es el mismo monto de arriba: si cambiás uno, cambia el otro.</p>
-<p id="propio-frase" class="frase"></p>
 </div>
 <div class="acciones-calc">
 <button type="button" id="btn-informe" class="boton">Ver informe</button>

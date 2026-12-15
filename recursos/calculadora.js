@@ -29,18 +29,9 @@
     region: "NAL", rubro: "GEN", dolar: false, tipo: "mayorista", vista: "anual", grafico: "lineas",
     propioOn: false, propio: 0, concepto: "sueldo"
   };
-  // Textos de arriba y del resultado según lo que se compara (sin valor propio: un precio).
-  var TEXTOS = {
-    compra: { arriba: "Para comprar algo que costaba", resultado: "necesitarías", ini: "Lo que costaba $ {a} al principio cuesta $ {b} al final." },
-    cobro: { arriba: "Si cobrabas", resultado: "para no perder, deberías cobrar", ini: "Lo que se cobraba $ {a} al principio equivale a $ {b} al final." },
-    pago: { arriba: "Si pagabas", resultado: "hoy equivale a pagar", ini: "Lo que se pagaba $ {a} al principio equivale a $ {b} al final." },
-    valor: { arriba: "Si valía", resultado: "hoy equivale a", ini: "Lo que valía $ {a} al principio equivale a $ {b} al final." }
-  };
-  var tipoTexto = function () {
-    if (!estado.propioOn) return "compra";
-    return { sueldo: "cobro", jubilacion: "cobro", alquiler: "pago", cuota: "pago" }[estado.concepto] || "valor";
-  };
+  // propioOn = modo «¿Le ganó a la inflación?»: monto = valor al inicio, propio = valor al final.
   var CONCEPTOS = { sueldo: "tu sueldo", alquiler: "tu alquiler", jubilacion: "tu jubilación", precio: "el precio", cuota: "la cuota", valor: "el valor" };
+  var mayus = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
 
   // Estado inicial desde la dirección (permite compartir un cálculo).
   (function () {
@@ -54,7 +45,8 @@
     if (q.get("rubro") && D.rubros.some(function (r) { return r.id === q.get("rubro"); })) estado.rubro = q.get("rubro");
     if (q.get("dolar") === "minorista" || q.get("dolar") === "mayorista") { estado.dolar = true; estado.tipo = q.get("dolar"); }
     var va = parseInt(q.get("valor"), 10);
-    if (va > 0) { estado.propioOn = true; estado.propio = va; }
+    if (va > 0) estado.propio = va;
+    if (q.get("modo") === "gano" || va > 0) estado.propioOn = true;
     if (CONCEPTOS[q.get("concepto")]) estado.concepto = q.get("concepto");
   })();
 
@@ -79,7 +71,7 @@
       medir("calculadora-region-" + estado.region, "Calculadora: región " + nomRegion());
       medir("calculadora-rubro-" + estado.rubro, "Calculadora: rubro " + nomRubro());
       if (estado.dolar) medir("calculadora-dolar-" + estado.tipo, "Calculadora: comparó con el dólar " + estado.tipo);
-      if (estado.propioOn && estado.propio > 0) medir("calculadora-valor-propio", "Calculadora: comparó con un valor propio");
+      if (estado.propioOn && estado.propio > 0) medir("calculadora-valor-propio", "Calculadora: comparó un valor propio con la inflación");
     }, 2500);
   }
   var usar = function () { usoPropio = true; calcular(); };
@@ -94,7 +86,11 @@
     if (estado.region !== "NAL") p.set("region", estado.region);
     if (estado.rubro !== "GEN") p.set("rubro", estado.rubro);
     if (estado.dolar) p.set("dolar", estado.tipo);
-    if (estado.propioOn && estado.propio > 0) { p.set("valor", String(estado.propio)); p.set("concepto", estado.concepto); }
+    if (estado.propioOn) {
+      p.set("modo", "gano"); p.set("concepto", estado.concepto);
+      if (estado.propio > 0) p.set("valor", String(estado.propio));
+      p.delete("dolar");
+    }
     history.replaceState(null, "", location.pathname + "?" + p.toString() + location.hash);
   }
 
@@ -174,36 +170,50 @@
           (parcial ? " (mes en curso)" : "") + ". Tu monto equivalía a US$ " + nf(estado.monto / d0, 2) +
           "; el monto actualizado equivale a US$ " + nf(nec / d1, 2) + ".";
       }
-      // Comparación con un valor propio
-      $("propio-caja").classList.toggle("oculto", !estado.propioOn);
-      $("btn-propio").setAttribute("aria-pressed", String(estado.propioOn));
-      $("propio-rotulo").textContent = "Cuánto es a fines de " + nombre(i2);
-      var tx = TEXTOS[tipoTexto()];
-      $("monto-rotulo").textContent = tx.arriba;
-      $("res-rotulo").textContent = tx.resultado;
-      $("propio-ini-rotulo").textContent = "Cuánto era a principios de " + nombre(i1);
-      $("propio-frase").textContent = estado.propioOn ? frasePropio(estado.monto, estado.propio, r).corta : "";
+      // Modo «¿Le ganó a la inflación?»
+      var g = estado.propioOn;
+      document.querySelectorAll(".solo-gano").forEach(function (e) { e.classList.toggle("oculto", !g); });
+      document.querySelectorAll(".solo-monto").forEach(function (e) { e.classList.toggle("oculto", g); });
+      document.querySelectorAll("[data-modo]").forEach(function (b) { b.setAttribute("aria-pressed", String((b.dataset.modo === "gano") === g)); });
+      if (g) $("dolar-caja").classList.add("oculto");
+      var c = CONCEPTOS[estado.concepto];
+      $("monto-rotulo").textContent = g ? mayus(c) + " era" : "Para comprar algo que costaba";
+      if (g) {
+        var fp = frasePropio(estado.monto, estado.propio, r);
+        $("gano-res").className = "gano solo-gano" + (fp.estado === "gano" ? " gano-si" : fp.estado === "perdio" ? " gano-no" : "");
+        $("gano-sub").textContent = fp.sub.replace(/\$ /g, "$\u00a0");
+        $("gano-titulo").textContent = fp.titulo.replace(/\$ /g, "$\u00a0");
+        $("gano-det").textContent = fp.det.replace(/\$ /g, "$\u00a0");
+        $("gano-periodo").textContent = "De principios de " + nombre(i1) + " a fines de " + nombre(i2) + " · " + nomRubro() + " · " + nomRegion() + " · IPC del INDEC";
+      }
       evolucion(V, i1, i2);
     });
   }
 
   // Compara un valor propio (inicial = monto, final = propio) con la inflación del período (r = IPC final / IPC inicial).
   function frasePropio(ini, fin, r) {
-    var c = CONCEPTOS[estado.concepto], C = c.charAt(0).toUpperCase() + c.slice(1);
-    if (!(fin > 0)) return { estado: "vacio", corta: "Escribí cuánto es " + c + " a fines del período para compararlo con los precios.", larga: "" };
-    var nom = (fin / ini - 1) * 100, real = (fin / ini / r - 1) * 100, nec = ini * r;
+    var c = CONCEPTOS[estado.concepto], C = mayus(c), p = (r - 1) * 100, nec = ini * r;
+    var precios = "los precios " + (p >= 0 ? "subieron " + pct(p, 1) : "bajaron " + pct(-p, 1));
+    if (!(fin > 0)) return { estado: "vacio", titulo: "Escribí cuánto es " + c + " ahora",
+      sub: "En el período " + precios + ".", det: "Para no perder frente a la inflación tendría que ser $ " + nf(nec, 2) + ".", larga: "" };
+    var nom = (fin / ini - 1) * 100, real = (fin / ini / r - 1) * 100;
     var sube = nom >= 0 ? "subió " + pct(nom, 1) : "bajó " + pct(-nom, 1);
-    var base = C + " pasó de $ " + nf(ini, 2) + " a $ " + nf(fin, 2) + " (" + (nom >= 0 ? "+" : "−") + pct(Math.abs(nom), 1) + ").";
-    if (Math.abs(real) <= 0.5) return { estado: "igual", real: real, nom: nom, nec: nec,
-      corta: C + " " + sube + ", prácticamente lo mismo que los precios.",
-      larga: base + " Subió prácticamente lo mismo que los precios: mantuvo su poder de compra." };
-    if (real > 0) return { estado: "gano", real: real, nom: nom, nec: nec,
-      corta: C + " " + sube + ": le ganó a la inflación por " + pct(real, 1) + " en términos reales.",
-      larga: base + " Subió más que los precios: le ganó a la inflación por " + pct(real, 1) + " en términos reales." };
-    return { estado: "perdio", real: real, nom: nom, nec: nec,
-      corta: C + " " + sube + ", menos que los precios: perdió " + pct(-real, 1) + " en términos reales.",
-      larga: base + " Subió menos que los precios. Para mantener su poder de compra debería ser $ " + nf(nec, 2) +
-        ", es decir $ " + nf(nec - fin, 2) + " más. Variación real: −" + pct(-real, 1) + "." };
+    var sub = C + " " + sube + "; " + precios + ".";
+    var base = C + " pasó de $ " + nf(ini, 2) + " a $ " + nf(fin, 2) + " (" + (nom >= 0 ? "+" : "−") + pct(Math.abs(nom), 1) + ") y " + precios + ".";
+    var ingreso = estado.concepto === "sueldo" || estado.concepto === "jubilacion";
+    var dif = fin - nec, detDif = ingreso
+      ? "Para empatar tendría que ser $ " + nf(nec, 2) + ": " + (dif >= 0 ? "es $ " + nf(dif, 2) + " más." : "le faltan $ " + nf(-dif, 2) + ".")
+      : "Si hubiera subido igual que la inflación sería $ " + nf(nec, 2) + " ($ " + nf(Math.abs(dif), 2) + (dif >= 0 ? " menos que ahora)." : " más que ahora).");
+    // Sueldo y jubilación: «le ganó / perdió». Pagos y precios: «por encima / por debajo», sin juzgar si es bueno o malo.
+    if (Math.abs(real) <= 0.5) return { estado: "igual", real: real, nom: nom, nec: nec, sub: sub, det: detDif,
+      titulo: ingreso ? "Empató con la inflación" : "Subió lo mismo que la inflación",
+      larga: base + " Subió prácticamente lo mismo que los precios." };
+    if (real > 0) return { estado: ingreso ? "gano" : "neutro", real: real, nom: nom, nec: nec, sub: sub, det: detDif,
+      titulo: ingreso ? "Le ganó a la inflación por " + pct(real, 1) : "Quedó " + pct(real, 1) + " por encima de la inflación",
+      larga: base + (ingreso ? " Le ganó a la inflación por " : " Quedó por encima de la inflación por ") + pct(real, 1) + " en términos reales." };
+    return { estado: ingreso ? "perdio" : "neutro", real: real, nom: nom, nec: nec, sub: sub, det: detDif,
+      titulo: ingreso ? "Perdió " + pct(-real, 1) + " contra la inflación" : "Quedó " + pct(-real, 1) + " por debajo de la inflación",
+      larga: base + (ingreso ? " Perdió " : " Quedó por debajo de la inflación por ") + pct(-real, 1) + " en términos reales." };
   }
 
   // ---------- Evolución ----------
@@ -306,8 +316,6 @@
   var fmtMonto = function () {
     var t = estado.monto ? nf(estado.monto, 0) : "";
     if (monto.value !== t) monto.value = t;
-    var pi = $("propio-ini");
-    if (pi && pi.value !== t) pi.value = t;
   };
   monto.addEventListener("input", function () {
     var d = monto.value.replace(/\D/g, "").slice(0, 13);
@@ -357,12 +365,6 @@
       navigator.clipboard.writeText(url).then(listo, function () {});
     }
   });
-  $("propio-ini").addEventListener("input", function () {
-    var d = this.value.replace(/\D/g, "").slice(0, 13);
-    estado.monto = d ? +d : 0;
-    fmtMonto();
-    usar();
-  });
   var propio = $("propio");
   var fmtPropio = function () { propio.value = estado.propio ? nf(estado.propio, 0) : ""; };
   propio.addEventListener("input", function () {
@@ -373,17 +375,18 @@
   });
   $("concepto").value = estado.concepto;
   $("concepto").addEventListener("change", function () { estado.concepto = this.value; usar(); });
-  $("btn-propio").addEventListener("click", function () {
-    estado.propioOn = !estado.propioOn;
-    usar();
-    if (estado.propioOn && !estado.propio) propio.focus();
+  document.querySelectorAll("[data-modo]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      estado.propioOn = b.dataset.modo === "gano";
+      if (estado.propioOn) medir("calculadora-modo-gano", "Calculadora: modo ¿le ganó a la inflación?");
+      usar();
+    });
   });
 
   // Lo que necesita el informe (recursos/informe.js).
   window.sichesCalc = {
     D: D, estado: estado, serieActual: serieActual, idx: idx, anio: anio, mes: mes, nombre: nombre, corto: corto,
     nf: nf, pct: pct, MES: MES, usd: usd, nomRegion: nomRegion, nomRubro: nomRubro, frasePropio: frasePropio, medir: medir,
-    textos: function () { return TEXTOS[tipoTexto()]; },
     usdParcial: function () { return (estado.tipo === "minorista" ? D.dolar_minorista : D.dolar).ultimo_mes_parcial; }
   };
 
