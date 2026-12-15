@@ -96,34 +96,47 @@
     var h = "";
     h += '<p class="inf-meta">' + esc("Período: " + periodo + " · Rubro: " + C.nomRubro() + " · Región: " + C.nomRegion()) + "</p>";
 
-    // Conclusión
     var suben = acum >= 0 ? "subieron " + C.pct(acum, 1) : "bajaron " + C.pct(-acum, 1);
     var rubroTxt = e.rubro === "GEN" ? "los precios" : "los precios de " + C.nomRubro().toLowerCase();
     var regionTxt = e.region === "NAL" ? "en el total del país" : "en la región " + C.nomRegion();
-    h += '<div class="inf-conclusion"><p class="fuerte">' + esc("Entre principios de " + C.nombre(i1) + " y fines de " + C.nombre(i2) + ", " +
-      rubroTxt + " " + regionTxt + " " + suben + ".") + "</p><p>" +
-      esc("Lo que costaba $ " + C.nf(e.monto, 2) + " al principio cuesta $ " + C.nf(act, 2) + " al final. " +
-        (poder >= 0 ? "Con el mismo monto en pesos se compra un " + C.pct(poder, 1) + " menos."
-                    : "Con el mismo monto en pesos se compra un " + C.pct(-poder, 1) + " más.")) + "</p></div>";
+    var gano = e.propioOn, tarjetas;
+    if (!gano) {
+      // Conclusión
+      h += '<div class="inf-conclusion"><p class="fuerte">' + esc("Entre principios de " + C.nombre(i1) + " y fines de " + C.nombre(i2) + ", " +
+        rubroTxt + " " + regionTxt + " " + suben + ".") + "</p><p>" +
+        esc("Lo que costaba $ " + C.nf(e.monto, 2) + " al principio cuesta $ " + C.nf(act, 2) + " al final. " +
+          (poder >= 0 ? "Con el mismo monto en pesos se compra un " + C.pct(poder, 1) + " menos."
+                      : "Con el mismo monto en pesos se compra un " + C.pct(-poder, 1) + " más.")) + "</p></div>";
+      tarjetas = [
+        ["Monto actualizado", "$ " + C.nf(act, 2), "a fines de " + C.nombre(i2)],
+        ["Inflación acumulada", signo(acum, 1), n === 1 ? "en un mes" : "en " + n + " meses"],
+        ["Promedio mensual", signo(prom, 1), "suba pareja equivalente"],
+        ["Poder de compra", (poder > 0 ? "−" : poder < 0 ? "+" : "") + C.pct(Math.abs(poder), 1), "del mismo monto en pesos"]
+      ];
+    } else {
+      var fp = C.frasePropio(e.monto, e.propio, r);
+      h += '<div class="inf-conclusion"><p class="fuerte">' + esc(fp.titulo + ".") + "</p><p>" +
+        esc((fp.larga || fp.sub) + " " + fp.det.replace(/^Poder de compra: [^ ]+ /, "")) + "</p></div>";
+      tarjetas = [
+        ["Variación del valor", e.propio > 0 ? (fp.nom >= 0 ? "+" : "−") + C.pct(Math.abs(fp.nom), 1) : "—", "$ " + C.nf(e.monto, 0) + " → $ " + C.nf(e.propio, 0)],
+        ["Inflación del período", signo(acum, 1), n === 1 ? "en un mes" : "en " + n + " meses"],
+        ["Poder de compra", e.propio > 0 ? (fp.real >= 0 ? "+" : "−") + C.pct(Math.abs(fp.real), 1) : "—", "descontada la inflación"],
+        ["Para que rinda igual", "$ " + C.nf(act, 0), "a fines de " + C.nombre(i2)]
+      ];
+    }
 
     // Indicadores
-    var tarjetas = [
-      ["Monto actualizado", "$ " + C.nf(act, 2), "a fines de " + C.nombre(i2)],
-      ["Inflación acumulada", signo(acum, 1), n === 1 ? "en un mes" : "en " + n + " meses"],
-      ["Promedio mensual", signo(prom, 1), "suba pareja equivalente"],
-      ["Poder de compra", (poder > 0 ? "−" : poder < 0 ? "+" : "") + C.pct(Math.abs(poder), 1), "del mismo monto en pesos"]
-    ];
     h += '<div class="inf-tarjetas">' + tarjetas.map(function (t) {
       return '<div class="inf-tarjeta"><span>' + esc(t[0]) + "</span><b>" + esc(t[1]) + "</b><small>" + esc(t[2]) + "</small></div>";
     }).join("") + "</div>";
 
     // Valor propio
-    if (e.propioOn && e.propio > 0) {
-      var fp = C.frasePropio(e.monto, e.propio, r), mx = Math.max(e.propio, act);
-      h += '<section class="inf-sec"><h3>Tu valor frente a la inflación</h3><p>' + esc(fp.larga) + "</p>" +
+    if (gano && e.propio > 0) {
+      var mx = Math.max(e.propio, act);
+      h += '<section class="inf-sec"><h3>Tu valor frente a la inflación</h3>' +
         '<div class="inf-barras">' +
         '<div class="inf-fila"><span>Valor a fines del período</span><span class="tubo"><i class="gris" style="width:' + (e.propio / mx * 100).toFixed(1) + '%"></i></span><b>$ ' + esc(C.nf(e.propio, 0)) + "</b></div>" +
-        '<div class="inf-fila"><span>Necesario para no perder</span><span class="tubo"><i style="width:' + (act / mx * 100).toFixed(1) + '%"></i></span><b>$ ' + esc(C.nf(act, 0)) + "</b></div>" +
+        '<div class="inf-fila"><span>Para que rinda igual</span><span class="tubo"><i style="width:' + (act / mx * 100).toFixed(1) + '%"></i></span><b>$ ' + esc(C.nf(act, 0)) + "</b></div>" +
         "</div></section>";
     }
 
@@ -140,7 +153,7 @@
 
     // Dólar
     var fuenteUsd = "";
-    if (e.dolar) {
+    if (e.dolar && !gano) {
       var U = C.usd(), j2 = Math.min(i2, U.length - 1), d0 = U[i1 - 1], d1 = U[j2], up = (d1 / d0 - 1) * 100;
       var parcial = j2 === U.length - 1 && C.usdParcial();
       var mxp = Math.max(Math.abs(acum), Math.abs(up), 1);

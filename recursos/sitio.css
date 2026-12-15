@@ -132,8 +132,17 @@ summary{cursor:pointer;font-weight:600;padding:1rem 0;list-style-position:outsid
 details[open] summary{border-bottom:1px solid #F0EDF5;margin-bottom:.75rem}
 details p{padding-bottom:1rem}
 /* Valor propio y acciones */
-.propio{margin-top:1rem;background:#fff;border:1.5px solid #E8DDBF;border-radius:20px;padding:1.25rem 1.25rem .5rem;display:flex;flex-direction:column;gap:.25rem}
-.propio .frase{font-weight:600;padding-bottom:.75rem}
+.modos{display:grid;width:100%;max-width:34rem;margin-bottom:1rem}
+.modos button{min-height:46px;font-size:1rem}
+.gano{border-radius:22px;padding:1.5rem;display:flex;flex-direction:column;gap:.4rem;background:#fff;border:1.5px solid var(--borde)}
+.gano.gano-si{background:#E3F1EE;border-color:#9FD3CB}
+.gano.gano-no{background:#FDECEC;border-color:#F2C4C4}
+.gano .chico{color:#4F4A60;font-weight:500}
+.gano .titulo-gano{font:700 clamp(1.5rem,3.4vw,2rem)/1.15 var(--texto);color:var(--violeta)}
+.gano.gano-si .titulo-gano{color:var(--verde-texto)}
+.gano.gano-no .titulo-gano{color:#8A1C1C}
+.gano .det{color:var(--tinta)}
+.gano .nota{color:var(--piedra);font-size:.85rem}
 .acciones-calc{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem}
 .acciones-calc .boton{flex:1 1 12rem}
 /* Informe */
