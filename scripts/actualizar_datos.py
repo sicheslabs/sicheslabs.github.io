@@ -52,7 +52,7 @@ DESPLAZAMIENTO = {"NAL": 5, "ANA": 5, "NIA": 6, "UYO": 1, "GBA": 0, "NEA": 0, "N
 URL_INDEC_CSV = "https://www.indec.gob.ar/ftp/cuadros/economia/serie_ipc_divisiones.csv"
 REGIONES_INDEC = {"Nacional": "NAL", "GBA": "GBA", "Pampeana": "ANA", "Noreste": "NEA", "Noroeste": "NOA",
                   "Cuyo": "UYO", "Patagonia": "NIA"}
-TOLERANCIA_INDEC = 0.01  # diferencia máxima aceptada por redondeo entre INDEC y datos.gob.ar
+TOLERANCIA_INDEC = 1e-4  # diferencia relativa máxima por redondeo (datos.gob.ar trae algunos valores con 1 decimal)
 CABECERAS = {"User-Agent": "actualizador-datos/1.0", "Accept": "application/json"}
 
 
@@ -240,7 +240,7 @@ def completar_con_indec(rubros, indec):
         if len(propia) != largo:
             raise SystemExit(f"IPC {c} {r}: largo distinto al del nivel general")
         for i, x in enumerate(propia):
-            if abs(x - v[i]) > TOLERANCIA_INDEC:
+            if abs(x - v[i]) > TOLERANCIA_INDEC * max(abs(v[i]), 1):
                 raise SystemExit(f"INDEC no coincide con datos.gob.ar en IPC {c} {r}, mes {i}: {v[i]} vs {x}")
     for (r, c), v in indec.items():
         rubros["series"][r][c] = rubros["series"][r][c] + [round(x, 4) for x in v[largo:]]
