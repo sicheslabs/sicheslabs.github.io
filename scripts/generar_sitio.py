@@ -248,7 +248,7 @@ def pagina_inflacion(calc, rr):
           f"{num(v[u], 2)} ÷ {num(v[i_ini], 2)} = {num(r_def, 4)}. Se resta 1 y se multiplica por 100: "
           f"{pct(s['anio_actual'], 2)}.")
 
-    titulo = "Inflación acumulada en Argentina: calculadora con datos del INDEC"
+    titulo = "Calculadora de inflación acumulada en Argentina (INDEC) | Siches Labs"
     desc = (f"Calculá la inflación acumulada entre dos meses con el IPC oficial del INDEC, por región y rubro, "
             f"y comparala con el dólar oficial. Datos hasta {nombre(u)}.")
 
@@ -276,7 +276,7 @@ def pagina_inflacion(calc, rr):
          f"(interanual a {nombre(u)}) fue de {pct(s['interanual'])}."),
         ("¿De dónde salen los datos?",
          "La inflación sale del Índice de Precios al Consumidor (IPC) del INDEC, base diciembre de 2016 = 100, "
-         "por región y por rubro, publicado en la API de series de tiempo de datos.gob.ar. El dólar sale del "
+         "por región y por rubro, publicado en la API de series de tiempo de datos.gob.ar y en las planillas del INDEC. El dólar sale del "
          "Banco Central (BCRA): el tipo de cambio de referencia mayorista (Comunicación A 3500) y el minorista "
          "promedio vendedor (Comunicación B 9791), promediados por mes."),
         ("¿Cada cuánto se actualiza?",
