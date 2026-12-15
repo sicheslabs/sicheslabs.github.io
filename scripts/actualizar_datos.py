@@ -9,6 +9,10 @@
 - Dólar minorista: tipo de cambio minorista del BCRA (promedio vendedor de las entidades,
   Comunicación B 9791), variable 4 de la API de Principales Variables v4.0, promedio mensual.
 
+- Complemento: si el INDEC ya publicó un mes que datos.gob.ar todavía no tiene, se toma de la
+  planilla oficial del INDEC (serie_ipc_divisiones.csv), siempre que los meses anteriores
+  coincidan con los de datos.gob.ar. Si esa planilla falla, se sigue solo con datos.gob.ar.
+
 Solo usa la biblioteca estándar. Si algo no cierra, termina con error y no toca el archivo.
 """
 import datetime as dt
@@ -45,6 +49,10 @@ RUBROS = [("ALIMEN", "Alimentos y bebidas no alcohólicas", 40), ("BEBIDA", "Beb
           ("EDUCAC", "Educación", 17), ("RESTAU", "Restaurantes y hoteles", 28),
           ("BIENES", "Bienes y servicios varios", 31)]
 DESPLAZAMIENTO = {"NAL": 5, "ANA": 5, "NIA": 6, "UYO": 1, "GBA": 0, "NEA": 0, "NOA": 0}
+URL_INDEC_CSV = "https://www.indec.gob.ar/ftp/cuadros/economia/serie_ipc_divisiones.csv"
+REGIONES_INDEC = {"Nacional": "NAL", "GBA": "GBA", "Pampeana": "ANA", "Noreste": "NEA", "Noroeste": "NOA",
+                  "Cuyo": "UYO", "Patagonia": "NIA"}
+TOLERANCIA_INDEC = 0.01  # diferencia máxima aceptada por redondeo entre INDEC y datos.gob.ar
 CABECERAS = {"User-Agent": "actualizador-datos/1.0", "Accept": "application/json"}
 
 
@@ -191,6 +199,54 @@ def rubros_regiones(bajar_fn=None):
     }
 
 
+def leer_indec(texto):
+    """Lee la planilla del INDEC. Devuelve {(región, rubro): [valores desde DESDE]} o falla con SystemExit."""
+    codigos = ["GEN"] + [c for c, _, _ in RUBROS]  # 0 = nivel general; 01 a 12 = divisiones COICOP, en orden
+    pares = {}
+    for linea in texto.splitlines()[1:]:
+        c = linea.strip().split(";")
+        if len(c) < 8 or c[2] != "Nivel general y divisiones COICOP":
+            continue
+        reg, n = REGIONES_INDEC.get(c[7].strip()), int(c[0])
+        if reg is None or not 0 <= n < len(codigos):
+            raise SystemExit(f"INDEC: fila inesperada: {linea[:80]}")
+        periodo = f"{c[3][:4]}-{c[3][4:6]}"
+        pares.setdefault((reg, codigos[n]), []).append((periodo, float(c[4].replace(",", "."))))
+    series = {k: serie_continua(sorted(v), f"INDEC {k[1]} {k[0]}") for k, v in pares.items()}
+    esperadas = {(r, c) for r, _ in REGIONES for c in codigos}
+    if set(series) != esperadas:
+        raise SystemExit("INDEC: la planilla no trae todas las regiones y rubros")
+    if len({len(v) for v in series.values()}) != 1:
+        raise SystemExit("INDEC: no todas las series llegan al mismo mes")
+    return series
+
+
+def bajar_indec():
+    req = urllib.request.Request(URL_INDEC_CSV, headers={"User-Agent": CABECERAS["User-Agent"]})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return leer_indec(r.read().decode("cp1252"))
+
+
+def completar_con_indec(rubros, indec):
+    """Agrega a todas las series los meses que el INDEC ya publicó y datos.gob.ar todavía no.
+
+    Solo si los meses en común coinciden (con TOLERANCIA_INDEC). Devuelve cuántos meses agregó."""
+    largo = len(rubros["series"]["NAL"]["GEN"])
+    extra = len(indec[("NAL", "GEN")]) - largo
+    if extra <= 0:
+        return 0
+    for (r, c), v in indec.items():
+        propia = rubros["series"][r][c]
+        if len(propia) != largo:
+            raise SystemExit(f"IPC {c} {r}: largo distinto al del nivel general")
+        for i, x in enumerate(propia):
+            if abs(x - v[i]) > TOLERANCIA_INDEC:
+                raise SystemExit(f"INDEC no coincide con datos.gob.ar en IPC {c} {r}, mes {i}: {v[i]} vs {x}")
+    for (r, c), v in indec.items():
+        rubros["series"][r][c] = rubros["series"][r][c] + [round(x, 4) for x in v[largo:]]
+    return extra
+
+
 def guardar(ruta, datos):
     os.makedirs(os.path.dirname(ruta), exist_ok=True)
     with open(ruta, "w", encoding="utf-8") as f:
@@ -222,13 +278,24 @@ def main():
     ahora = dt.datetime.now(dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
     anterior = leer(SALIDA)
     ipc_vals = ipc(bajar(URL_IPC))
+    nuevos_rubros = rubros_regiones()
+    if nuevos_rubros["series"]["NAL"]["GEN"] != ipc_vals:
+        raise SystemExit("El IPC nacional no coincide entre las dos consultas a datos.gob.ar")
+    try:
+        extra = completar_con_indec(nuevos_rubros, bajar_indec())
+    except (SystemExit, OSError, ValueError) as err:  # la planilla del INDEC es un complemento: si falla, se sigue
+        extra = 0
+        print(f"Aviso: no se usó la planilla del INDEC ({err})")
+    if extra:
+        ipc_vals = nuevos_rubros["series"]["NAL"]["GEN"]
+        print(f"INDEC: {extra} mes(es) nuevo(s) que datos.gob.ar todavía no publica")
     usd_vals, parcial = dolar(bajar(URL_USD_HIST), bcra(hoy), hoy)
     min_vals, min_parcial = minorista(hoy)
     datos = armar(ipc_vals, usd_vals, parcial, anterior, ahora, min_vals, min_parcial)
+    rubros = armar_rubros(nuevos_rubros, leer(SALIDA_RUBROS), ahora)
     guardar(SALIDA, datos)
     print(f"IPC: {len(ipc_vals)} meses; dólar: {len(usd_vals)} meses (último parcial: {parcial}); "
           f"minorista: {len(min_vals)} meses")
-    rubros = armar_rubros(rubros_regiones(), leer(SALIDA_RUBROS), ahora)
     guardar(SALIDA_RUBROS, rubros)
     print(f"Rubros y regiones: {sum(len(v) for v in rubros['series'].values())} series")
 

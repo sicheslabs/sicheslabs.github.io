@@ -1,7 +1,12 @@
 @font-face{font-family:"Inter";font-style:normal;font-weight:400 700;font-display:swap;src:url(/recursos/fuentes/inter-latin.woff2) format("woff2")}
 @font-face{font-family:"Space Grotesk";font-style:normal;font-weight:500 700;font-display:swap;src:url(/recursos/fuentes/space-grotesk-latin.woff2) format("woff2");unicode-range:U+0000-002F,U+003A-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2215,U+FEFF,U+FFFD}
+/* Fuentes de respaldo con medidas ajustadas a Inter y Space Grotesk: evitan que el texto se mueva al cargar las fuentes (CLS). */
+@font-face{font-family:"Inter respaldo";src:local("Arial"),local("Helvetica"),local("Liberation Sans");size-adjust:106.55%;ascent-override:90.92%;descent-override:22.64%;line-gap-override:0%}
+@font-face{font-family:"Inter respaldo Roboto";src:local("Roboto");size-adjust:106.02%;ascent-override:91.38%;descent-override:22.75%;line-gap-override:0%}
+@font-face{font-family:"Space Grotesk respaldo";src:local("Arial"),local("Helvetica"),local("Liberation Sans");size-adjust:108.70%;ascent-override:90.52%;descent-override:26.86%;line-gap-override:0%}
+@font-face{font-family:"Space Grotesk respaldo Roboto";src:local("Roboto");size-adjust:108.16%;ascent-override:90.97%;descent-override:27.00%;line-gap-override:0%}
 /* Space Grotesk solo para letras: las cifras de los títulos caen en Inter (regla de la identidad). */
-:root{--violeta:#4B3F72;--noche:#2B2447;--ambar:#FFC857;--crema:#FAF8F3;--luz:#FFF4D6;--lavanda:#B9B0D9;--tinta:#1D2330;--piedra:#5F5F5A;--ambar-texto:#8A5A00;--verde:#2A9D8F;--verde-texto:#1F7A70;--borde:#E2DEEA;--suave:#F1EEF6;--blanco:#FFFFFF;--titulo:"Space Grotesk","Inter",system-ui,sans-serif;--texto:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color-scheme:light}
+:root{--violeta:#4B3F72;--noche:#2B2447;--ambar:#FFC857;--crema:#FAF8F3;--luz:#FFF4D6;--lavanda:#B9B0D9;--tinta:#1D2330;--piedra:#5F5F5A;--ambar-texto:#8A5A00;--verde:#2A9D8F;--verde-texto:#1F7A70;--borde:#E2DEEA;--suave:#F1EEF6;--blanco:#FFFFFF;--titulo:"Space Grotesk","Inter","Space Grotesk respaldo","Space Grotesk respaldo Roboto",system-ui,sans-serif;--texto:"Inter","Inter respaldo","Inter respaldo Roboto",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color-scheme:light}
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
 body{margin:0;background:var(--crema);color:var(--tinta);font:400 1rem/1.6 var(--texto);font-feature-settings:"tnum" 0}
