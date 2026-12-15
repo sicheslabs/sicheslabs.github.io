@@ -255,6 +255,31 @@
     return n;
   }
 
+  // Curva suave que pasa por cada punto real (interpolación cúbica monótona, como
+  // d3.curveMonotoneX): entre dos meses o años no inventa subidas ni bajadas que no existen.
+  function curva(pts) {
+    var n = pts.length, f = function (v) { return v.toFixed(1); };
+    if (!n) return "";
+    var d = "M" + f(pts[0][0]) + " " + f(pts[0][1]);
+    if (n === 1) return d;
+    if (n === 2) return d + " L" + f(pts[1][0]) + " " + f(pts[1][1]);
+    var h = [], s = [], m = [], i;
+    for (i = 0; i < n - 1; i++) { h[i] = pts[i + 1][0] - pts[i][0]; s[i] = (pts[i + 1][1] - pts[i][1]) / h[i]; }
+    for (i = 1; i < n - 1; i++) {
+      var p = (s[i - 1] * h[i] + s[i] * h[i - 1]) / (h[i - 1] + h[i]);
+      m[i] = (s[i - 1] * s[i] <= 0) ? 0 : (s[i - 1] > 0 ? 1 : -1) * Math.min(Math.abs(s[i - 1]), Math.abs(s[i]), 0.5 * Math.abs(p));
+    }
+    m[0] = h[0] ? (3 * s[0] - m[1]) / 2 : 0;
+    m[n - 1] = (3 * s[n - 2] - m[n - 2]) / 2;
+    if (m[0] * s[0] <= 0) m[0] = 0; else if (Math.abs(m[0]) > 3 * Math.abs(s[0])) m[0] = 3 * s[0];
+    if (m[n - 1] * s[n - 2] <= 0) m[n - 1] = 0; else if (Math.abs(m[n - 1]) > 3 * Math.abs(s[n - 2])) m[n - 1] = 3 * s[n - 2];
+    for (i = 0; i < n - 1; i++) {
+      var dx = h[i] / 3;
+      d += " C" + f(pts[i][0] + dx) + " " + f(pts[i][1] + m[i] * dx) + " " + f(pts[i + 1][0] - dx) + " " + f(pts[i + 1][1] - m[i + 1] * dx) + " " + f(pts[i + 1][0]) + " " + f(pts[i + 1][1]);
+    }
+    return d;
+  }
+
   function dibujar(filas) {
     var cont = $("evo-graf");
     cont.innerHTML = "";
@@ -276,7 +301,7 @@
     }
     var cada = Math.max(1, Math.ceil(n / 10));
     filas.forEach(function (f, i) {
-      if (i % cada === 0 || i === n - 1) svg.appendChild(el("text", { x: X(i), y: H - 8, "text-anchor": "middle" }, f.et));
+      if ((i % cada === 0 && n - 1 - i >= cada / 2) || i === n - 1) svg.appendChild(el("text", { x: X(i), y: H - 8, "text-anchor": "middle" }, f.et));
     });
     var claves = estado.dolar ? [["ipc", "#4B3F72"], ["usd", "#2A9D8F"]] : [["ipc", "#4B3F72"]];
     if (estado.grafico === "barras") {
@@ -291,7 +316,7 @@
       });
     } else {
       claves.forEach(function (c) {
-        var d = filas.map(function (f, i) { return (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(f[c[0]]).toFixed(1); }).join(" ");
+        var d = curva(filas.map(function (f, i) { return [X(i), Y(f[c[0]])]; }));
         svg.appendChild(el("path", { d: d, fill: "none", stroke: c[1], "stroke-width": c[0] === "ipc" ? 3 : 2.5, "stroke-linejoin": "round", "stroke-linecap": "round" }));
         if (n <= 40) filas.forEach(function (f, i) {
           var p = el("circle", { cx: X(i).toFixed(1), cy: Y(f[c[0]]).toFixed(1), r: i === n - 1 ? 6 : 4, fill: c[1], stroke: "#fff", "stroke-width": 1.5 });
@@ -389,7 +414,7 @@
   // Lo que necesita el informe (recursos/informe.js).
   window.sichesCalc = {
     D: D, estado: estado, serieActual: serieActual, idx: idx, anio: anio, mes: mes, nombre: nombre, corto: corto,
-    nf: nf, pct: pct, MES: MES, usd: usd, nomRegion: nomRegion, nomRubro: nomRubro, frasePropio: frasePropio, medir: medir,
+    nf: nf, pct: pct, curva: curva, MES: MES, usd: usd, nomRegion: nomRegion, nomRubro: nomRubro, frasePropio: frasePropio, medir: medir,
     usdParcial: function () { return (estado.tipo === "minorista" ? D.dolar_minorista : D.dolar).ultimo_mes_parcial; }
   };
 

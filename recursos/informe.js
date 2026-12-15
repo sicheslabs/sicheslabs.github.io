@@ -42,7 +42,7 @@
       svg.appendChild(el("line", { x1: L, x2: W - R, y1: YA(v), y2: YA(v), "class": Math.abs(v) < 1e-9 ? "g-cero" : "g-guia" }));
       svg.appendChild(el("text", { x: L - 8, y: YA(v) + 4, "text-anchor": "end", "class": "g-eje" }, C.nf(v, ea.paso % 1 ? 1 : 0) + "%"));
     }
-    svg.appendChild(el("path", { d: filas.map(function (f, i) { return (i ? "L" : "M") + X(i).toFixed(1) + " " + YA(f.acum).toFixed(1); }).join(" "), "class": "g-linea" }));
+    svg.appendChild(el("path", { d: C.curva(filas.map(function (f, i) { return [X(i), YA(f.acum)]; })), "class": "g-linea" }));
     if (n <= 36) filas.forEach(function (f, i) { svg.appendChild(el("circle", { cx: X(i).toFixed(1), cy: YA(f.acum).toFixed(1), r: 2.6, "class": "g-punto" })); });
     var u = filas[n - 1];
     svg.appendChild(el("circle", { cx: X(n - 1).toFixed(1), cy: YA(u.acum).toFixed(1), r: 5, "class": "g-punto" }));
