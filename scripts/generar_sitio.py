@@ -24,6 +24,19 @@ CORREO = "sicheslabs@gmail.com"
 # Código del sitio en GoatCounter (analítica sin cookies): https://<código>.goatcounter.com
 CONTADOR = "sicheslabs"
 
+# Versión de la calculadora (mayor.menor.parche). Es la MISMA que versionName de la app Android
+# cuando las dos tienen las mismas funciones. Regla: mayor = funciones nuevas importantes (un modo,
+# el informe); menor = mejora visible chica; parche = corrección sin cambio de funciones. Actualizar
+# los datos NO cambia la versión: la fecha de los datos se muestra aparte. Al subir la versión,
+# agregar una línea arriba en HISTORIAL_CALC (lo más nuevo primero).
+VERSION_CALC = "2.0.0"
+HISTORIAL_CALC = [
+    ("2.0.0", "15/12/2026", "Informe para ver en pantalla y guardar en PDF, comparación con un valor propio, "
+     "dos modos («Actualizar un monto» y «¿Le ganó a la inflación?») y gráficos con curvas suaves."),
+    ("1.0.0", "12/12/2026", "Primera versión: inflación acumulada por región y rubro del IPC, comparación "
+     "con el dólar oficial y evolución anual y del período."),
+]
+
 
 # ---------- utilidades ----------
 def leer(ruta):
@@ -290,6 +303,7 @@ def pagina_inflacion(calc, rr):
          "como el Índice para Contratos de Locación (ICL) o el Coeficiente de Estabilización de Referencia (CER) "
          "del BCRA, así que revisá qué dice tu contrato antes de usar este resultado."),
     ]
+    historial_html = "".join(f"<li><strong>{e(ver)}</strong> ({e(f)}): {e(t)}</li>" for ver, f, t in HISTORIAL_CALC)
     faq_html = "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in faq)
 
     jsonld = {"@context": "https://schema.org", "@graph": [
@@ -299,7 +313,7 @@ def pagina_inflacion(calc, rr):
          "about": {"@type": "Thing", "name": "Inflación en Argentina"}},
         {"@type": "WebApplication", "name": "Calculadora de inflación acumulada", "url": SITIO + "/inflacion-acumulada/",
          "applicationCategory": "FinanceApplication", "operatingSystem": "Cualquiera (navegador web)",
-         "inLanguage": "es-AR", "isAccessibleForFree": True,
+         "inLanguage": "es-AR", "isAccessibleForFree": True, "softwareVersion": VERSION_CALC,
          "offers": {"@type": "Offer", "price": "0", "priceCurrency": "ARS"},
          "publisher": {"@id": SITIO + "/#organizacion"}},
         {"@type": "BreadcrumbList", "@id": SITIO + "/inflacion-acumulada/#migas", "itemListElement": [
@@ -459,6 +473,8 @@ def pagina_inflacion(calc, rr):
 <li>Los datos se descargan automáticamente de las fuentes oficiales dos veces por día y se pueden bajar en formato JSON: <a href="/datos/calculadora-inflacion.json">IPC nacional y dólar</a> · <a href="/datos/ipc-rubros-regiones.json">IPC por región y rubro</a>.</li>
 </ul>
 <p>Los cálculos se hacen en tu navegador: los montos que escribís no se envían a ningún servidor. Esta calculadora es informativa y no reemplaza el asesoramiento profesional.</p>
+<p class="version" id="version">Versión {VERSION_CALC} · Datos del INDEC hasta {nombre(u)}, actualizados el {actualizado.strftime("%d/%m/%Y")}.</p>
+<details class="historial"><summary>Historial de versiones</summary><ul>{historial_html}</ul></details>
 </div>
 </section>
 
@@ -475,7 +491,7 @@ def pagina_inflacion(calc, rr):
 <p id="inf-fechas"></p>
 </header>
 <div id="inf-cuerpo"></div>
-<footer class="inf-pie">Siches Labs · sicheslabs.com</footer>
+<footer class="inf-pie">Siches Labs · sicheslabs.com · Calculadora versión {VERSION_CALC}</footer>
 </article>
 </div>
 """
