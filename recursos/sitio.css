@@ -236,3 +236,7 @@ html:has(body.con-informe){font-size:11px}
 th,td{padding:.5rem .7rem}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.pista,.pista::after{transition:none}}
+.version{font-size:.9rem;color:var(--piedra);margin-top:1.25rem}
+.historial{margin-top:.75rem;font-size:.9rem}
+.historial ul{margin:0;padding:0 0 1rem 1.1rem}
+.historial li+li{margin-top:.4rem}
