@@ -333,7 +333,7 @@ def pagina_inflacion(calc, rr):
                          "desde diciembre de 2016. Se actualiza automáticamente desde las fuentes oficiales."),
          "url": SITIO + "/inflacion-acumulada/", "inLanguage": "es-AR", "isAccessibleForFree": True,
          "temporalCoverage": f"2016-12/{ya}-{ma:02d}", "spatialCoverage": {"@type": "Place", "name": "Argentina"},
-         "creator": {"@id": SITIO + "/#organizacion"},
+         "creator": {"@type": "Organization", "@id": SITIO + "/#organizacion", "name": "Siches Labs", "url": SITIO + "/"},
          "isBasedOn": ["https://www.indec.gob.ar/indec/web/Nivel4-Tema-3-5-31", "https://www.bcra.gob.ar/"],
          "license": "https://creativecommons.org/licenses/by/4.0/",
          "distribution": [
