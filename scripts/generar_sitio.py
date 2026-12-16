@@ -9,6 +9,7 @@ sitemap.xml. Solo usa la biblioteca estándar. El resultado es determinista: si 
 cambian, los archivos tampoco.
 """
 import datetime as dt
+import hashlib
 import html
 import json
 import os
@@ -42,6 +43,13 @@ HISTORIAL_CALC = [
 def leer(ruta):
     with open(os.path.join(RAIZ, ruta), encoding="utf-8") as f:
         return f.read()
+
+
+def con_version(ruta):
+    """Ruta pública con ?v=<huella del archivo>: al cambiar el archivo cambia la dirección
+    y el navegador descarga la versión nueva en lugar de usar la copia guardada."""
+    with open(os.path.join(RAIZ, ruta.lstrip("/")), "rb") as f:
+        return ruta + "?v=" + hashlib.sha256(f.read()).hexdigest()[:10]
 
 
 def escribir(ruta, texto):
@@ -497,8 +505,8 @@ def pagina_inflacion(calc, rr):
 """
     datos_txt = json.dumps(datos_js, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     scripts = (f'<script id="datos-calc" type="application/json">{datos_txt}</script>\n'
-               '<script src="/recursos/calculadora.js" defer></script>\n'
-               '<script src="/recursos/informe.js" defer></script>')
+               f'<script src="{con_version("/recursos/calculadora.js")}" defer></script>\n'
+               f'<script src="{con_version("/recursos/informe.js")}" defer></script>')
     return pagina(ruta="/inflacion-acumulada/", titulo=titulo, descripcion=desc, cuerpo=cuerpo,
                   actual="/inflacion-acumulada/", jsonld=jsonld, scripts=scripts,
                   og_imagen="/recursos/img/og-inflacion-acumulada.png"), actualizado, s
