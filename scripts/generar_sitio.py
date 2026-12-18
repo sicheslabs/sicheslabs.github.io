@@ -552,6 +552,12 @@ def pagina_inicio(s):
 <h3>Inflación acumulada para Android</h3>
 <p>La misma calculadora en tu teléfono, con los datos guardados para usarla sin conexión y actualización automática.</p>
 </article>
+<article class="tarjeta">
+<span class="etiqueta web">Disponible en la web</span>
+<h3>Cronosimple</h3>
+<p>Armá cronogramas Gantt fáciles: tareas con vínculos, calendario laboral con feriados, ruta crítica e informes. Funciona en el navegador, se instala como app y sigue andando sin conexión.</p>
+<a class="boton" href="/cronosimple/">Abrir Cronosimple</a>
+</article>
 </div>
 </div>
 </section>
@@ -580,14 +586,15 @@ def pagina_inicio(s):
 def pagina_privacidad():
     cuerpo = f"""<div class="cont angosto prosa" style="padding-top:2.5rem">
 <h1>Política de privacidad</h1>
-<p class="fecha">Última actualización: 14/12/2026</p>
+<p class="fecha">Última actualización: 18/12/2026</p>
 <p>Esta política explica cómo tratan la información el sitio sicheslabs.com y las aplicaciones para Android publicadas por Siches Labs en Google Play. Si una aplicación necesita reglas distintas, tiene su propia sección más abajo.</p>
 <h2>1. Información que recopilamos</h2>
 <p>Nuestras aplicaciones no piden que crees una cuenta y no recopilan datos personales, como nombre, correo electrónico, ubicación, contactos, fotos o identificadores del dispositivo. Los datos que generás al usar una aplicación se guardan solo en tu teléfono.</p>
 <h2>2. Publicidad y análisis</h2>
 <p>Nuestras aplicaciones no muestran publicidad ni usan herramientas de análisis o seguimiento de terceros. Si eso cambia, vamos a actualizar esta política antes de publicar la nueva versión.</p>
 <h2>3. Sitio web</h2>
-<p>El sitio sicheslabs.com no usa cookies ni guarda información en tu navegador. La calculadora de inflación hace las cuentas en tu navegador: los montos y las fechas que elegís no se envían a ningún servidor.</p>
+<p>El sitio sicheslabs.com no usa cookies. La calculadora de inflación hace las cuentas en tu navegador: los montos y las fechas que elegís no se envían a ningún servidor.</p>
+<p>Cronosimple, el editor de cronogramas, guarda una copia de tu cronograma solo en tu navegador, para que no pierdas el trabajo si cerrás la página, y guarda la app para que funcione sin conexión. Esa información no se envía a ningún servidor y podés borrarla desde la configuración de tu navegador.</p>
 <p>Para saber cuántas personas visitan el sitio y cómo se usa la calculadora, usamos GoatCounter, un servicio de estadísticas que funciona sin cookies. Por cada página vista recibe la dirección de la página, el sitio desde el que llegaste, el navegador, el sistema operativo, el idioma, el ancho de la pantalla y el país aproximado, que deduce de la dirección IP. En la calculadora también cuenta, de forma anónima, qué opciones se usan: si se hizo un cálculo, qué región y rubro se eligieron, si se comparó con el dólar mayorista o minorista, si se comparó con un valor propio (sin el valor), si se abrió o imprimió el informe y si se compartió el enlace. GoatCounter no guarda la dirección IP ni identificadores de tu dispositivo y solo conserva totales agregados, que no permiten identificarte. Sus servidores están en la Unión Europea y su tratamiento se rige por la <a href="https://www.goatcounter.com/help/privacy">política de privacidad de GoatCounter</a>. Si tu navegador bloquea estas estadísticas, el sitio funciona igual.</p>
 <p>El sitio está alojado en GitHub Pages, que puede registrar datos técnicos de las visitas (como la dirección IP) por motivos de seguridad, según la <a href="https://docs.github.com/es/site-policy/privacy-policies/github-general-privacy-statement">declaración de privacidad de GitHub</a>.</p>
 <h2>4. Datos que procesa Google Play</h2>
@@ -619,7 +626,8 @@ def pagina_404():
 
 
 def sitemap(fecha_datos):
-    urls = [("/", fecha_datos), ("/inflacion-acumulada/", fecha_datos), ("/politica-de-privacidad.html", dt.date(2026, 12, 14))]
+    urls = [("/", fecha_datos), ("/inflacion-acumulada/", fecha_datos), ("/cronosimple/", dt.date(2026, 12, 18)),
+            ("/politica-de-privacidad.html", dt.date(2026, 12, 18))]
     filas = "".join(f"<url><loc>{SITIO}{p}</loc><lastmod>{f.isoformat()}</lastmod></url>" for p, f in urls)
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
             f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{filas}</urlset>\n')
