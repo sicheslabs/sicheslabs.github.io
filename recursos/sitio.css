@@ -68,6 +68,7 @@ p{margin:0}
 .migas li+li::before{content:"›";margin-right:.4rem;color:var(--lavanda)}
 .cabecera-calc{padding:1rem 0 1.5rem}
 .cabecera-calc p{color:var(--piedra);font-size:1.1rem;margin-top:.6rem;max-width:46rem}
+.cabecera-calc p.aviso-independiente{font-size:.9rem;margin-top:.5rem}
 .calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.25rem;align-items:start}
 .panel{background:var(--blanco);border:1px solid var(--borde);border-radius:22px;padding:1.5rem}
 .campo{display:flex;flex-direction:column;gap:.4rem;margin-bottom:1rem}

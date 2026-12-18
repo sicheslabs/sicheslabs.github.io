@@ -180,6 +180,8 @@
         (e.region === "NAL" ? "total nacional" : "región " + C.nomRegion()) + ", vía la API de series de tiempo de datos.gob.ar. indec.gob.ar") + "</li>" +
       (fuenteUsd ? "<li>" + esc(fuenteUsd + " bcra.gob.ar") + "</li>" : "") +
       "<li>Es una medición con el IPC del INDEC. No es asesoramiento financiero, contable, impositivo ni legal, y no reemplaza el índice que fije un contrato o una norma. El IPC mide una canasta promedio de los hogares: la suba de cada persona depende de lo que consume. Las cifras pueden diferir en una décima de las publicadas por el INDEC por redondeo.</li>" +
+      "<li>Inflación acumulada es una herramienta independiente de Siches Labs. No es oficial y no representa al INDEC, al BCRA ni a ningún otro organismo público.</li>" +
+      "<li>Fuentes originales: https://www.indec.gob.ar/indec/web/Nivel4-Tema-3-5-31 · https://datos.gob.ar/series/ · https://www.bcra.gob.ar/estadisticas-indicadores/</li>" +
       "</ul>" +
       '<p class="inf-enlace">Rehacer este cálculo: <a href="' + esc(enlace()) + '">' + esc(enlace().replace(/^https?:\/\//, "")) + "</a></p></section>";
 

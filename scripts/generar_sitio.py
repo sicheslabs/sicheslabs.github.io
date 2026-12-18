@@ -351,6 +351,7 @@ def pagina_inflacion(calc, rr):
 <div class="cabecera-calc">
 <h1>Calculadora de inflación acumulada</h1>
 <p>Calculá cuánto subieron los precios en Argentina entre dos meses, con el IPC oficial del INDEC. Elegí región y rubro, y compará con el dólar oficial. Datos hasta <strong>{nombre(u)}</strong>.</p>
+<p class="aviso-independiente">Calculadora independiente de Siches Labs: no es oficial y no representa al INDEC, al BCRA ni a ningún otro organismo público. Usa los datos públicos que esos organismos publican (<a href="#t-fuentes">fuentes y método</a>).</p>
 </div>
 
 <div class="segmentos modos" role="group" aria-label="Qué querés calcular"><button type="button" data-modo="monto" aria-pressed="true">Actualizar un monto</button><button type="button" data-modo="gano" aria-pressed="false">¿Le ganó a la inflación?</button></div>
@@ -476,11 +477,12 @@ def pagina_inflacion(calc, rr):
 <div class="cont angosto prosa">
 <h2 id="t-fuentes">Fuentes y método</h2>
 <ul>
-<li>INDEC, <em>Índice de precios al consumidor (IPC)</em>, base diciembre de 2016 = 100, nivel general, regiones y divisiones. Publicado en la API de series de tiempo de datos.gob.ar. <a href="https://www.indec.gob.ar/indec/web/Nivel4-Tema-3-5-31" rel="noopener">indec.gob.ar</a></li>
-<li>BCRA, tipo de cambio de referencia Comunicación A 3500 (mayorista) y tipo de cambio minorista promedio vendedor (Comunicación B 9791), promedio mensual de valores diarios. <a href="https://www.bcra.gob.ar/" rel="noopener">bcra.gob.ar</a></li>
+<li>INDEC, <em>Índice de precios al consumidor (IPC)</em>, base diciembre de 2016 = 100, nivel general, regiones y divisiones: <a href="https://www.indec.gob.ar/indec/web/Nivel4-Tema-3-5-31" rel="noopener">indec.gob.ar</a>. Publicado en la API de series de tiempo del portal de datos abiertos del Estado nacional: <a href="https://datos.gob.ar/series/" rel="noopener">datos.gob.ar/series</a>.</li>
+<li>BCRA, tipo de cambio de referencia Comunicación A 3500 (mayorista) y tipo de cambio minorista promedio vendedor (Comunicación B 9791), promedio mensual de valores diarios: <a href="https://www.bcra.gob.ar/estadisticas-indicadores/" rel="noopener">bcra.gob.ar, estadísticas e indicadores</a>.</li>
 <li>Los datos se descargan automáticamente de las fuentes oficiales dos veces por día y se pueden bajar en formato JSON: <a href="/datos/calculadora-inflacion.json">IPC nacional y dólar</a> · <a href="/datos/ipc-rubros-regiones.json">IPC por región y rubro</a>.</li>
 </ul>
 <p>Los cálculos se hacen en tu navegador: los montos que escribís no se envían a ningún servidor. Esta calculadora es informativa y no reemplaza el asesoramiento profesional.</p>
+<p><strong>Inflación acumulada es una herramienta independiente de Siches Labs.</strong> No es oficial y no representa al INDEC, al BCRA ni a ningún otro organismo público; usa los datos públicos que esos organismos publican.</p>
 <p class="version" id="version">Versión {VERSION_CALC} · Datos del INDEC hasta {nombre(u)}, actualizados el {actualizado.strftime("%d/%m/%Y")}.</p>
 <details class="historial"><summary>Historial de versiones</summary><ul>{historial_html}</ul></details>
 </div>
