@@ -19,6 +19,7 @@ import datetime as dt
 import json
 import os
 import sys
+import time
 import urllib.request
 
 DESDE = "2016-12"
@@ -56,10 +57,19 @@ TOLERANCIA_INDEC = 1e-4  # diferencia relativa máxima por redondeo (datos.gob.a
 CABECERAS = {"User-Agent": "actualizador-datos/1.0", "Accept": "application/json"}
 
 
-def bajar(url):
+def bajar(url, intentos=4, timeout=90):
+    """Descarga y decodifica JSON. Reintenta con espera creciente ante timeouts y errores de red."""
     req = urllib.request.Request(url, headers=CABECERAS)
-    with urllib.request.urlopen(req, timeout=60) as r:
-        return json.load(r)
+    for n in range(1, intentos + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return json.load(r)
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            if n == intentos:
+                raise
+            espera = 10 * 2 ** (n - 1)
+            print(f"Intento {n} fallido para {url} ({e}). Reintento en {espera} s.", file=sys.stderr)
+            time.sleep(espera)
 
 
 def mes(fecha):  # "2024-05-01" -> "2024-05"
