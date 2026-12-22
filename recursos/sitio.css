@@ -241,3 +241,6 @@ th,td{padding:.5rem .7rem}
 .historial{margin-top:.75rem;font-size:.9rem}
 .historial ul{margin:0;padding:0 0 1rem 1.1rem}
 .historial li+li{margin-top:.4rem}
+.prosa .legal{font-size:.8rem;color:var(--piedra);margin-top:1rem}
+.inf-legal{display:block;font-size:.68rem;margin-top:.25rem}
+.nro{white-space:nowrap}

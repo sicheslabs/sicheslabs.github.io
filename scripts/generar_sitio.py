@@ -30,13 +30,19 @@ CONTADOR = "sicheslabs"
 # el informe); menor = mejora visible chica; parche = corrección sin cambio de funciones. Actualizar
 # los datos NO cambia la versión: la fecha de los datos se muestra aparte. Al subir la versión,
 # agregar una línea arriba en HISTORIAL_CALC (lo más nuevo primero).
-VERSION_CALC = "2.0.0"
+VERSION_CALC = "2.0.1"
 HISTORIAL_CALC = [
+    ("2.0.1", "22/12/2026", "Leyenda de derechos de autor y registro en la DNDA en la página y al pie del informe. "
+     "Las funciones no cambian."),
     ("2.0.0", "15/12/2026", "Informe para ver en pantalla y guardar en PDF, comparación con un valor propio, "
      "dos modos («Actualizar un monto» y «¿Le ganó a la inflación?») y gráficos con curvas suaves."),
     ("1.0.0", "12/12/2026", "Primera versión: inflación acumulada por región y rubro del IPC, comparación "
      "con el dólar oficial y evolución anual y del período."),
 ]
+
+# Leyenda de derechos. Lleva la versión registrada en la DNDA (2.0.0), no la vigente: no usar VERSION_CALC acá.
+LEYENDA_DNDA = ("Calculadora de inflación acumulada v2.0.0 — © 2026 Hernán Siches (Siches Labs™). Obra registrada en la DNDA "
+                "(Legajo N° RL-2026-122794318-APN-DNDA#MJ · Certificado RE-2026-122794528-APN-DNDA#MJ).")
 
 
 # ---------- utilidades ----------
@@ -311,6 +317,8 @@ def pagina_inflacion(calc, rr):
          "como el Índice para Contratos de Locación (ICL) o el Coeficiente de Estabilización de Referencia (CER) "
          "del BCRA, así que revisá qué dice tu contrato antes de usar este resultado."),
     ]
+    # Cada número de la DNDA queda entero en un renglón
+    leyenda_html = re.sub(r"R[LE]-2026-\S+?#MJ", r'<span class="nro">\g<0></span>', e(LEYENDA_DNDA))
     historial_html = "".join(f"<li><strong>{e(ver)}</strong> ({e(f)}): {e(t)}</li>" for ver, f, t in HISTORIAL_CALC)
     faq_html = "".join(f"<details><summary>{e(q)}</summary><p>{e(a)}</p></details>" for q, a in faq)
 
@@ -485,6 +493,7 @@ def pagina_inflacion(calc, rr):
 <p><strong>Inflación acumulada es una herramienta independiente de Siches Labs.</strong> No es oficial y no representa al INDEC, al BCRA ni a ningún otro organismo público; usa los datos públicos que esos organismos publican.</p>
 <p class="version" id="version">Versión {VERSION_CALC} · Datos del INDEC hasta {nombre(u)}, actualizados el {actualizado.strftime("%d/%m/%Y")}.</p>
 <details class="historial"><summary>Historial de versiones</summary><ul>{historial_html}</ul></details>
+<p class="legal">{leyenda_html}</p>
 </div>
 </section>
 
@@ -501,7 +510,7 @@ def pagina_inflacion(calc, rr):
 <p id="inf-fechas"></p>
 </header>
 <div id="inf-cuerpo"></div>
-<footer class="inf-pie">Siches Labs · sicheslabs.com · Calculadora versión {VERSION_CALC}</footer>
+<footer class="inf-pie">Siches Labs · sicheslabs.com · Calculadora versión {VERSION_CALC}<span class="inf-legal">{leyenda_html}</span></footer>
 </article>
 </div>
 """
