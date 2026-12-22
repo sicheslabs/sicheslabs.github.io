@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Cronosimple</title>
-<meta name="version" content="1.1.0">
+<meta name="version" content="1.1.1">
 <style id="pagesize">@page{size:297mm 210mm;margin:0}</style>
 <style>
 :root{--tf:Arial;--ts:12px;--rh:24px;--ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;--line:#d6d9de;--sel:#fff3c4;--acc:#1f5fbf}
@@ -572,13 +572,14 @@ function derivarRestricciones(){
 /* ---- Versión de la app (mayor.menor.parche) ----
    Mayor: función nueva importante. Menor: mejora visible chica. Parche: corrección.
    No confundir con la versión del proyecto («ver M.m» en el nombre del archivo). */
-const VERSION_APP='1.1.0';
+const VERSION_APP='1.1.1';
 const HISTORIAL_APP=[
+  ['1.1.1','22/12/2026','La página web cuenta visitas sin cookies y sin enviar datos de tus cronogramas, y la app instalada desde el navegador se llama solo «Cronosimple». Las funciones no cambian.'],
   ['1.1.0','17/12/2026','Nuevo nombre: Cronosimple (antes Editor Gantt). Las funciones no cambian y los cronogramas guardados se abren igual.'],
   ['1.0.0','16/12/2026','Primera versión: cronograma con vínculos y paso a Microsoft Project, calendario laboral con feriados, ruta crítica, configuración del proyecto, información del proyecto, informes, proyecto nuevo por etapas, fecha y versión del proyecto en el nombre al guardar, últimos archivos abiertos e instalación como app.']
 ];
 function mostrarVersion(){
-  $('verBody').innerHTML=`<div class="vnum">Cronosimple ${VERSION_APP}</div><div class="vsub">Cronogramas Gantt fáciles · Siches Labs · versión del ${HISTORIAL_APP[0][1]}</div><details open><summary>Historial de versiones</summary><dl>${HISTORIAL_APP.map(v=>`<dt>${v[0]} (${v[1]})</dt><dd>${esc(v[2])}</dd>`).join('')}</dl></details>`;
+  $('verBody').innerHTML=`<div class="vnum">Cronosimple ${VERSION_APP}</div><div class="vsub">Cronogramas Gantt fáciles · Siches Labs · versión del ${HISTORIAL_APP[0][1]}</div><details open><summary>Historial de versiones</summary><dl>${HISTORIAL_APP.map(v=>`<dt>${v[0]} (${v[1]})</dt><dd>${esc(v[2])}</dd>`).join('')}</dl></details><p class="vsub">Esta página cuenta visitas sin cookies. Tus cronogramas no se envían. <a href="https://sicheslabs.com/politica-de-privacidad.html" target="_blank" rel="noopener">Política de privacidad</a></p>`;
   $('verDlg').classList.add('on');}
 function serial(){return JSON.parse(JSON.stringify(P,(k,v)=>k.startsWith('_')?undefined:v));}
 function snapshot(){undo.push(JSON.stringify(serial()));if(undo.length>150)undo.shift();redo=[];}
@@ -1806,5 +1807,34 @@ window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.return
 })();
 </script>
 <script>if('serviceWorker' in navigator && /^https?:/.test(location.protocol)){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
+<script>
+// Conteo de visitas sin cookies (GoatCounter). Envía solo la página, un título fijo, el sitio de
+// procedencia y el ancho de pantalla. Nunca document.title: lleva el nombre del archivo del usuario.
+// Para no contar las visitas propias, abrir la página con #no-contar (y otra vez para volver a contar).
+(function () {
+  'use strict';
+  var prueba = /(^|\.)siches\.net\.ar$/.test(location.hostname);
+  var activo = (prueba || /(^|\.)sicheslabs\.com$/.test(location.hostname)) && !navigator.webdriver;
+  try {
+    if (location.hash === '#no-contar') {
+      if (localStorage.getItem('no-contar')) localStorage.removeItem('no-contar'); else localStorage.setItem('no-contar', '1');
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+    if (localStorage.getItem('no-contar')) activo = false;
+  } catch (e) { /* almacenamiento bloqueado */ }
+  if (!activo) return;
+  function contar() {
+    var d = { p: (prueba ? '/pruebas' : '') + '/cronosimple/', t: 'Cronosimple' + (prueba ? ' (prueba)' : ''),
+      r: document.referrer, s: screen.width, rnd: Math.random().toString(36).slice(2, 7) };
+    var q = Object.keys(d).filter(function (k) { return d[k]; }).map(function (k) { return k + '=' + encodeURIComponent(d[k]); });
+    try { navigator.sendBeacon('https://sicheslabs.goatcounter.com/count?' + q.join('&')); } catch (e) { /* sin conteo */ }
+  }
+  if (document.visibilityState === 'visible') contar();
+  else document.addEventListener('visibilitychange', function f() {
+    if (document.visibilityState !== 'visible') return;
+    document.removeEventListener('visibilitychange', f); contar();
+  });
+})();
+</script>
 </body>
 </html>
