@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Cronosimple</title>
-<meta name="version" content="1.1.2">
+<meta name="version" content="1.1.3">
 <style id="pagesize">@page{size:297mm 210mm;margin:0}</style>
 <style>
 :root{--tf:Arial;--ts:12px;--rh:24px;--ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;--line:#d6d9de;--sel:#fff3c4;--acc:#1f5fbf}
@@ -313,7 +313,10 @@ table.ft .r{text-align:right;padding-left:10px}
 
 <script>
 "use strict";
-const DATOS_INICIALES = {"version": 1, "format": {"paletaInicial": "colorida"}, "config": {"recursos": "asignar", "avance": "pct"}, "cal": {"habiles": true, "sem": [0, 1, 1, 1, 1, 1, 0], "fer": [], "ferAR": 2027}, "title": "MUDANZA DE OFICINA (EJEMPLO)", "archivo": "Ejemplo - Mudanza de oficina", "blDate": "", "statusDate": "", "derive": false, "tasks": [{"uid": 1, "name": "Mudanza de oficina", "level": 1, "dur": 0, "est": false, "start": "2027-02-01", "pct": 0, "preds": [], "resp": "", "cons": "SNET"}, {"uid": 2, "name": "Planificación", "level": 2, "dur": 0, "est": false, "start": "2027-02-01", "pct": 0, "preds": [], "resp": "", "cons": "SNET"}, {"uid": 3, "name": "Relevar necesidades de espacio", "level": 3, "dur": 5, "est": false, "start": "2027-02-01", "pct": 100, "preds": [], "resp": "Dirección", "cons": "SNET"}, {"uid": 4, "name": "Elegir la nueva oficina", "level": 3, "dur": 10, "est": false, "start": "2027-02-06", "pct": 40, "preds": [{"uid": 3, "lag": 0}], "resp": "Dirección", "cons": "ASAP"}, {"uid": 5, "name": "Firma del contrato de alquiler", "level": 3, "dur": 0, "est": false, "start": "2027-02-16", "pct": 0, "preds": [{"uid": 4, "lag": 0}], "resp": "Legales", "cons": "ASAP"}, {"uid": 6, "name": "Preparación", "level": 2, "dur": 0, "est": false, "start": "2027-02-16", "pct": 0, "preds": [], "resp": "", "cons": "SNET"}, {"uid": 7, "name": "Obra y pintura", "level": 3, "dur": 14, "est": false, "start": "2027-02-16", "pct": 0, "preds": [{"uid": 5, "lag": 0}], "resp": "Proveedor de obra", "cons": "ASAP"}, {"uid": 8, "name": "Instalar red y telefonía", "level": 3, "dur": 7, "est": false, "start": "2027-03-02", "pct": 0, "preds": [{"uid": 7, "lag": 0}], "resp": "Sistemas", "cons": "ASAP"}, {"uid": 9, "name": "Comprar mobiliario", "level": 3, "dur": 10, "est": false, "start": "2027-02-16", "pct": 0, "preds": [{"uid": 5, "lag": 0}], "resp": "Administración", "cons": "ASAP"}, {"uid": 10, "name": "Traslado", "level": 2, "dur": 0, "est": false, "start": "2027-03-09", "pct": 0, "preds": [], "resp": "", "cons": "SNET"}, {"uid": 11, "name": "Embalar puestos de trabajo", "level": 3, "dur": 3, "est": false, "start": "2027-03-09", "pct": 0, "preds": [{"uid": 8, "lag": 0}, {"uid": 9, "lag": 0}], "resp": "Todo el equipo", "cons": "ASAP"}, {"uid": 12, "name": "Mudanza física", "level": 3, "dur": 2, "est": false, "start": "2027-03-12", "pct": 0, "preds": [{"uid": 11, "lag": 0}], "resp": "Empresa de mudanzas", "cons": "ASAP"}, {"uid": 13, "name": "Puesta en marcha y pruebas", "level": 3, "dur": 2, "est": false, "start": "2027-03-14", "pct": 0, "preds": [{"uid": 12, "lag": 0}], "resp": "Sistemas", "cons": "ASAP"}, {"uid": 14, "name": "Oficina en funcionamiento", "level": 3, "dur": 0, "est": false, "start": "2027-03-16", "pct": 0, "preds": [{"uid": 13, "lag": 0}], "resp": "Dirección", "cons": "ASAP"}]};
+// Proyecto que se abre la primera vez: el mismo esqueleto que arma «Proyecto nuevo» por etapas (ver esqueleto()),
+// con las etapas de inicio y de cierre. Comienza el día en que se abre; sin empresa, para no arrastrar un nombre a los proyectos nuevos.
+const EJEMPLO={nombre:'Implementación de sistema',etapas:['Relevamiento','Diseño','Implementación']};
+const TITULO_EJEMPLO_VIEJO='MUDANZA DE OFICINA (EJEMPLO)'; // ejemplo de las versiones 1.0.0 a 1.1.2
 
 /* ================= Utilidades de fechas (días enteros UTC) ================= */
 const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
@@ -575,8 +578,9 @@ function derivarRestricciones(){
 /* ---- Versión de la app (mayor.menor.parche) ----
    Mayor: función nueva importante. Menor: mejora visible chica. Parche: corrección.
    No confundir con la versión del proyecto («ver M.m» en el nombre del archivo). */
-const VERSION_APP='1.1.2';
+const VERSION_APP='1.1.3';
 const HISTORIAL_APP=[
+  ['1.1.3','22/12/2026','El cronograma de ejemplo que se abre la primera vez es el modelo por etapas, con «Inicio y planificación» y «Cierre del proyecto», y «Proyecto nuevo» viene con «etapas armadas» ya elegido. Tus cronogramas guardados no cambian.'],
   ['1.1.2','22/12/2026','Leyenda de derechos de autor y registro en la DNDA en «Acerca de Cronosimple» y al pie de los informes. Las funciones no cambian.'],
   ['1.1.1','22/12/2026','La página web cuenta visitas sin cookies y sin enviar datos de tus cronogramas, y la app instalada desde el navegador se llama solo «Cronosimple». Las funciones no cambian.'],
   ['1.1.0','17/12/2026','Nuevo nombre: Cronosimple (antes Editor Gantt). Las funciones no cambian y los cronogramas guardados se abren igual.'],
@@ -1664,7 +1668,7 @@ function verVista(v,o,base){v=v===undefined?P.ver:v;o=o||nomOpc();base=base||sin
   return `Próximo guardado: <b>${esc(base+sufijo(p,o.fecha))}</b>${s?` · el siguiente: ${verTexto(s)}`:''}${o.fecha?' · la fecha es la del día en que se guarda':''}`;}
 function dialogoNuevo(){
   const hab=P.cal.habiles!==false;
-  $('nvBody').innerHTML=`<div class="hint" style="margin:4px 0 10px">Se empieza con un cronograma vacío. El formato, el logo y la forma de imprimir se mantienen.</div>
+  $('nvBody').innerHTML=`<div class="hint" style="margin:4px 0 10px">Se empieza con un cronograma nuevo. El formato, el logo y la forma de imprimir se mantienen.</div>
   <div class="fr"><label>Empresa</label><input type="text" id="nvEmp" value="${esc(P.empresa)}" placeholder="Nombre de la empresa"></div>
   <div class="fr"><label>Nombre del proyecto</label><input type="text" id="nvNom" value="" placeholder="Por ejemplo: Mudanza de oficina"></div>
   <div class="fr"><label>Fecha de comienzo</label><input type="text" id="nvIni" value="${fmtDate(hoy(),'ddmmaaaa')}" style="flex:0 0 120px" placeholder="DD/MM/AAAA"></div>
@@ -1675,8 +1679,8 @@ function dialogoNuevo(){
   ${filaNombre({fecha:false,ver:true},'1','0')}
   <div class="vprev" id="nvVerPrev"></div>
   <h4>Estructura</h4>
-  <div class="fr"><label>Empezar con</label><label class="op"><input type="radio" name="nvEst" value="0" checked> una sola tarea</label><label class="op"><input type="radio" name="nvEst" value="1"> etapas armadas</label></div>
-  <div id="nvEt" style="display:none">
+  <div class="fr"><label>Empezar con</label><label class="op"><input type="radio" name="nvEst" value="0"> una sola tarea</label><label class="op"><input type="radio" name="nvEst" value="1" checked> etapas armadas</label></div>
+  <div id="nvEt">
     <div class="fr"><label>Cantidad de etapas</label><input type="number" id="nvN" min="1" max="15" value="3" style="width:60px"><label class="op" style="margin-left:12px"><input type="checkbox" id="nvSeq" checked> cada etapa empieza cuando termina la anterior</label></div>
     <div id="nvEtNom"></div>
     <div class="fr" style="margin-top:8px"><label>Cada etapa lleva</label><span class="hint">tareas tipo, con su duración en días (se pueden cambiar después; una fila vacía no se usa)</span></div>
@@ -1685,7 +1689,7 @@ function dialogoNuevo(){
     <tr class="hito"><td>◆ Fin de la etapa</td><td>hito</td></tr></table>
     <div class="hint" style="margin:8px 0 0 156px">Siempre se agregan al principio la etapa <b>Inicio y planificación</b> (reunión de inicio, definición y aprobación del alcance, planificación del proyecto) y al final la de <b>Cierre del proyecto</b> (entrega y aceptación del producto final).</div>
   </div>`;
-  nvVista();$('nuevoDlg').classList.add('on');setTimeout(()=>$('nvNom').focus(),30);}
+  nvEtapas();nvVista();$('nuevoDlg').classList.add('on');setTimeout(()=>$('nvNom').focus(),30);}
 const INICIO=[['Reunión de inicio',1],['Definición del alcance',5],['Aprobación del alcance',2],['Planificación del proyecto',5]];
 const CIERRE=[['Entrega del producto final',1],['Aceptación del producto final',3]];
 const ESQ_DEF=[['Planificación',3],['Ejecución',10],['Revisión y aprobación',2],['',0]];
@@ -1707,6 +1711,12 @@ function esqueleto(nom,ini,etapas,tipos,seq){if(!tipos.length)tipos=[['Tarea',1]
   nt('Cierre del proyecto',2,0,[]);let c=null;
   for(const [n,d] of CIERRE)c=nt(n,3,d,c?[[c.uid]]:(seq?[[ultAnt.uid]]:fines.map(u=>[u])));
   nt('Fin del proyecto',3,0,[[c.uid]]);return T;}
+// Proyecto de ejemplo de la primera apertura
+function proyectoEjemplo(){const d0=hoy(),y=ymd(d0).y;
+  P=normalizar({version:1,format:{paletaInicial:'colorida'},config:{recursos:'asignar',avance:'pct'},cal:{habiles:true,sem:[0,1,1,1,1,1,0],fer:[]},
+    title:EJEMPLO.nombre+' (ejemplo)',archivo:'Ejemplo - '+EJEMPLO.nombre,blDate:'',statusDate:'',
+    tasks:esqueleto(EJEMPLO.nombre,toISO(d0),EJEMPLO.etapas,ESQ_DEF.filter(x=>x[0]),true)});
+  sumarFeriados(feriadosAR(y));sumarFeriados(feriadosAR(y+1));calPrep();}
 function nvVista(){verHabilitar('#nvBody');$('nvVerPrev').innerHTML=verVista(verLeer('#nvBody'),leerNom('#nvBody'),($('nvNom').value||'').trim()||'Proyecto');}
 function crearProyecto(){
   const emp=$('nvEmp').value.trim(),nom=$('nvNom').value.trim(),d0=parseDate($('nvIni').value);
@@ -1798,8 +1808,10 @@ window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.return
 (function init(){
   const dl=document.createElement('datalist');dl.id='dlResp';document.body.appendChild(dl);
   let rec=null;try{rec=JSON.parse(localStorage.getItem('sicheslabs.gantt.autosave')||'null');}catch(e){}
+  // El ejemplo anterior, si quedó en la copia automática sin que nadie lo editara ni guardara, se cambia por el vigente
+  if(rec&&rec.p&&rec.dirty!==true&&!rec.fileName&&rec.p.title===TITULO_EJEMPLO_VIEJO)rec=null;
   if(rec&&rec.p){P=normalizar(rec.p);fileName=rec.fileName||'';if(fileName)P.archivo=fileName.replace(/\.(json|xml)$/i,'');dirty=rec.dirty===true;}
-  else{P=normalizar(clone(DATOS_INICIALES));if(P.cal.ferAR){sumarFeriados(feriadosAR(P.cal.ferAR));delete P.cal.ferAR;}if(P.derive){calPrep();derivarRestricciones();delete P.derive;}}
+  else proyectoEjemplo();
   const ok=recalcular();
   // verificación contra el cronograma original (solo en la carga inicial)
   if(P.expect){let dif=[];for(const t of P.tasks){const e=P.expect[t.uid];if(!e)continue;
