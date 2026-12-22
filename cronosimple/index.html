@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Cronosimple</title>
-<meta name="version" content="1.1.1">
+<meta name="version" content="1.1.2">
 <style id="pagesize">@page{size:297mm 210mm;margin:0}</style>
 <style>
 :root{--tf:Arial;--ts:12px;--rh:24px;--ui:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;--line:#d6d9de;--sel:#fff3c4;--acc:#1f5fbf}
@@ -34,6 +34,8 @@ button:disabled{opacity:.45;cursor:default}
 #verDlg dl{margin:0 0 6px;font-size:12.5px}
 #verDlg dt{font-weight:600;margin-top:8px}
 #verDlg dd{margin:2px 0 0 0;color:#333}
+#verDlg .legal{color:#666;font-size:11.5px;line-height:1.5;border-top:1px solid #e6e4ec;margin:12px 0 0;padding-top:10px}
+.legal .nro,.rlegal .nro{white-space:nowrap}
 .menu .ck{display:inline-block;width:16px;color:#a11a1a}
 button.act{background:#fdecea;border-color:#d62728;color:#a11a1a}
 #doc{font-weight:600;margin-right:6px;max-width:clamp(125px,calc(100vw - 1150px),320px);display:inline-block;vertical-align:middle;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -169,6 +171,7 @@ table.ft .r{text-align:right;padding-left:10px}
 .rpage .r{text-align:right}.rpage .c{text-align:center}
 .rpage .tag{display:inline-block;border-radius:9px;padding:1px 8px;font-size:11px}
 .rpage .rfoot{display:flex;justify-content:space-between;color:#7b7684;font-size:10.5px;border-top:1px solid #e6e4ec;padding:8px 26px}
+.rpage .rlegal{color:#7b7684;font-size:9px;line-height:1.4;padding:0 26px 10px}
 .rpage .nota{font-size:11px;color:#6b6674;margin-top:8px}
 .rpage .vacio{color:#6b6674;font-style:italic;margin:4px 0}
 .rpage .mini{position:relative;height:14px;background:#f3f2f6;border-radius:3px}
@@ -572,14 +575,18 @@ function derivarRestricciones(){
 /* ---- Versión de la app (mayor.menor.parche) ----
    Mayor: función nueva importante. Menor: mejora visible chica. Parche: corrección.
    No confundir con la versión del proyecto («ver M.m» en el nombre del archivo). */
-const VERSION_APP='1.1.1';
+const VERSION_APP='1.1.2';
 const HISTORIAL_APP=[
+  ['1.1.2','22/12/2026','Leyenda de derechos de autor y registro en la DNDA en «Acerca de Cronosimple» y al pie de los informes. Las funciones no cambian.'],
   ['1.1.1','22/12/2026','La página web cuenta visitas sin cookies y sin enviar datos de tus cronogramas, y la app instalada desde el navegador se llama solo «Cronosimple». Las funciones no cambian.'],
   ['1.1.0','17/12/2026','Nuevo nombre: Cronosimple (antes Editor Gantt). Las funciones no cambian y los cronogramas guardados se abren igual.'],
   ['1.0.0','16/12/2026','Primera versión: cronograma con vínculos y paso a Microsoft Project, calendario laboral con feriados, ruta crítica, configuración del proyecto, información del proyecto, informes, proyecto nuevo por etapas, fecha y versión del proyecto en el nombre al guardar, últimos archivos abiertos e instalación como app.']
 ];
+// Leyenda de derechos. Lleva la versión registrada en la DNDA (1.1.0), no la vigente: no usar VERSION_APP acá.
+const LEYENDA_DNDA='Cronosimple v1.1.0 — © 2026 Hernán Siches (Siches Labs™). Obra registrada en la DNDA (Legajo N° RL-2026-122788484-APN-DNDA#MJ · Certificado RE-2026-122788651-APN-DNDA#MJ).';
+const leyendaHTML=()=>esc(LEYENDA_DNDA).replace(/R[LE]-2026-\S+?#MJ/g,'<span class="nro">$&</span>'); // cada número queda entero en un renglón
 function mostrarVersion(){
-  $('verBody').innerHTML=`<div class="vnum">Cronosimple ${VERSION_APP}</div><div class="vsub">Cronogramas Gantt fáciles · Siches Labs · versión del ${HISTORIAL_APP[0][1]}</div><details open><summary>Historial de versiones</summary><dl>${HISTORIAL_APP.map(v=>`<dt>${v[0]} (${v[1]})</dt><dd>${esc(v[2])}</dd>`).join('')}</dl></details><p class="vsub">Esta página cuenta visitas sin cookies. Tus cronogramas no se envían. <a href="https://sicheslabs.com/politica-de-privacidad.html" target="_blank" rel="noopener">Política de privacidad</a></p>`;
+  $('verBody').innerHTML=`<div class="vnum">Cronosimple ${VERSION_APP}</div><div class="vsub">Cronogramas Gantt fáciles · Siches Labs · versión del ${HISTORIAL_APP[0][1]}</div><details open><summary>Historial de versiones</summary><dl>${HISTORIAL_APP.map(v=>`<dt>${v[0]} (${v[1]})</dt><dd>${esc(v[2])}</dd>`).join('')}</dl></details><p class="vsub">Esta página cuenta visitas sin cookies. Tus cronogramas no se envían. <a href="https://sicheslabs.com/politica-de-privacidad.html" target="_blank" rel="noopener">Política de privacidad</a></p><p class="legal">${leyendaHTML()}</p>`;
   $('verDlg').classList.add('on');}
 function serial(){return JSON.parse(JSON.stringify(P,(k,v)=>k.startsWith('_')?undefined:v));}
 function snapshot(){undo.push(JSON.stringify(serial()));if(undo.length>150)undo.shift();redo=[];}
@@ -1085,7 +1092,7 @@ function repHoja(t){return !t._sum;}
 function repHead(C,tit,sub){const hoyD=P.statusDate?toDay(P.statusDate):hoy();
   const der=[P.empresa?`<b>${esc(P.empresa)}</b>`:'',P.statusDate?`Fecha de estado: ${fmtDate(hoyD,'ddmmaaaa')}`:`Al ${fmtDate(hoyD,'ddmmaaaa')} (hoy)`,P.blDate?`Línea base del ${fmtDate(toDay(P.blDate),'ddmmaaaa')}`:''].filter(Boolean).join('<br>');
   return `<div class="rhead" style="background:${C.hb};color:${C.ht};border-bottom:3px solid ${C.a}"><div><div class="t">${tit}</div><div class="s">${esc(P.title||nombreBase())} · ${sub}</div></div><div class="d">${der}</div></div>`;}
-function repFoot(){return `<div class="rfoot"><span>${esc(nombreBase())}</span><span>Generado el ${fmtDate(hoy(),'ddmmaaaa')}</span><span>Cronosimple ${VERSION_APP} · Siches Labs</span></div>`;}
+function repFoot(){return `<div class="rfoot"><span>${esc(nombreBase())}</span><span>Generado el ${fmtDate(hoy(),'ddmmaaaa')}</span><span>Cronosimple ${VERSION_APP} · Siches Labs</span></div><div class="rlegal">${leyendaHTML()}</div>`;}
 const repTh=(C,cols)=>`<tr>${cols.map(c=>`<th${c[1]?` class="${c[1]}"`:''} style="background:${C.thb};color:${C.ht};font-weight:bold${c[2]?';'+c[2]:''}">${c[0]}</th>`).join('')}</tr>`;
 const repH3=(C,t)=>`<h3 style="color:${C.h};border-color:${C.a}">${t}</h3>`;
 const repKpi=(C,l,v,sm,col)=>`<div><span>${l}</span><b style="color:${col||C.h}">${v}</b>${sm?`<small>${sm}</small>`:''}</div>`;
