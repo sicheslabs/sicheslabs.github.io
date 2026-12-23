@@ -72,7 +72,7 @@ button.act{background:#fdecea;border-color:#d62728;color:#a11a1a}
 .tg{width:16px;flex:0 0 16px;border:0;background:none;padding:0;cursor:pointer;font-size:10px;color:#444}
 .pin{border:0;background:none;padding:0 3px;cursor:pointer;color:#b0b5bc;font-size:11px}
 .pin.on{color:#1f5fbf}
-.aut{display:flex;align-items:center;padding:0 0 0 5px;align-self:stretch}
+.pc{position:relative}.aut{position:absolute;left:0;top:0;bottom:0;display:flex;align-items:center;padding:0 3px 0 5px}
 .aut:not(.on){visibility:hidden}.row:hover .aut,.row:focus-within .aut{visibility:visible}
 .aut svg{pointer-events:none}.aut.on+input{color:#1f5fbf}
 #status{padding:4px 10px;font-size:12px;color:#555;background:#fff;border-top:1px solid var(--line);display:flex;gap:16px}
@@ -524,8 +524,9 @@ function normalizar(p){
   p.view=Object.assign({cols:['id','name','dur','start','finish','pct','preds','resp'],colW:{},zoom:'3.2',collapsed:[]},p.view||{});
   p.empresa=p.empresa??'';
   p.cal=Object.assign({habiles:false,sem:[0,1,1,1,1,1,0],fer:[]},p.cal||{});
+  if(!/^\d{4}-\d\d-\d\d$/.test(p.statusDate||'')||toISO(toDay(p.statusDate))!==p.statusDate)p.statusDate='';
   p.config=Object.assign({recursos:'asignar',avance:'base'},p.config||{}); // proyectos viejos: todo visible
-  for(const t of p.tasks){t.preds=t.preds||[];t.resp=t.resp||'';t.pct=t.pct||0;t.cons=t.cons||'SNET';if(!t.cd)t.cd=t.start;}
+  for(const t of p.tasks){t.preds=t.preds||[];t.resp=t.resp||'';t.pct=t.pct||0;if(t.auto!==true)delete t.auto;t.cons=t.cons||'SNET';if(!t.cd)t.cd=t.start;}
   return p;}
 
 /* ================= Estructura y cálculo ================= */
@@ -562,6 +563,7 @@ function fechaTemprana(t){ // comienzo más temprano según predecesoras (FC, CC
 // salvo que haya una fecha de estado, que se toma como día cerrado. Es el mismo criterio de tareasAtrasadas.
 function corteAvance(){return P.statusDate?toDay(P.statusDate):hoy()-1;}
 let diaAuto=null; // corte con el que se calcularon, para rehacer la cuenta si la ventana queda abierta de un día para otro
+function alDia(){if(diaAuto===corteAvance())return false;recalcular();return true;}
 function aplicarAutomaticos(){diaAuto=corteAvance();if(P.config.avance==='no')return;
   for(const t of P.tasks)if(t.auto&&!t._sum&&t._dur>0)t.pct=repEsperado(t,diaAuto);}
 function recalcular(){
@@ -644,8 +646,9 @@ function derivarRestricciones(){
 /* ---- Versión de la app (mayor.menor.parche) ----
    Mayor: función nueva importante. Menor: mejora visible chica. Parche: corrección.
    No confundir con la versión del proyecto («ver M.m» en el nombre del archivo). */
-const VERSION_APP='1.4.0';
+const VERSION_APP='1.4.1';
 const HISTORIAL_APP=[
+  ['1.4.1','23/12/2026','Correcciones: el tiempo transcurrido cuenta hasta el cierre de ayer, igual que el avance automático y las tareas atrasadas; «Desvío fin» usa días hábiles si el proyecto los usa; y al importar de Project un cronograma con línea base, la barra de abajo lo indica. Además, el avance automático se actualiza si la ventana queda abierta de un día para otro y llega al 100 % recién al terminar la tarea.'],
   ['1.4.0','23/12/2026','Avance automático: con un clic en el relojito de la columna % compl., el avance de una tarea se calcula solo según los días transcurridos. Sirve para servicios continuos, como un soporte técnico.'],
   ['1.3.0','23/12/2026','Informe de hitos: cumplidos, vencidos, próximos 30 días y más adelante, con línea de tiempo y desvío contra la línea base. Se puede filtrar, por ejemplo, para ver solo los cobros.'],
   ['1.2.1','23/12/2026','En la imagen PNG, los nombres largos ya no pisan el gráfico y las fechas se leen aunque pase un vínculo. Nota sobre qué se puede hacer en el celular. Las funciones no cambian.'],
@@ -663,7 +666,7 @@ const leyendaHTML=()=>esc(LEYENDA_DNDA).replace(/R[LE]-2026-\S+?#MJ/g,'<span cla
 function mostrarVersion(){
   $('verBody').innerHTML=`<div class="vnum">Cronosimple ${VERSION_APP}</div><div class="vsub">Cronogramas Gantt fáciles · Siches Labs · versión del ${HISTORIAL_APP[0][1]}</div><p class="vsub">${ALCANCE_CEL}</p><details open><summary>Historial de versiones</summary><dl>${HISTORIAL_APP.map(v=>`<dt>${v[0]} (${v[1]})</dt><dd>${esc(v[2])}</dd>`).join('')}</dl></details><p class="vsub">Esta página cuenta visitas sin cookies. Tus cronogramas no se envían. <a href="https://sicheslabs.com/politica-de-privacidad.html" target="_blank" rel="noopener">Política de privacidad</a></p><p class="legal">${leyendaHTML()}</p>`;
   $('verDlg').classList.add('on');}
-function serial(){return JSON.parse(JSON.stringify(P,(k,v)=>k.startsWith('_')?undefined:v));}
+function serial(){if(P.tasks.some(t=>t.auto)&&diaAuto!==null)alDia();return JSON.parse(JSON.stringify(P,(k,v)=>k.startsWith('_')?undefined:v));}
 function snapshot(){undo.push(JSON.stringify(serial()));if(undo.length>150)undo.shift();redo=[];}
 // marcar(): hubo una edición real del proyecto. autoguardar(): solo copia de resguardo (vista, apertura, guardado).
 let _asAviso=false;
@@ -825,8 +828,10 @@ function asegurarCols(){const s=new Set(P.view.cols);const c=P.config;
   if(c.recursos!=='no')s.add('resp'); if(c.recursos==='horas')s.add('horas'); if(c.avance!=='no')s.add('pct');
   P.view.cols=COLS.map(x=>x.k).filter(k=>s.has(k));}
 function colsVisibles(){return P.view.cols.filter(k=>COLMAP[k]&&!oculta(k));}
-function anchoCol(k){return P.view.colW[k]||COLMAP[k].w;}
-function render(){
+function anchoCol(k){const w=P.view.colW[k]||COLMAP[k].w;
+  return k==='pct'&&P.tasks.some(t=>t.auto)?Math.max(w,Math.ceil(24+P.format.tabla.fs*2.6)):w;} // lugar para el relojito y «100%»
+let corteVisto=null; // día con el que se dibujó la tabla
+function render(){alDia();corteVisto=corteAvance();
   if(CEL){celRender();return;}
   const F=P.format, cols=colsVisibles();
   $('ckCrit').textContent=F.verCritica?'✓':'';$('bProy').classList.toggle('act',!!F.verCritica);
@@ -866,13 +871,14 @@ function render(){
   document.title=(fileName||'Cronosimple')+(dirty?' — Editado':'');
   document.getElementById('stInfo').textContent=(filtro.trim()?`Filtro: ${visibles().length} de ${P.tasks.length} tareas (se aplica también a imprimir, CSV e imagen) · `:`${P.tasks.length} tareas · `)+`${fmtDate(a)} → ${fmtDate(b)} · avance ${Math.round(P.tasks[0]?P.tasks[0]._pct:0)}%`;
   document.getElementById('stHint').textContent='Fechas DD/MM/AAAA · Duración en '+(P.cal.habiles?'días hábiles':'días corridos')+' (ej. 7 o 7? si es estimada) · Predecesoras: 3;5 · 3+2 (demora) · 3CC, 3FF, 3CF (tipo de vínculo)';
-  document.getElementById('stBl').textContent=P.config.avance!=='base'?'':(P.blDate?`Línea base: ${fmtDate(toDay(P.blDate))}`:'Sin línea base');
+  document.getElementById('stBl').textContent=P.config.avance!=='base'?'':(P.blDate?`Línea base: ${fmtDate(toDay(P.blDate))}`:P.tasks.some(t=>t.bl&&t.bl.f)?'Con línea base':'Sin línea base');
   $('bBase').style.display=P.config.avance==='base'?'':'none'; $('bHoras').style.display=P.config.recursos==='horas'?'':'none';
   document.getElementById('bUndo').disabled=!undo.length;document.getElementById('bRedo').disabled=!redo.length;
   restaurarFoco();
 }
 const RELOJ='<svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="5.6"/><path d="M7 3.8V7l2.2 1.4"/></svg>';
 function diasCorridos(t){const c=corteAvance();return c<t._s?0:lapso(t._s,Math.min(c,t._f));}
+function desvioTxt(t){if(!t.bl)return '';const z=desvio(toDay(t.bl.f),t._f);return z.d+z.c;}
 function celda(t,k,col){
   const F=P.format; const df=F.dateFmt;
   const inp=(v,cls='')=>`<div class="${cls}"><input class="ci" data-k="${k}" value="${esc(v)}" spellcheck="false"></div>`;
@@ -885,12 +891,12 @@ function celda(t,k,col){
     case'start':return t._sum?ro(fmtDate(t._s,df)):`<div><input class="ci" data-k="start" value="${fmtDate(t._s,df)}"><button class="pin${t.cons==='SNET'?' on':''}" data-pin="1" title="${t.cons==='SNET'?'Fecha fijada (no comenzar antes de). Clic para que dependa solo de sus predecesoras':'Lo antes posible según predecesoras. Clic para fijar la fecha'}">${t.cons==='SNET'?'●':'○'}</button></div>`;
     case'finish':return t._sum?ro(fmtDate(t._f,df)):inp(fmtDate(t._f,df));
     case'pct':return t._sum?ro(Math.round(t._pct)+'%','num'):t._dur===0?inp(Math.round(t.pct)+'%','num'):
-      `<div class="num"><button class="pin aut${t.auto?' on':''}" data-aut="1" tabindex="-1" aria-pressed="${!!t.auto}" title="${t.auto?`Avance automático: ${diasCorridos(t)} de ${lapso(t._s,t._f)} ${unDias()}. Clic para cargarlo a mano`:'Clic para que el avance se calcule solo, según los días transcurridos'}">${RELOJ}</button><input class="ci" data-k="pct" value="${Math.round(t.pct)}%" spellcheck="false"></div>`;
+      `<div class="num pc"><button class="pin aut${t.auto?' on':''}" data-aut="1" tabindex="-1" aria-pressed="${!!t.auto}" title="${t.auto?`Avance automático: ${diasCorridos(t)} de ${lapso(t._s,t._f)} ${unDias()}. Clic para cargarlo a mano`:'Clic para que el avance se calcule solo, según los días transcurridos'}">${RELOJ}</button><input class="ci" data-k="pct" value="${Math.round(t.pct)}%" spellcheck="false"></div>`;
     case'preds':return inp(predTxt(t));
     case'resp':return `<div><input class="ci" data-k="resp" value="${esc(t.resp)}" list="dlResp" spellcheck="false"></div>`;
     case'blstart':return ro(t.bl?fmtDate(toDay(t.bl.s),df):'');
     case'blfinish':return ro(t.bl?fmtDate(toDay(t.bl.f),df):'');
-    case'var':return ro(t.bl?String(t._f-toDay(t.bl.f)):'','num');
+    case'var':return ro(desvioTxt(t),'num');
     case'holg':return ro(t._holg==null?'':String(t._holg),'num');
     case'horas':return t._sum?ro(fmtH(t._h),'num'):inp(fmtH(t.horas),'num');
   }}
@@ -899,6 +905,7 @@ function celda(t,k,col){
 let focoPend=null;
 function restaurarFoco(){ if(!focoPend)return; const {uid,k}=focoPend;focoPend=null;
   const el=document.querySelector(`.row[data-uid="${uid}"] input[data-k="${k}"]`); if(el){el.focus();el.select();} }
+const AVISO_AUTO='El avance de esta tarea se calcula solo, según los días transcurridos. Para recuperar el porcentaje anterior, usá Deshacer.';
 function aplicarCelda(t,k,v){
   v=String(v).trim();
   switch(k){
@@ -915,7 +922,8 @@ function aplicarCelda(t,k,v){
       if(d<t._s){toast('El fin no puede ser anterior al comienzo.');render();return;}
       const nd=t.dur===0&&d===t._s?0:contarLab(t._s,d); if(nd===t.dur){render();return;}
       cambiar(()=>{t.dur=nd;});return;}
-    case'pct':{const n=Math.round(+v.replace('%','').replace(',','.'));if(isNaN(n)||n<0||n>100){toast('El % debe estar entre 0 y 100.');render();return;}
+    case'pct':{if(/^auto/i.test(v)&&t._dur>0){if(t.auto)render();else cambiar(()=>{t.auto=true;},AVISO_AUTO);return;}
+      const n=Math.round(+v.replace('%','').replace(',','.'));if(isNaN(n)||n<0||n>100){toast('El % debe estar entre 0 y 100.');render();return;}
       if(n===t.pct){render();return;} cambiar(()=>{t.pct=n;delete t.auto;},t.auto?'El avance de esta tarea vuelve a cargarse a mano.':null);return;}
     case'preds':{const out=[];for(const part of v.split(/[;,]/).map(s=>s.trim()).filter(Boolean)){
         const m=part.match(/^(\d+)\s*(fc|fs|cc|ss|ff|cf|sf)?\s*(?:([+-]\s*\d+)\s*(?:d[ií]as?|d)?)?$/i);
@@ -959,11 +967,18 @@ tbody.addEventListener('keydown',e=>{const el=e.target;if(!el.classList.contains
     if(nx){focoPend={uid:+rows[j].dataset.uid,k:el.dataset.k};nx.focus();nx.select();}else el.blur();}
   if(e.key==='Escape'){render();}});
 tbody.addEventListener('focusin',e=>{const r=e.target.closest('.row');if(r)seleccionar(+r.dataset.uid,false);});
-tbody.addEventListener('click',e=>{const r=e.target.closest('.row');if(!r)return;const uid=+r.dataset.uid,t=byUid.get(uid);
+// Si hay una celda con cambios sin aplicar, al salir de ella se redibuja la tabla y el botón apretado desaparece antes del clic:
+// en ese caso el botón actúa al apretarlo, después de aplicar la celda
+let apretado=false;
+tbody.addEventListener('pointerdown',e=>{const d=e.target.dataset,a=document.activeElement;
+  if(e.pointerType!=='mouse'||e.button||!(d.aut||d.pin)||!a||!a.classList.contains('ci')||a.value===a.defaultValue)return;
+  const uid=+e.target.closest('.row').dataset.uid,q=d.aut?'data-aut':'data-pin';apretado=true;a.blur();
+  setTimeout(()=>{apretado=false;const b=tbody.querySelector(`.row[data-uid="${uid}"] [${q}]`);if(b)b.click();},0);});
+tbody.addEventListener('click',e=>{const r=e.target.closest('.row');if(!r||apretado)return;const uid=+r.dataset.uid,t=byUid.get(uid);
   if(e.target.dataset.tg){const c=new Set(P.view.collapsed);c.has(uid)?c.delete(uid):c.add(uid);P.view.collapsed=[...c];autoguardar();render();return;}
   if(e.target.dataset.aut){
-    if(t.auto)cambiar(()=>{delete t.auto;},'El avance de esta tarea vuelve a cargarse a mano.');
-    else cambiar(()=>{t.auto=true;},'El avance de esta tarea se calcula solo, según los días transcurridos.');return;}
+    if(t.auto)cambiar(()=>{delete t.auto;},`El avance queda en ${Math.round(t.pct)} % y vuelve a cargarse a mano.`);
+    else cambiar(()=>{t.auto=true;},AVISO_AUTO);return;}
   if(e.target.dataset.pin){ if(t.cons==='SNET'){ if(!t.preds.length){toast('Sin predecesoras la fecha queda fija igual. Agregá una predecesora para que dependa de ella.');return;} cambiar(()=>{t.cons='ASAP';},'La tarea ahora empieza apenas terminan sus predecesoras.'); }
     else cambiar(()=>{t.cons='SNET';t.cd=toISO(t._s);},'Fecha de comienzo fijada.');return;}
   if(e.target.dataset.sel){seleccionar(uid,true);}});
@@ -1084,7 +1099,7 @@ function cargarTexto(txt,nombre,handle){filtro='';{const fi=document.getElementB
 /* ---- Exportar XML de Microsoft Project (MSPDI) ---- */
 // La marca de avance automático viaja en el campo personalizado Text1; Project la muestra pero no la usa
 const XML_AUTO={id:'188743731',alias:'Avance automático',si:'Sí'};
-function exportarXML(){
+function exportarXML(){alDia();
   const T=P.tasks;const [a,b]=finProyecto();
   const dt=(d,h)=>toISO(d)+'T'+h;
   const x=s=>esc(s).replace(/'/g,'&apos;');
@@ -1113,16 +1128,15 @@ function exportarXML(){
     const st=dt(s,'08:00:00'),fi=ms?st:dt(f,'17:00:00');
     o+=`<Task><UID>${t.uid}</UID><ID>${t._id}</ID><Name>${x(t.name)}</Name><Type>1</Type><IsNull>0</IsNull><WBS>${on}</WBS><OutlineNumber>${on}</OutlineNumber><OutlineLevel>${t.level}</OutlineLevel><Priority>500</Priority>`;
     o+=`<Start>${st}</Start><Finish>${fi}</Finish><Duration>${dur(t._dur)}</Duration><DurationFormat>${t.est?39:7}</DurationFormat>${t._h?`<Work>PT${Math.round(t._h*60)/60|0}H${Math.round((t._h%1)*60)}M0S</Work>`:''}<ResumeValid>0</ResumeValid><EffortDriven>0</EffortDriven><Recurring>0</Recurring><OverAllocated>0</OverAllocated>`;
-    o+=`<Estimated>${t.est?1:0}</Estimated><Milestone>${ms?1:0}</Milestone><FixedCostAccrual>3</FixedCostAccrual><Summary>${t._sum?1:0}</Summary><Critical>${t._crit?1:0}</Critical><Manual>0</Manual>`;
+    o+=`<Estimated>${t.est?1:0}</Estimated><Milestone>${ms?1:0}</Milestone><Summary>${t._sum?1:0}</Summary><Critical>${t._crit?1:0}</Critical><FixedCostAccrual>3</FixedCostAccrual><Manual>0</Manual>`;
     o+=`<PercentComplete>${Math.round(t._sum?t._pct:t.pct)}</PercentComplete>`;
     if(!t._sum&&t.pct>0){o+=`<ActualStart>${st}</ActualStart>`;if(t.pct>=100)o+=`<ActualFinish>${fi}</ActualFinish>`;}
-    if(!t._sum&&t.cons==='SNET')o+=`<ConstraintType>4</ConstraintType><ConstraintDate>${toDay(t.cd)<=s?dt(toDay(t.cd),'08:00:00'):st}</ConstraintDate>`;
-    else o+=`<ConstraintType>0</ConstraintType>`;
-    o+=`<CalendarUID>-1</CalendarUID>`;
+    if(!t._sum&&t.cons==='SNET')o+=`<ConstraintType>4</ConstraintType><CalendarUID>-1</CalendarUID><ConstraintDate>${toDay(t.cd)<=s?dt(toDay(t.cd),'08:00:00'):st}</ConstraintDate>`;
+    else o+=`<ConstraintType>0</ConstraintType><CalendarUID>-1</CalendarUID>`;
+    if(t.notes)o+=`<Notes>${x(t.notes)}</Notes>`;
     for(const p of t.preds){const q=byUid.get(p.uid);if(!q)continue;o+=`<PredecessorLink><PredecessorUID>${q.uid}</PredecessorUID><Type>${{FF:0,FC:1,CF:2,CC:3}[p.type||'FC']}</Type><CrossProject>0</CrossProject><LinkLag>${(p.lag||0)*4800}</LinkLag><LagFormat>7</LagFormat></PredecessorLink>`;}
     if(t.auto&&!t._sum)o+=`<ExtendedAttribute><FieldID>${XML_AUTO.id}</FieldID><Value>${XML_AUTO.si}</Value></ExtendedAttribute>`;
     if(t.bl&&t.bl.s){o+=`<Baseline><Number>0</Number><Start>${t.bl.s}T08:00:00</Start><Finish>${t.bl.f}T${t.bl.d===0?'08:00:00':'17:00:00'}</Finish><Duration>${dur(t.bl.d)}</Duration><DurationFormat>7</DurationFormat><EstimatedDuration>0</EstimatedDuration></Baseline>`;}
-    if(t.notes)o+=`<Notes>${x(t.notes)}</Notes>`;
     o+=`</Task>\n`;}
   o+=`</Tasks>\n<Resources><Resource><UID>0</UID><ID>0</ID><Type>1</Type><IsNull>0</IsNull></Resource>`;
   resNames.forEach((n,i)=>{o+=`<Resource><UID>${i+1}</UID><ID>${i+1}</ID><Name>${x(n)}</Name><Type>1</Type><IsNull>0</IsNull><MaxUnits>1.00</MaxUnits><CalendarUID>1</CalendarUID></Resource>`;});
@@ -1138,25 +1152,25 @@ async function guardarXML(){
 
 /* ---- Información del proyecto ---- */
 const SECC_DEF=['Objetivo','Alcance','Supuestos','Riesgos','Notas'];
-function infoProyecto(){const H=P.tasks.filter(t=>!t._sum);if(!H.length)return null;
+function infoProyecto(){alDia();const H=P.tasks.filter(t=>!t._sum);if(!H.length)return null;
   const [a,b]=finProyecto();const hoyD=P.statusDate?toDay(P.statusDate):hoy();
   let wd=0,wa=0;for(const t of H){const d=Math.max(t.dur,t.dur===0?0:1);wd+=d;wa+=d*t.pct;}
   const av=wd?wa/wd:(H.reduce((s,t)=>s+t.pct,0)/H.length);
-  const tot=CAL.on?contarLab(a,b):b-a+1, tr=hoyD<a?0:hoyD>b?tot:(CAL.on?contarLab(a,hoyD):hoyD-a+1);
+  const tot=CAL.on?contarLab(a,b):b-a+1, corte=corteAvance(), tr=corte<a?0:corte>=b?tot:lapso(a,corte); // mismo corte que el avance automático y las tareas atrasadas
   const tp=tot?tr/tot*100:0;
-  let bl=null;if(P.tasks.some(t=>t.bl&&t.bl.f)){let f=-Infinity;for(const t of P.tasks)if(t.bl&&t.bl.f)f=Math.max(f,toDay(t.bl.f));bl={f,desv:difDias(f,b)};}
+  let bl=null;if(P.tasks.some(t=>t.bl&&t.bl.f)){let f=-Infinity;for(const t of P.tasks)if(t.bl&&t.bl.f)f=Math.max(f,toDay(t.bl.f));const z=desvio(f,b);bl={f,desv:z.d,un:z.c?(Math.abs(z.d)===1?'día corrido':'días corridos'):unDias(z.d)};}
   return {a,b,hoyD,av,tp,tot,tr,bl};}
 function dialogoInfo(){const x=infoProyecto();P.info=P.info||{secciones:SECC_DEF.map(t=>({t,txt:''}))};const S=P.info.secciones;
   const F=P.format,u=F.ui||{},col=(F.tipos.tarea||{}).bar||'#4a5fd6',dif=x?x.av-x.tp:0;
   const est=!x?'':Math.abs(dif)<5?['En línea con el tiempo transcurrido','#2e7d32']:dif>0?[`Adelantado ${Math.round(dif)} puntos`,'#2e7d32']:[`Atrasado ${Math.round(-dif)} puntos`,'#c62828'];
   const un=unDias();
   document.getElementById('infoBody').innerHTML=(x?`<div style="font-size:15px;font-weight:600;margin-top:8px">${esc(P.title||nombreBase())}</div>
-  <div class="kp"><div><span>Inicio</span><b>${fmtDate(x.a)}</b></div><div><span>Fin estimado</span><b>${fmtDate(x.b)}</b>${x.bl?`<span>Línea base: ${fmtDate(x.bl.f)} (${x.bl.desv>0?'+':''}${x.bl.desv} ${un})</span>`:''}</div>
+  <div class="kp"><div><span>Inicio</span><b>${fmtDate(x.a)}</b></div><div><span>Fin estimado</span><b>${fmtDate(x.b)}</b>${x.bl?`<span>Línea base: ${fmtDate(x.bl.f)} (${x.bl.desv>0?'+':''}${x.bl.desv} ${x.bl.un})</span>`:''}</div>
   <div><span>Avance al ${fmtDate(x.hoyD)}</span><b>${Math.round(x.av)} %</b></div><div><span>Tiempo transcurrido</span><b>${Math.round(x.tp)} %</b><span>${x.tr} de ${x.tot} ${un}</span></div></div>
   <div class="cmp"><div class="l"><span>Avance real</span><div class="tr"><i style="width:${Math.min(100,x.av)}%;background:${col}"></i></div><span style="width:44px;text-align:right">${Math.round(x.av)} %</span></div>
   <div class="l"><span>Tiempo transcurrido</span><div class="tr"><i style="width:${Math.min(100,x.tp)}%;background:#9aa3ad"></i></div><span style="width:44px;text-align:right">${Math.round(x.tp)} %</span></div>
   <div style="font-weight:600;color:${est[1]};margin:4px 0 2px">${est[0]}</div>
-  <div class="hint">El avance pondera el % completado de cada tarea por su duración. «A la fecha» usa la fecha de estado (Formato) o, si no hay, la de hoy.</div></div>`:'<p>El proyecto no tiene tareas.</p>')+
+  <div class="hint">El avance pondera el % completado de cada tarea por su duración. El tiempo transcurrido cuenta hasta el cierre de ayer o, si elegiste una fecha de estado (Formato), hasta ese día inclusive.</div></div>`:'<p>El proyecto no tiene tareas.</p>')+
   `<h4 style="margin-top:14px">Descripción del proyecto</h4>${S.map((s,i)=>`<div class="sec"><div class="sh"><input data-st="${i}" value="${esc(s.t)}"><button data-sdel="${i}" title="Quitar esta sección">✕</button></div><textarea data-sx="${i}" placeholder="Escribí acá…">${esc(s.txt)}</textarea></div>`).join('')}
   <button id="sAdd">+ Agregar sección</button>`;
   document.getElementById('infoDlg').classList.add('on');}
@@ -1165,7 +1179,7 @@ function infoHTMLImpresion(x){const F=P.format,col=(F.tipos.tarea||{}).bar||'#4a
   const est=Math.abs(dif)<5?['En línea con el tiempo transcurrido','#2e7d32']:dif>0?[`Adelantado ${Math.round(dif)} puntos`,'#2e7d32']:[`Atrasado ${Math.round(-dif)} puntos`,'#c62828'];
   const un=unDias();const S=((P.info||{}).secciones||[]).filter(z=>(z.txt||'').trim());
   return `<div style="font-size:1.5em;font-weight:bold;margin-top:1mm">${esc(P.title||nombreBase())}</div><div style="color:#555">Información del proyecto</div>
-  <div class="pk"><div><span>Inicio</span><b>${fmtDate(x.a)}</b></div><div><span>Fin estimado</span><b>${fmtDate(x.b)}</b>${x.bl?`<span>Línea base: ${fmtDate(x.bl.f)} (${x.bl.desv>0?'+':''}${x.bl.desv} ${un})</span>`:''}</div>
+  <div class="pk"><div><span>Inicio</span><b>${fmtDate(x.a)}</b></div><div><span>Fin estimado</span><b>${fmtDate(x.b)}</b>${x.bl?`<span>Línea base: ${fmtDate(x.bl.f)} (${x.bl.desv>0?'+':''}${x.bl.desv} ${x.bl.un})</span>`:''}</div>
   <div><span>Avance al ${fmtDate(x.hoyD)}</span><b>${Math.round(x.av)} %</b></div><div><span>Tiempo transcurrido</span><b>${Math.round(x.tp)} %</b><span>${x.tr} de ${x.tot} ${un}</span></div></div>
   <div class="pc2"><span>Avance real</span><div class="tr"><i style="width:${Math.min(100,x.av)}%;background:${col}"></i></div><span style="text-align:right">${Math.round(x.av)} %</span></div>
   <div class="pc2"><span>Tiempo transcurrido</span><div class="tr"><i style="width:${Math.min(100,x.tp)}%;background:#9aa3ad"></i></div><span style="text-align:right">${Math.round(x.tp)} %</span></div>
@@ -1177,6 +1191,8 @@ function infoHTMLImpresion(x){const F=P.format,col=(F.tipos.tarea||{}).bar||'#4a
 function difDias(a,b){if(a===b)return 0;if(!CAL.on)return b-a;return a<b?contarLab(a+1,b):-contarLab(b+1,a);}
 function unDias(n){const uno=n!=null&&Math.abs(n)===1;return CAL.on?(uno?'día hábil':'días hábiles'):(uno?'día corrido':'días corridos');}
 function lapso(a,b){return CAL.on?contarLab(a,b):b-a+1;}
+// Desvío para mostrar: si las fechas difieren pero no hay días hábiles en el medio, se dice en días corridos
+function desvio(a,b){const d=difDias(a,b);return d||a===b?{d,c:''}:{d:b-a,c:' corr.'};}
 const sg=n=>(n>0?'+':n<0?'−':'')+Math.abs(n);
 let repK='estado',repN=15,repTxt='';
 function repColores(){const T=P.format.tipos||{};let h=(T.res1||{}).bar||'#333333',a=(T.tarea||{}).bar||'#4a5fd6';
@@ -1192,7 +1208,7 @@ function repFoot(){return `<div class="rfoot"><span>${esc(nombreBase())}</span><
 const repTh=(C,cols)=>`<tr>${cols.map(c=>`<th${c[1]?` class="${c[1]}"`:''} style="background:${C.thb};color:${C.ht};font-weight:bold${c[2]?';'+c[2]:''}">${c[0]}</th>`).join('')}</tr>`;
 const repH3=(C,t)=>`<h3 style="color:${C.h};border-color:${C.a}">${t}</h3>`;
 const repKpi=(C,l,v,sm,col)=>`<div><span>${l}</span><b style="color:${col||C.h}">${v}</b>${sm?`<small>${sm}</small>`:''}</div>`;
-function repEsperado(t,hoyD){if(t._dur===0)return t._s<=hoyD?100:0;if(hoyD<t._s)return 0;if(hoyD>=t._f)return 100;return Math.round(lapso(t._s,hoyD)/Math.max(1,lapso(t._s,t._f))*100);}
+function repEsperado(t,hoyD){if(t._dur===0)return t._s<=hoyD?100:0;if(hoyD<t._s)return 0;if(hoyD>=t._f)return 100;return Math.min(99,Math.round(lapso(t._s,hoyD)/Math.max(1,lapso(t._s,t._f))*100));} // 100 recién cuando cierra el último día
 
 // Criterios que comparten los informes y la vista de celular
 // El día de hoy no terminó: se compara contra el cierre de ayer. Una fecha de estado elegida sí se toma como día cerrado.
@@ -1203,12 +1219,12 @@ function tareasPeriodo(hoyD,n){const h1=hoyD+n-1,conAv=P.config.avance!=='no';
 function repEstado(C){const x=infoProyecto();if(!x)return repHead(C,'Estado del proyecto','Informe de situación')+'<div class="rbody"><p class="vacio">El proyecto no tiene tareas.</p></div>'+repFoot();
   const f=d=>fmtDate(d,'ddmmaaaa'),hoyD=x.hoyD,conAv=P.config.avance!=='no',dif=x.av-x.tp;
   const v=Math.abs(dif)<5?['En línea con el tiempo transcurrido',C.vd,'#edf6ee']:dif>0?[`Adelantado ${Math.round(dif)} puntos respecto del tiempo transcurrido`,C.vd,'#edf6ee']:[`Atrasado ${Math.round(-dif)} puntos respecto del tiempo transcurrido`,C.rj,'#fbeceb'];
-  const blTxt=x.bl?(x.bl.desv===0?'El fin estimado coincide con la línea base.':`El fin estimado se ${x.bl.desv>0?'corrió':'adelantó'} ${Math.abs(x.bl.desv)} ${unDias(x.bl.desv)} respecto de la línea base.`):'';
+  const blTxt=x.bl?(x.bl.desv===0?'El fin estimado coincide con la línea base.':`El fin estimado se ${x.bl.desv>0?'corrió':'adelantó'} ${Math.abs(x.bl.desv)} ${x.bl.un} respecto de la línea base.`):'';
   const at=tareasAtrasadas(hoyD).sort((a,b)=>(b.e-b.t.pct)-(a.e-a.t.pct));
-  const hit=P.tasks.filter(t=>repHoja(t)&&t._dur===0&&t.pct<100&&t._s>=hoyD).sort((a,b)=>a._s-b._s).slice(0,5);
+  const hit=P.tasks.filter(t=>repHoja(t)&&t._dur===0&&!(conAv&&t.pct>=100)&&t._s>corteAvance()).sort((a,b)=>a._s-b._s).slice(0,5);
   const S=((P.info||{}).secciones||[]).filter(z=>(z.txt||'').trim());
   let h=repHead(C,'Estado del proyecto','Informe de situación')+`<div class="rbody"><div class="kpis">`+
-    repKpi(C,'Inicio',f(x.a))+repKpi(C,'Fin estimado',f(x.b),x.bl?`Línea base: ${f(x.bl.f)} (${sg(x.bl.desv)} ${unDias(x.bl.desv)})`:'')+
+    repKpi(C,'Inicio',f(x.a))+repKpi(C,'Fin estimado',f(x.b),x.bl?`Línea base: ${f(x.bl.f)} (${sg(x.bl.desv)} ${x.bl.un})`:'')+
     (conAv?repKpi(C,'Avance real',Math.round(x.av)+' %','ponderado por duración'):repKpi(C,'Duración',x.tot,unDias(x.tot)))+
     repKpi(C,'Tiempo transcurrido',Math.round(x.tp)+' %',`${x.tr} de ${x.tot} ${unDias(x.tot)}`)+`</div>`;
   if(conAv){h+=`<div class="bars"><div class="l"><span>Avance real</span><div class="tr"><i style="width:${Math.min(100,x.av)}%;background:${C.a}"></i></div><span style="text-align:right">${Math.round(x.av)} %</span></div>
@@ -1227,16 +1243,16 @@ function repCambios(C){const f=d=>fmtDate(d,'ddmmaaaa'),x=infoProyecto();
   let h=repHead(C,'Cambios contra la línea base','Qué se movió desde la planificación original')+'<div class="rbody">';
   if(!x||!x.bl)return h+`<p class="vacio">Este proyecto no tiene línea base. Para tenerla: en Proyecto ▸ Configuración del proyecto elegí seguir el avance con línea base, y después usá Proyecto ▸ Establecer línea base.</p></div>`+repFoot();
   const H=P.tasks.filter(repHoja),conBl=H.filter(t=>t.bl&&t.bl.f),nuevas=H.filter(t=>!(t.bl&&t.bl.f));
-  const L=conBl.map(t=>({t,bs:toDay(t.bl.s),bf:toDay(t.bl.f),dd:(t.bl.d!=null&&t.bl.d!=='')?t.dur-t.bl.d:0})).map(z=>Object.assign(z,{df:difDias(z.bf,z.t._f),ds:difDias(z.bs,z.t._s)}));
+  const L=conBl.map(t=>({t,bs:toDay(t.bl.s),bf:toDay(t.bl.f),dd:(t.bl.d!=null&&t.bl.d!=='')?t.dur-t.bl.d:0})).map(z=>{const v=desvio(z.bf,z.t._f);return Object.assign(z,{df:v.d,dc:v.c,ds:desvio(z.bs,z.t._s).d});});
   const mov=L.filter(z=>z.df||z.ds||z.dd);
   const a0=Math.min(x.a,...L.map(z=>z.bs)),a1=Math.max(x.b,x.bl.f)+1,W=d=>((d-a0)/Math.max(1,a1-a0)*100);
   const bar=z=>`<div class="mini" style="height:20px"><i style="left:${W(z.bs).toFixed(2)}%;width:${Math.max(.6,W(z.bf+1)-W(z.bs)).toFixed(2)}%;background:#c9c5d4;top:3px;height:6px"></i><i style="left:${W(z.t._s).toFixed(2)}%;width:${Math.max(.6,W(z.t._f+1)-W(z.t._s)).toFixed(2)}%;background:${C.a};top:10px;height:7px"></i></div>`;
   const dur=L.filter(z=>z.dd);
   h+=`<div class="kpis">`+repKpi(C,'Fin según línea base',f(x.bl.f))+repKpi(C,'Fin estimado hoy',f(x.b))+
-    repKpi(C,'Desvío del fin',`${sg(x.bl.desv)} ${Math.abs(x.bl.desv)===1?'día':'días'}`,CAL.on?'hábiles':'corridos',x.bl.desv>0?C.rj:x.bl.desv<0?C.vd:null)+
+    repKpi(C,'Desvío del fin',`${sg(x.bl.desv)} ${Math.abs(x.bl.desv)===1?'día':'días'}`,x.bl.un.split(' ')[1],x.bl.desv>0?C.rj:x.bl.desv<0?C.vd:null)+
     repKpi(C,'Tareas movidas',`${mov.length} de ${L.length}`,`${dur.length} ${dur.length===1?'cambió':'cambiaron'} de duración`)+`</div>`;
   h+=repH3(C,'Tareas que cambiaron')+(mov.length?`<table>${repTh(C,[['Tarea'],['Fin base'],['Fin actual'],['Desvío','r'],['Duración','c'],[`Base <span style="color:#c9c5d4">■</span> · Actual <span style="color:${C.a}">■</span>`,'','width:200px']])}
-    ${mov.map(z=>`<tr><td class="n">${esc(z.t.name)}</td><td>${f(z.bf)}</td><td>${f(z.t._f)}</td><td class="r" style="font-weight:bold;color:${z.df>0?C.rj:z.df<0?C.vd:'#3b3743'}">${sg(z.df)} d</td><td class="c">${z.dd?`${z.t.bl.d} → <b>${z.t.dur}</b>`:'<span style="color:#9a96a3">sin cambio</span>'}</td><td>${bar(z)}</td></tr>`).join('')}</table>`:'<p class="vacio">Ninguna tarea cambió respecto de la línea base.</p>')+
+    ${mov.map(z=>`<tr><td class="n">${esc(z.t.name)}</td><td>${f(z.bf)}</td><td>${f(z.t._f)}</td><td class="r" style="font-weight:bold;color:${z.df>0?C.rj:z.df<0?C.vd:'#3b3743'}">${sg(z.df)} d${z.dc}</td><td class="c">${z.dd?`${z.t.bl.d} → <b>${z.t.dur}</b>`:'<span style="color:#9a96a3">sin cambio</span>'}</td><td>${bar(z)}</td></tr>`).join('')}</table>`:'<p class="vacio">Ninguna tarea cambió respecto de la línea base.</p>')+
     `<div class="nota">Desvío en ${unDias()}. Las tareas que no figuran mantienen sus fechas de la línea base (${L.length-mov.length} ${L.length-mov.length===1?'tarea':'tareas'}).</div>`;
   const dc=dur.filter(z=>z.t._crit),dn=dur.filter(z=>!z.t._crit),lst=a=>a.map(z=>`«${esc(z.t.name)}» (${z.t.bl.d} → ${z.t.dur})`).join(', ');
   h+=repH3(C,'Cambios de duración');
@@ -1285,17 +1301,17 @@ function repHitos(C,txt){const f=d=>fmtDate(d,'ddmmaaaa'),hoyD=P.statusDate?toDa
   const hecho=t=>conAv&&t.pct>=100,cu=H.filter(hecho),ve=H.filter(t=>!hecho(t)&&t._s<=corte),pe=H.filter(t=>!hecho(t)&&t._s>corte),p30=pe.filter(t=>t._s<hoyD+30),lu=pe.filter(t=>t._s>=hoyD+30);
   const conBl=H.some(t=>t.bl&&t.bl.f),conR=P.config.recursos!=='no'&&H.some(t=>t.resp),hoyTx=P.statusDate?'en la fecha':'hoy',colV=conAv?C.rj:'#8a8794';
   const cuando=n=>n===0?hoyTx:n===1&&!P.statusDate?'mañana':`${n>0?'en':'hace'} ${Math.abs(n)} ${Math.abs(n)===1?'día':'días'}`;
-  const desv=t=>{if(!(t.bl&&t.bl.f))return '<td class="r">—</td>';const d=difDias(toDay(t.bl.f),t._f);return `<td class="r" style="font-weight:bold;color:${d>0?C.rj:d<0?C.vd:'#3b3743'}">${sg(d)} d</td>`;};
+  const desv=t=>{if(!(t.bl&&t.bl.f))return '<td class="r">—</td>';const {d,c}=desvio(toDay(t.bl.f),t._f);return `<td class="r" style="font-weight:bold;color:${d>0?C.rj:d<0?C.vd:'#3b3743'}">${sg(d)} d${c}</td>`;};
   // Anchos fijos para que las columnas queden alineadas entre una lista y otra
   const tabla=(L,col,venc,sinCuando)=>{const W=[['Hito','',0],['Etapa','',19]].concat(conR?[['Responsable','',16]]:[],[['Fecha','',12]],[[sinCuando?'':venc?'Venció':'Cuándo','',14]],conBl?[['Desvío','r',9]]:[]);W[0][2]=100-W.reduce((a,w)=>a+w[2],0);
     return `<table style="table-layout:fixed">${repTh(C,W.map(w=>[w[0],w[1],`width:${w[2]}%`]))}
-    ${L.map(t=>`<tr><td class="n"><span style="color:${col}">◆</span> ${esc(t.name)}</td><td class="n">${t._parent?esc(t._parent.name):''}</td>${conR?`<td class="n" style="overflow-wrap:anywhere">${esc(t.resp)}</td>`:''}<td>${f(t._s)}</td><td${venc?` style="color:${C.rj};font-weight:bold"`:''}>${sinCuando?'':cuando(t._s-hoyD)}</td>${conBl?desv(t):''}</tr>`).join('')}</table>`;};
+    ${L.map(t=>`<tr><td class="n" style="overflow-wrap:anywhere"><span style="color:${col}">◆</span> ${esc(t.name)}</td><td class="n" style="overflow-wrap:anywhere">${t._parent?esc(t._parent.name):''}</td>${conR?`<td class="n" style="overflow-wrap:anywhere">${esc(t.resp)}</td>`:''}<td>${f(t._s)}</td><td${venc?` style="color:${C.rj};font-weight:bold"`:''}>${sinCuando?'':cuando(t._s-hoyD)}</td>${conBl?desv(t):''}</tr>`).join('')}</table>`;};
   const lista=(tit,L,col,venc,sinCuando)=>L.length?repH3(C,`${tit} (${L.length})`)+tabla(L,col,venc,sinCuando):'';
   h+='<div class="kpis">'+(conAv?repKpi(C,'Cumplidos',`${cu.length} de ${H.length}`)+repKpi(C,'Vencidos sin cumplir',ve.length,'',ve.length?C.rj:null):repKpi(C,'Hitos',H.length)+repKpi(C,'Ya pasaron',ve.length))+
     repKpi(C,'Próximos 30 días',p30.length)+repKpi(C,'Próximo hito',pe.length?f(pe[0]._s):'—',pe.length?esc(pe[0].name):'')+'</div>';
   // Línea de tiempo: la unidad se elige para que las etiquetas no se encimen
-  const a0=Math.min(H[0]._s,hoyD),z0=Math.max(H[H.length-1]._s,hoyD),dias=z0-a0,u=dias>1600?'year':dias>430?'quarter':'month',a=uIni(u,a0-dias*.015),z=uSig(u,z0+dias*.015),X=d=>((d-a)/(z-a)*100).toFixed(2);
-  let m='',an=0;for(let d=a;d<z;d=uSig(u,d)){const y=ymd(d);m+=`<span style="position:absolute;left:${X(d)}%;top:0;bottom:0;border-left:1px solid #dcd9e4;padding:2px 0 0 4px;font-size:10px;color:#6b6674;white-space:nowrap">${u==='year'?y.y:MES[y.m-1]+(y.y!==an?' '+y.y:'')}</span>`;an=y.y;}
+  const a0=Math.min(H[0]._s,hoyD),z0=Math.max(H[H.length-1]._s,hoyD),dias=z0-a0,u=dias>1300?'year':dias>430?'quarter':'month',a=uIni(u,a0-dias*.015),z=uSig(u,z0+dias*.015),paso=Math.ceil(dias/365/22),X=d=>((d-a)/(z-a)*100).toFixed(2);
+  let m='',an=0;for(let d=a;d<z;d=uSig(u,d)){const y=ymd(d);m+=`<span style="position:absolute;left:${X(d)}%;top:0;bottom:0;border-left:1px solid #dcd9e4;padding:2px 0 0 4px;font-size:10px;color:#6b6674;white-space:nowrap">${u==='year'?(y.y%paso?'':y.y):MES[y.m-1]+(y.y!==an?' '+y.y:'')}</span>`;an=y.y;}
   const color=t=>hecho(t)?C.vd:t._s<=corte?colV:VI,rombo=c=>`<span style="color:${c}">◆</span>`;
   h+=`<div style="position:relative;height:58px;background:#faf9f6;border:1px solid #e4e2ea;border-radius:7px;overflow:hidden">${m}<i style="position:absolute;left:0;right:0;top:37px;height:2px;background:#c9c5d4"></i><i style="position:absolute;left:${X(hoyD)}%;top:18px;bottom:0;width:2px;background:#e0a800"></i>${H.map(t=>`<b title="${esc(t.name)} · ${f(t._s)}" style="position:absolute;left:${X(t._s)}%;top:38px;width:11px;height:11px;box-sizing:border-box;transform:translate(-50%,-50%) rotate(45deg);background:${color(t)};border:1px solid #fff"></b>`).join('')}</div>
     <div class="nota" style="margin:5px 0 0">${conAv?`${rombo(C.vd)} Cumplido &nbsp; ${rombo(colV)} Vencido sin cumplir &nbsp; `:`${rombo(colV)} Ya pasó &nbsp; `}${rombo(VI)} Pendiente &nbsp; <span style="color:#e0a800">┃</span> ${P.statusDate?'Fecha de estado':'Hoy'}</div>`;
@@ -1303,7 +1319,7 @@ function repHitos(C,txt){const f=d=>fmtDate(d,'ddmmaaaa'),hoyD=P.statusDate?toDa
   const n=[conAv?'Un hito está cumplido cuando su avance es 100 %.':'',conBl?`Desvío: diferencia con la línea base, en ${unDias()}.`:''].filter(Boolean).join(' ');
   return h+(n?`<div class="nota">${n}</div>`:'')+'</div>'+repFoot();}
 
-function informeHTML(){const C=repColores();
+function informeHTML(){alDia();const C=repColores();
   return repK==='cambios'?repCambios(C):repK==='ruta'?repRuta(C):repK==='prox'?repProx(C,repN):repK==='hitos'?repHitos(C,repTxt.trim()):repEstado(C);}
 function abrirInforme(k){if(k)repK=k;$('repSel').value=repK;$('repN').value=String(repN);$('repPer').style.display=repK==='prox'?'':'none';$('repFil').style.display=repK==='hitos'?'':'none';if($('repTxt').value!==repTxt)$('repTxt').value=repTxt;
   $('repBody').innerHTML=`<div class="rpage">${informeHTML()}</div>`;$('repBody').scrollTop=0;$('repDlg').classList.add('on');}
@@ -1660,7 +1676,7 @@ function construirImpresion(minEnc=0,minPie=0,intento=0){
   const df=F.dateFmt;
   const cellTxt=(t,k)=>{switch(k){case'id':return t._id;case'name':return esc(t.name);case'dur':return durTxt(t);case'start':return fmtDate(t._s,df);case'finish':return fmtDate(t._f,df);
     case'pct':return Math.round(t._pct)+'%';case'preds':return predTxt(t);
-    case'resp':return esc(t.resp);case'blstart':return t.bl?fmtDate(toDay(t.bl.s),df):'';case'blfinish':return t.bl?fmtDate(toDay(t.bl.f),df):'';case'var':return t.bl?String(t._f-toDay(t.bl.f)):'';case'holg':return t._holg==null?'':String(t._holg);case'horas':return fmtH(t._h);}};
+    case'resp':return esc(t.resp);case'blstart':return t.bl?fmtDate(toDay(t.bl.s),df):'';case'blfinish':return t.bl?fmtDate(toDay(t.bl.f),df):'';case'var':return desvioTxt(t);case'holg':return t._holg==null?'':String(t._holg);case'horas':return fmtH(t._h);}};
   const num=new Set(['id','dur','pct','var','holg','horas']);
   const hfStyle=`font-family:'${F.hf.ff}';font-size:${F.hf.fs}pt`;
   const logo=s.logo?`<img src="${s.logo}" style="height:${s.logoMm}mm;vertical-align:middle">`:'';
@@ -1899,7 +1915,12 @@ $('bHoras').onclick=dialogoHoras;
 $('mInf').addEventListener('click',e=>{const b=e.target.closest('[data-rep]');if(b){repTxt=filtro;abrirInforme(b.dataset.rep);}});
 $('repSel').onchange=e=>abrirInforme(e.target.value);
 $('repN').onchange=e=>{repN=+e.target.value;abrirInforme();};
-addEventListener('focus',()=>{if(diaAuto!==corteAvance()&&P.tasks.some(t=>t.auto)&&!document.activeElement?.closest?.('.row')){recalcular();render();}});
+// Cambio de día con la ventana abierta: se actualizan los datos, la tabla (salvo que haya una celda a medio escribir) y el informe que se esté viendo
+function revisarDia(){if(!P||corteVisto===corteAvance())return;alDia();
+  const a=document.activeElement,c=a&&a.classList&&a.classList.contains('ci')?a:null;
+  if(!c||c.value===c.defaultValue){if(c)focoPend={uid:+c.closest('.row').dataset.uid,k:c.dataset.k};render();}
+  if($('repDlg').classList.contains('on'))abrirInforme();}
+addEventListener('focus',revisarDia);document.addEventListener('visibilitychange',()=>{if(!document.hidden)revisarDia();});setInterval(revisarDia,30000);
 $('repTxt').addEventListener('input',e=>{repTxt=e.target.value;abrirInforme();});
 $('repClose').onclick=()=>$('repDlg').classList.remove('on');
 $('repPrint').onclick=()=>imprimirInforme(false);
@@ -1949,7 +1970,7 @@ function celDetalle(t){const f=[],u=unDias;
   if(P.config.recursos!=='no')f.push(['Responsable',t.resp?t.resp.split(';').join(', '):'Sin asignar']);
   f.push(['Duración',t._dur===0?'Hito':t._dur+' '+u(t._dur)+(t.est?' (estimada)':'')]);
   if(t._holg!=null)f.push(['Holgura',t._holg>0?`Puede atrasarse ${t._holg} ${u(t._holg)}`:'Ninguna: si se atrasa, se atrasa el proyecto']);
-  if(P.config.avance==='base'&&t.bl&&t.bl.f){const d=difDias(toDay(t.bl.f),t._f);f.push(['Línea base',`Terminaba el ${fmtDate(toDay(t.bl.f))}`+(d?` (${d>0?'se atrasó':'se adelantó'} ${Math.abs(d)} ${u(d)})`:' (sin cambios)')]);}
+  if(P.config.avance==='base'&&t.bl&&t.bl.f){const {d,c}=desvio(toDay(t.bl.f),t._f);f.push(['Línea base',`Terminaba el ${fmtDate(toDay(t.bl.f))}`+(d?` (${d>0?'se atrasó':'se adelantó'} ${Math.abs(d)} ${c?(Math.abs(d)===1?'día corrido':'días corridos'):u(d)})`:' (sin cambios)')]);}
   return `<dl class="c-det">${f.map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl>`;}
 function celRender(){
   const raiz=celRaiz(),conAv=P.config.avance!=='no',h=celHoy(),[a,b]=finProyecto(),x=infoProyecto(),W=Math.max(1,b+1-a);
