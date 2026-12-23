@@ -72,6 +72,9 @@ button.act{background:#fdecea;border-color:#d62728;color:#a11a1a}
 .tg{width:16px;flex:0 0 16px;border:0;background:none;padding:0;cursor:pointer;font-size:10px;color:#444}
 .pin{border:0;background:none;padding:0 3px;cursor:pointer;color:#b0b5bc;font-size:11px}
 .pin.on{color:#1f5fbf}
+.aut{display:flex;align-items:center;padding:0 0 0 5px;align-self:stretch}
+.aut:not(.on){visibility:hidden}.row:hover .aut,.row:focus-within .aut{visibility:visible}
+.aut svg{pointer-events:none}.aut.on+input{color:#1f5fbf}
 #status{padding:4px 10px;font-size:12px;color:#555;background:#fff;border-top:1px solid var(--line);display:flex;gap:16px}
 #toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#263040;color:#fff;padding:9px 16px;border-radius:6px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99;max-width:70vw}
 #toast.on{opacity:.96}
@@ -555,6 +558,12 @@ function fechaTemprana(t){ // comienzo más temprano según predecesoras (FC, CC
       v = CAL.on ? sumarLab(q._dur===0||t.dur===0?v:sigLab(v),lag) : v+lag;}
     es=es===null?v:Math.max(es,v);}
   return es;}
+// Avance automático (t.auto): la parte de la duración que ya transcurrió. Hoy no terminó: se cuenta hasta el cierre de ayer,
+// salvo que haya una fecha de estado, que se toma como día cerrado. Es el mismo criterio de tareasAtrasadas.
+function corteAvance(){return P.statusDate?toDay(P.statusDate):hoy()-1;}
+let diaAuto=null; // corte con el que se calcularon, para rehacer la cuenta si la ventana queda abierta de un día para otro
+function aplicarAutomaticos(){diaAuto=corteAvance();if(P.config.avance==='no')return;
+  for(const t of P.tasks)if(t.auto&&!t._sum&&t._dur>0)t.pct=repEsperado(t,diaAuto);}
 function recalcular(){
   calPrep();
   estructura();
@@ -579,6 +588,7 @@ function recalcular(){
     }
     if(!cambio){ok=true;break;}
   }
+  aplicarAutomaticos();
   // % de resúmenes: ponderado por duración de las tareas hoja
   for(let i=T.length-1;i>=0;i--){const t=T[i]; if(!t._sum){t._pct=t.pct;t._wd=t.dur;t._wa=t.dur*t.pct;t._n=1;t._ps=t.pct;t._h=+t.horas||0;continue;}
     let wd=0,wa=0,n=0,ps=0,hh=0; for(const k of t._kids){wd+=k._wd;wa+=k._wa;n+=k._n;ps+=k._ps;hh+=k._h;} t._h=hh;
@@ -634,8 +644,9 @@ function derivarRestricciones(){
 /* ---- Versión de la app (mayor.menor.parche) ----
    Mayor: función nueva importante. Menor: mejora visible chica. Parche: corrección.
    No confundir con la versión del proyecto («ver M.m» en el nombre del archivo). */
-const VERSION_APP='1.3.0';
+const VERSION_APP='1.4.0';
 const HISTORIAL_APP=[
+  ['1.4.0','23/12/2026','Avance automático: con un clic en el relojito de la columna % compl., el avance de una tarea se calcula solo según los días transcurridos. Sirve para servicios continuos, como un soporte técnico.'],
   ['1.3.0','23/12/2026','Informe de hitos: cumplidos, vencidos, próximos 30 días y más adelante, con línea de tiempo y desvío contra la línea base. Se puede filtrar, por ejemplo, para ver solo los cobros.'],
   ['1.2.1','23/12/2026','En la imagen PNG, los nombres largos ya no pisan el gráfico y las fechas se leen aunque pase un vínculo. Nota sobre qué se puede hacer en el celular. Las funciones no cambian.'],
   ['1.2.0','22/12/2026','Vista de lectura para celular: lista de tareas con sus barras, próximos 15 días, atrasadas, búsqueda y compartir como imagen. En la computadora, lo que vence hoy ya no figura como atrasado en el informe de Estado.'],
@@ -860,6 +871,8 @@ function render(){
   document.getElementById('bUndo').disabled=!undo.length;document.getElementById('bRedo').disabled=!redo.length;
   restaurarFoco();
 }
+const RELOJ='<svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="5.6"/><path d="M7 3.8V7l2.2 1.4"/></svg>';
+function diasCorridos(t){const c=corteAvance();return c<t._s?0:lapso(t._s,Math.min(c,t._f));}
 function celda(t,k,col){
   const F=P.format; const df=F.dateFmt;
   const inp=(v,cls='')=>`<div class="${cls}"><input class="ci" data-k="${k}" value="${esc(v)}" spellcheck="false"></div>`;
@@ -871,7 +884,8 @@ function celda(t,k,col){
     case'dur':return t._sum?ro(durTxt(t),'num'):inp(durTxt(t),'num');
     case'start':return t._sum?ro(fmtDate(t._s,df)):`<div><input class="ci" data-k="start" value="${fmtDate(t._s,df)}"><button class="pin${t.cons==='SNET'?' on':''}" data-pin="1" title="${t.cons==='SNET'?'Fecha fijada (no comenzar antes de). Clic para que dependa solo de sus predecesoras':'Lo antes posible según predecesoras. Clic para fijar la fecha'}">${t.cons==='SNET'?'●':'○'}</button></div>`;
     case'finish':return t._sum?ro(fmtDate(t._f,df)):inp(fmtDate(t._f,df));
-    case'pct':return t._sum?ro(Math.round(t._pct)+'%','num'):inp(Math.round(t.pct)+'%','num');
+    case'pct':return t._sum?ro(Math.round(t._pct)+'%','num'):t._dur===0?inp(Math.round(t.pct)+'%','num'):
+      `<div class="num"><button class="pin aut${t.auto?' on':''}" data-aut="1" tabindex="-1" aria-pressed="${!!t.auto}" title="${t.auto?`Avance automático: ${diasCorridos(t)} de ${lapso(t._s,t._f)} ${unDias()}. Clic para cargarlo a mano`:'Clic para que el avance se calcule solo, según los días transcurridos'}">${RELOJ}</button><input class="ci" data-k="pct" value="${Math.round(t.pct)}%" spellcheck="false"></div>`;
     case'preds':return inp(predTxt(t));
     case'resp':return `<div><input class="ci" data-k="resp" value="${esc(t.resp)}" list="dlResp" spellcheck="false"></div>`;
     case'blstart':return ro(t.bl?fmtDate(toDay(t.bl.s),df):'');
@@ -902,7 +916,7 @@ function aplicarCelda(t,k,v){
       const nd=t.dur===0&&d===t._s?0:contarLab(t._s,d); if(nd===t.dur){render();return;}
       cambiar(()=>{t.dur=nd;});return;}
     case'pct':{const n=Math.round(+v.replace('%','').replace(',','.'));if(isNaN(n)||n<0||n>100){toast('El % debe estar entre 0 y 100.');render();return;}
-      if(n===t.pct){render();return;} cambiar(()=>{t.pct=n;});return;}
+      if(n===t.pct){render();return;} cambiar(()=>{t.pct=n;delete t.auto;},t.auto?'El avance de esta tarea vuelve a cargarse a mano.':null);return;}
     case'preds':{const out=[];for(const part of v.split(/[;,]/).map(s=>s.trim()).filter(Boolean)){
         const m=part.match(/^(\d+)\s*(fc|fs|cc|ss|ff|cf|sf)?\s*(?:([+-]\s*\d+)\s*(?:d[ií]as?|d)?)?$/i);
         if(!m){toast('Predecesora no válida: "'+part+'". Usá por ejemplo 3;5, 3+2, 3CC o 3FF+1');render();return;}
@@ -947,6 +961,9 @@ tbody.addEventListener('keydown',e=>{const el=e.target;if(!el.classList.contains
 tbody.addEventListener('focusin',e=>{const r=e.target.closest('.row');if(r)seleccionar(+r.dataset.uid,false);});
 tbody.addEventListener('click',e=>{const r=e.target.closest('.row');if(!r)return;const uid=+r.dataset.uid,t=byUid.get(uid);
   if(e.target.dataset.tg){const c=new Set(P.view.collapsed);c.has(uid)?c.delete(uid):c.add(uid);P.view.collapsed=[...c];autoguardar();render();return;}
+  if(e.target.dataset.aut){
+    if(t.auto)cambiar(()=>{delete t.auto;},'El avance de esta tarea vuelve a cargarse a mano.');
+    else cambiar(()=>{t.auto=true;},'El avance de esta tarea se calcula solo, según los días transcurridos.');return;}
   if(e.target.dataset.pin){ if(t.cons==='SNET'){ if(!t.preds.length){toast('Sin predecesoras la fecha queda fija igual. Agregá una predecesora para que dependa de ella.');return;} cambiar(()=>{t.cons='ASAP';},'La tarea ahora empieza apenas terminan sus predecesoras.'); }
     else cambiar(()=>{t.cons='SNET';t.cd=toISO(t._s);},'Fecha de comienzo fijada.');return;}
   if(e.target.dataset.sel){seleccionar(uid,true);}});
@@ -1065,6 +1082,8 @@ function cargarTexto(txt,nombre,handle){filtro='';{const fi=document.getElementB
   }catch(e){console.error(e);toast('No se pudo leer el archivo: '+e.message);}}
 
 /* ---- Exportar XML de Microsoft Project (MSPDI) ---- */
+// La marca de avance automático viaja en el campo personalizado Text1; Project la muestra pero no la usa
+const XML_AUTO={id:'188743731',alias:'Avance automático',si:'Sí'};
 function exportarXML(){
   const T=P.tasks;const [a,b]=finProyecto();
   const dt=(d,h)=>toISO(d)+'T'+h;
@@ -1079,6 +1098,7 @@ function exportarXML(){
   o+=`<CalendarUID>1</CalendarUID><DefaultStartTime>08:00:00</DefaultStartTime><DefaultFinishTime>17:00:00</DefaultFinishTime><MinutesPerDay>480</MinutesPerDay><MinutesPerWeek>${480*(P.cal.habiles?CAL.sem.filter(Boolean).length:7)}</MinutesPerWeek><DaysPerMonth>${P.cal.habiles?20:30}</DaysPerMonth>`;
   o+=`<DefaultTaskType>1</DefaultTaskType><DefaultFixedCostAccrual>3</DefaultFixedCostAccrual><DurationFormat>7</DurationFormat><WorkFormat>2</WorkFormat><NewTasksEffortDriven>0</NewTasksEffortDriven><NewTasksAreManual>0</NewTasksAreManual><WeekStartDay>1</WeekStartDay>`;
   if(P.statusDate)o+=`<StatusDate>${P.statusDate}T17:00:00</StatusDate>`;
+  if(T.some(t=>t.auto))o+=`<ExtendedAttributes><ExtendedAttribute><FieldID>${XML_AUTO.id}</FieldID><FieldName>Text1</FieldName><Alias>${XML_AUTO.alias}</Alias></ExtendedAttribute></ExtendedAttributes>`;
   const hab=!!P.cal.habiles, semX=hab?CAL.sem:[1,1,1,1,1,1,1];
   o+=`\n<Calendars><Calendar><UID>1</UID><Name>${hab?'Estándar':'Días corridos (7 días)'}</Name><IsBaseCalendar>1</IsBaseCalendar><BaseCalendarUID>-1</BaseCalendarUID><WeekDays>`;
   for(let d=1;d<=7;d++)o+=semX[d-1]?`<WeekDay><DayType>${d}</DayType><DayWorking>1</DayWorking><WorkingTimes><WorkingTime><FromTime>08:00:00</FromTime><ToTime>12:00:00</ToTime></WorkingTime><WorkingTime><FromTime>13:00:00</FromTime><ToTime>17:00:00</ToTime></WorkingTime></WorkingTimes></WeekDay>`:`<WeekDay><DayType>${d}</DayType><DayWorking>0</DayWorking></WeekDay>`;
@@ -1100,6 +1120,7 @@ function exportarXML(){
     else o+=`<ConstraintType>0</ConstraintType>`;
     o+=`<CalendarUID>-1</CalendarUID>`;
     for(const p of t.preds){const q=byUid.get(p.uid);if(!q)continue;o+=`<PredecessorLink><PredecessorUID>${q.uid}</PredecessorUID><Type>${{FF:0,FC:1,CF:2,CC:3}[p.type||'FC']}</Type><CrossProject>0</CrossProject><LinkLag>${(p.lag||0)*4800}</LinkLag><LagFormat>7</LagFormat></PredecessorLink>`;}
+    if(t.auto&&!t._sum)o+=`<ExtendedAttribute><FieldID>${XML_AUTO.id}</FieldID><Value>${XML_AUTO.si}</Value></ExtendedAttribute>`;
     if(t.bl&&t.bl.s){o+=`<Baseline><Number>0</Number><Start>${t.bl.s}T08:00:00</Start><Finish>${t.bl.f}T${t.bl.d===0?'08:00:00':'17:00:00'}</Finish><Duration>${dur(t.bl.d)}</Duration><DurationFormat>7</DurationFormat><EstimatedDuration>0</EstimatedDuration></Baseline>`;}
     if(t.notes)o+=`<Notes>${x(t.notes)}</Notes>`;
     o+=`</Task>\n`;}
@@ -1368,7 +1389,7 @@ function importarCSV(txt,nombre){
       const lk={uid:u,lag:m[3]?parseInt(m[3].replace(/\s/g,'')):0}; if(ty!=='FC')lk.type=ty; t.preds.push(lk);}
     delete t._pt;}
   // los resúmenes toman fechas de sus subtareas; sacar vínculos FF/CF de resúmenes
-  for(let i=0;i<tasks.length;i++){const t=tasks[i];if(tasks[i+1]&&tasks[i+1].level>t.level){t.preds=t.preds.filter(p=>!p.type||p.type==='CC');t.pct=0;delete t.horas;}delete t._esSum;}
+  for(let i=0;i<tasks.length;i++){const t=tasks[i];if(tasks[i+1]&&tasks[i+1].level>t.level){t.preds=t.preds.filter(p=>!p.type||p.type==='CC');t.pct=0;delete t.horas;delete t.auto;}delete t._esSum;}
   return {version:1,title:nombre.replace(/\.csv$/i,''),tasks,cal:{habiles:false,sem:[0,1,1,1,1,1,0],fer:[]},
     config:{recursos:tasks.some(t=>t.horas)?'horas':(cRe>=0?'asignar':'no'),avance:'pct'}};}
 
@@ -1420,6 +1441,7 @@ function importarXML(txt){
   const hrs=s=>{const m=String(s||'').match(/PT(\d+(?:\.\d+)?)H(\d+)M/);return m?(+m[1]+ +m[2]/60):0;};
   const res=new Map();const rs=kids(pr,'Resources')[0];if(rs)for(const r of kids(rs,'Resource'))res.set(g(r,'UID'),g(r,'Name')||'');
   const asg=new Map();const as=kids(pr,'Assignments')[0];if(as)for(const a of kids(as,'Assignment')){const n=res.get(g(a,'ResourceUID'));if(!n)continue;const k=g(a,'TaskUID');if(!asg.has(k))asg.set(k,[]);asg.get(k).push(n);}
+  const ea=kids(pr,'ExtendedAttributes')[0],conAuto=!!ea&&kids(ea,'ExtendedAttribute').some(e=>g(e,'FieldID')===XML_AUTO.id&&g(e,'Alias')===XML_AUTO.alias);
   const tasks=[];const ts=kids(pr,'Tasks')[0];
   for(const e of kids(ts,'Task')){const lv=+(g(e,'OutlineLevel')||0);if(lv<1||g(e,'IsNull')==='1')continue;
     const st=(g(e,'Start')||'').slice(0,10),fi=(g(e,'Finish')||'').slice(0,10);
@@ -1429,6 +1451,7 @@ function importarXML(txt){
       preds:kids(e,'PredecessorLink').map(l=>{const o={uid:+g(l,'PredecessorUID'),lag:Math.round((+(g(l,'LinkLag')||0))/(mpd*10))};const ty=['FF','FC','CF','CC'][+(g(l,'Type')||1)]||'FC';if(ty!=='FC')o.type=ty;return o;}),
       resp:(asg.get(g(e,'UID'))||[]).join(';')};
     {const w=hrs(g(e,'Work')||'');if(w>0)t.horas=Math.round(w*10)/10;}
+    if(conAuto&&kids(e,'ExtendedAttribute').some(a=>g(a,'FieldID')===XML_AUTO.id&&g(a,'Value')===XML_AUTO.si))t.auto=true;
     const n=g(e,'Notes');if(n)t.notes=n;
     const bl=kids(e,'Baseline').find(b=>g(b,'Number')==='0');
     if(bl&&g(bl,'Start'))t.bl={s:g(bl,'Start').slice(0,10),f:(g(bl,'Finish')||g(bl,'Start')).slice(0,10),d:Math.round(hrs(g(bl,'Duration'))*60/mpd)};
@@ -1513,6 +1536,7 @@ function panelFormato(){
 function setPath(obj,path,val){const ks=path.split('.');let o=obj;for(let i=0;i<ks.length-1;i++){o=o[ks[i]];}o[ks[ks.length-1]]=val;}
 function getPath(obj,path){return path.split('.').reduce((o,k)=>o?.[k],obj);}
 function fmtCambio(fn){snapshot();fn();marcar();render();}
+function fechaEstado(v){fmtCambio(()=>{P.statusDate=v;recalcular();});} // mueve el corte del avance automático
 const fb=document.getElementById('fmtBody');
 fb.addEventListener('input',e=>{const el=e.target;const F=P.format;
   if(el.dataset.c){const p=el.dataset.c;
@@ -1530,7 +1554,7 @@ fb.addEventListener('change',e=>{const el=e.target;const F=P.format;const d=el.d
   else if(d.vc)fmtCambio(()=>{const s=new Set(P.view.cols);el.checked?s.add(d.vc):s.delete(d.vc);P.view.cols=COLS.map(c=>c.k).filter(k=>s.has(k));});
   else if(el.id==='fTitle')fmtCambio(()=>{P.title=el.value;});
   else if(el.id==='fEmp')fmtCambio(()=>{P.empresa=el.value;});
-  else if(el.id==='fStatus'){const v=el.value.trim();if(!v){fmtCambio(()=>{P.statusDate='';});return;}const dd=parseDate(v);if(dd==null)return toast('Fecha no válida');fmtCambio(()=>{P.statusDate=toISO(dd);});}
+  else if(el.id==='fStatus'){const v=el.value.trim();if(!v){fechaEstado('');return;}const dd=parseDate(v);if(dd==null)return toast('Fecha no válida');fechaEstado(toISO(dd));}
 });
 fb.addEventListener('click',e=>{const pb=e.target.closest('[data-pal]');if(pb){fmtCambio(()=>aplicarPaleta(P.format,pb.dataset.pal,P.tasks));panelFormato();return;}
   const d=e.target.dataset;const F=P.format;
@@ -1875,6 +1899,7 @@ $('bHoras').onclick=dialogoHoras;
 $('mInf').addEventListener('click',e=>{const b=e.target.closest('[data-rep]');if(b){repTxt=filtro;abrirInforme(b.dataset.rep);}});
 $('repSel').onchange=e=>abrirInforme(e.target.value);
 $('repN').onchange=e=>{repN=+e.target.value;abrirInforme();};
+addEventListener('focus',()=>{if(diaAuto!==corteAvance()&&P.tasks.some(t=>t.auto)&&!document.activeElement?.closest?.('.row')){recalcular();render();}});
 $('repTxt').addEventListener('input',e=>{repTxt=e.target.value;abrirInforme();});
 $('repClose').onclick=()=>$('repDlg').classList.remove('on');
 $('repPrint').onclick=()=>imprimirInforme(false);
