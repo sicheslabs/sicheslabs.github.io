@@ -285,6 +285,7 @@ table.ft .r{text-align:right;padding-left:10px}
             <div class="menu" id="mInf">
               <div class="gr">Situación</div>
               <button data-rep="estado">Estado del proyecto…</button>
+              <button data-rep="hitos">Hitos…</button>
               <hr><div class="gr">Planificación</div>
               <button data-rep="cambios">Cambios contra la línea base…</button>
               <button data-rep="ruta">Ruta crítica y holguras…</button>
@@ -341,8 +342,9 @@ table.ft .r{text-align:right;padding-left:10px}
 </div></div>
 <div id="repDlg" class="modal"><div class="mbox">
   <div class="dhead">Informes <button id="repClose">Cerrar</button></div>
-  <div class="rbar"><label for="repSel">Informe</label><select id="repSel"><option value="estado">Estado del proyecto</option><option value="cambios">Cambios contra la línea base</option><option value="ruta">Ruta crítica y holguras</option><option value="prox">Próximos 15 o 30 días</option></select>
+  <div class="rbar"><label for="repSel">Informe</label><select id="repSel"><option value="estado">Estado del proyecto</option><option value="hitos">Hitos</option><option value="cambios">Cambios contra la línea base</option><option value="ruta">Ruta crítica y holguras</option><option value="prox">Próximos 15 o 30 días</option></select>
     <span id="repPer" style="display:none"><label for="repN" style="margin-left:6px">Período</label> <select id="repN"><option value="15">15 días</option><option value="30">30 días</option></select></span>
+    <span id="repFil" style="display:none"><label for="repTxt" style="margin-left:6px">Mostrar solo</label> <input id="repTxt" type="search" placeholder="Ej.: cobro" autocomplete="off" title="Filtra los hitos por nombre, etapa o responsable" style="width:150px"></span>
     <span style="flex:1"></span><button id="repPrint">Imprimir…</button><button id="repPdf" class="pri">Guardar PDF…</button></div>
   <div class="dbody" id="repBody"></div>
 </div></div>
@@ -632,8 +634,9 @@ function derivarRestricciones(){
 /* ---- Versión de la app (mayor.menor.parche) ----
    Mayor: función nueva importante. Menor: mejora visible chica. Parche: corrección.
    No confundir con la versión del proyecto («ver M.m» en el nombre del archivo). */
-const VERSION_APP='1.2.1';
+const VERSION_APP='1.3.0';
 const HISTORIAL_APP=[
+  ['1.3.0','23/12/2026','Informe de hitos: cumplidos, vencidos, próximos 30 días y más adelante, con línea de tiempo y desvío contra la línea base. Se puede filtrar, por ejemplo, para ver solo los cobros.'],
   ['1.2.1','23/12/2026','En la imagen PNG, los nombres largos ya no pisan el gráfico y las fechas se leen aunque pase un vínculo. Nota sobre qué se puede hacer en el celular. Las funciones no cambian.'],
   ['1.2.0','22/12/2026','Vista de lectura para celular: lista de tareas con sus barras, próximos 15 días, atrasadas, búsqueda y compartir como imagen. En la computadora, lo que vence hoy ya no figura como atrasado en el informe de Estado.'],
   ['1.1.3','22/12/2026','El cronograma de ejemplo que se abre la primera vez es el modelo por etapas, con «Inicio y planificación» y «Cierre del proyecto», y «Proyecto nuevo» viene con «etapas armadas» ya elegido. Tus cronogramas guardados no cambian.'],
@@ -684,8 +687,8 @@ function durTxt(t){const d=t._sum?t._dur:t.dur;return d+(d===1?' día':' días')
 /* ================= Filas visibles ================= */
 let filtro='';
 const normTxt=s=>(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-function filtrados(){ // tareas que coinciden, con sus resúmenes (contexto) y, si coincide un resumen, todo su contenido
-  const q=normTxt(filtro.trim()); if(!q)return null;
+function filtrados(txt=filtro){ // tareas que coinciden, con sus resúmenes (contexto) y, si coincide un resumen, todo su contenido
+  const q=normTxt(txt.trim()); if(!q)return null;
   const S=new Set();
   for(const t of P.tasks){ if(normTxt(t.name).includes(q)||(P.config.recursos!=='no'&&normTxt(t.resp).includes(q))){
     S.add(t.uid); for(let a=t._parent;a;a=a._parent)S.add(a.uid);
@@ -1154,7 +1157,7 @@ function difDias(a,b){if(a===b)return 0;if(!CAL.on)return b-a;return a<b?contarL
 function unDias(n){const uno=n!=null&&Math.abs(n)===1;return CAL.on?(uno?'día hábil':'días hábiles'):(uno?'día corrido':'días corridos');}
 function lapso(a,b){return CAL.on?contarLab(a,b):b-a+1;}
 const sg=n=>(n>0?'+':n<0?'−':'')+Math.abs(n);
-let repK='estado',repN=15;
+let repK='estado',repN=15,repTxt='';
 function repColores(){const T=P.format.tipos||{};let h=(T.res1||{}).bar||'#333333',a=(T.tarea||{}).bar||'#4a5fd6';
   const lum=c=>{const m=/^#?([0-9a-f]{6})$/i.exec(c||'');if(!m)return 0;const v=parseInt(m[1],16);return (0.299*(v>>16)+0.587*(v>>8&255)+0.114*(v&255))/255;};
   if(lum(h)>0.6)h='#333333';
@@ -1253,16 +1256,42 @@ function repProx(C,n){const f=d=>fmtDate(d,'ddmmaaaa'),hoyD=P.statusDate?toDay(P
     h+=repH3(C,'Por responsable')+`<table>${repTh(C,[['Responsable'],['Tareas en el período']])}${[...R.keys()].sort((a,b)=>a.localeCompare(b,'es')).map(r=>`<tr><td class="n">${esc(r)}</td><td class="n">${R.get(r).map(t=>esc(t.name)).join(' · ')}</td></tr>`).join('')}</table>`;}
   return h+'</div>'+repFoot();}
 
+// Hitos: tareas de duración 0. El vencimiento usa el mismo corte que tareasAtrasadas (hoy no cuenta como vencido)
+function repHitos(C,txt){const f=d=>fmtDate(d,'ddmmaaaa'),hoyD=P.statusDate?toDay(P.statusDate):hoy(),corte=P.statusDate?hoyD:hoyD-1,conAv=P.config.avance!=='no',VI='#4b3f72',S=filtrados(txt);
+  const T=P.tasks.filter(t=>repHoja(t)&&t._dur===0).sort((a,b)=>a._s-b._s),H=S?T.filter(t=>S.has(t.uid)):T;
+  let h=repHead(C,'Hitos',txt?`Solo «${esc(txt)}»`:conAv?'Qué se cumplió, qué venció y qué viene':'Fechas clave del proyecto')+'<div class="rbody">';
+  if(!H.length)return h+`<p class="vacio">${T.length?`Ningún hito coincide con «${esc(txt)}».`:'El proyecto no tiene hitos. Un hito es una tarea con duración 0: marca un momento, como una entrega o un cobro.'}</p></div>`+repFoot();
+  const hecho=t=>conAv&&t.pct>=100,cu=H.filter(hecho),ve=H.filter(t=>!hecho(t)&&t._s<=corte),pe=H.filter(t=>!hecho(t)&&t._s>corte),p30=pe.filter(t=>t._s<hoyD+30),lu=pe.filter(t=>t._s>=hoyD+30);
+  const conBl=H.some(t=>t.bl&&t.bl.f),conR=P.config.recursos!=='no'&&H.some(t=>t.resp),hoyTx=P.statusDate?'en la fecha':'hoy',colV=conAv?C.rj:'#8a8794';
+  const cuando=n=>n===0?hoyTx:n===1&&!P.statusDate?'mañana':`${n>0?'en':'hace'} ${Math.abs(n)} ${Math.abs(n)===1?'día':'días'}`;
+  const desv=t=>{if(!(t.bl&&t.bl.f))return '<td class="r">—</td>';const d=difDias(toDay(t.bl.f),t._f);return `<td class="r" style="font-weight:bold;color:${d>0?C.rj:d<0?C.vd:'#3b3743'}">${sg(d)} d</td>`;};
+  // Anchos fijos para que las columnas queden alineadas entre una lista y otra
+  const tabla=(L,col,venc,sinCuando)=>{const W=[['Hito','',0],['Etapa','',19]].concat(conR?[['Responsable','',16]]:[],[['Fecha','',12]],[[sinCuando?'':venc?'Venció':'Cuándo','',14]],conBl?[['Desvío','r',9]]:[]);W[0][2]=100-W.reduce((a,w)=>a+w[2],0);
+    return `<table style="table-layout:fixed">${repTh(C,W.map(w=>[w[0],w[1],`width:${w[2]}%`]))}
+    ${L.map(t=>`<tr><td class="n"><span style="color:${col}">◆</span> ${esc(t.name)}</td><td class="n">${t._parent?esc(t._parent.name):''}</td>${conR?`<td class="n" style="overflow-wrap:anywhere">${esc(t.resp)}</td>`:''}<td>${f(t._s)}</td><td${venc?` style="color:${C.rj};font-weight:bold"`:''}>${sinCuando?'':cuando(t._s-hoyD)}</td>${conBl?desv(t):''}</tr>`).join('')}</table>`;};
+  const lista=(tit,L,col,venc,sinCuando)=>L.length?repH3(C,`${tit} (${L.length})`)+tabla(L,col,venc,sinCuando):'';
+  h+='<div class="kpis">'+(conAv?repKpi(C,'Cumplidos',`${cu.length} de ${H.length}`)+repKpi(C,'Vencidos sin cumplir',ve.length,'',ve.length?C.rj:null):repKpi(C,'Hitos',H.length)+repKpi(C,'Ya pasaron',ve.length))+
+    repKpi(C,'Próximos 30 días',p30.length)+repKpi(C,'Próximo hito',pe.length?f(pe[0]._s):'—',pe.length?esc(pe[0].name):'')+'</div>';
+  // Línea de tiempo: la unidad se elige para que las etiquetas no se encimen
+  const a0=Math.min(H[0]._s,hoyD),z0=Math.max(H[H.length-1]._s,hoyD),dias=z0-a0,u=dias>1600?'year':dias>430?'quarter':'month',a=uIni(u,a0-dias*.015),z=uSig(u,z0+dias*.015),X=d=>((d-a)/(z-a)*100).toFixed(2);
+  let m='',an=0;for(let d=a;d<z;d=uSig(u,d)){const y=ymd(d);m+=`<span style="position:absolute;left:${X(d)}%;top:0;bottom:0;border-left:1px solid #dcd9e4;padding:2px 0 0 4px;font-size:10px;color:#6b6674;white-space:nowrap">${u==='year'?y.y:MES[y.m-1]+(y.y!==an?' '+y.y:'')}</span>`;an=y.y;}
+  const color=t=>hecho(t)?C.vd:t._s<=corte?colV:VI,rombo=c=>`<span style="color:${c}">◆</span>`;
+  h+=`<div style="position:relative;height:58px;background:#faf9f6;border:1px solid #e4e2ea;border-radius:7px;overflow:hidden">${m}<i style="position:absolute;left:0;right:0;top:37px;height:2px;background:#c9c5d4"></i><i style="position:absolute;left:${X(hoyD)}%;top:18px;bottom:0;width:2px;background:#e0a800"></i>${H.map(t=>`<b title="${esc(t.name)} · ${f(t._s)}" style="position:absolute;left:${X(t._s)}%;top:38px;width:11px;height:11px;box-sizing:border-box;transform:translate(-50%,-50%) rotate(45deg);background:${color(t)};border:1px solid #fff"></b>`).join('')}</div>
+    <div class="nota" style="margin:5px 0 0">${conAv?`${rombo(C.vd)} Cumplido &nbsp; ${rombo(colV)} Vencido sin cumplir &nbsp; `:`${rombo(colV)} Ya pasó &nbsp; `}${rombo(VI)} Pendiente &nbsp; <span style="color:#e0a800">┃</span> ${P.statusDate?'Fecha de estado':'Hoy'}</div>`;
+  h+=lista(conAv?'Vencidos sin cumplir':'Ya pasaron',ve,colV,conAv,!conAv)+lista('Próximos 30 días',p30,VI)+lista('Más adelante',lu,VI)+lista('Cumplidos',cu,C.vd,false,true);
+  const n=[conAv?'Un hito está cumplido cuando su avance es 100 %.':'',conBl?`Desvío: diferencia con la línea base, en ${unDias()}.`:''].filter(Boolean).join(' ');
+  return h+(n?`<div class="nota">${n}</div>`:'')+'</div>'+repFoot();}
+
 function informeHTML(){const C=repColores();
-  return repK==='cambios'?repCambios(C):repK==='ruta'?repRuta(C):repK==='prox'?repProx(C,repN):repEstado(C);}
-function abrirInforme(k){if(k)repK=k;$('repSel').value=repK;$('repN').value=String(repN);$('repPer').style.display=repK==='prox'?'':'none';
+  return repK==='cambios'?repCambios(C):repK==='ruta'?repRuta(C):repK==='prox'?repProx(C,repN):repK==='hitos'?repHitos(C,repTxt.trim()):repEstado(C);}
+function abrirInforme(k){if(k)repK=k;$('repSel').value=repK;$('repN').value=String(repN);$('repPer').style.display=repK==='prox'?'':'none';$('repFil').style.display=repK==='hitos'?'':'none';if($('repTxt').value!==repTxt)$('repTxt').value=repTxt;
   $('repBody').innerHTML=`<div class="rpage">${informeHTML()}</div>`;$('repBody').scrollTop=0;$('repDlg').classList.add('on');}
 function imprimirInforme(pdf){
   document.getElementById('pagesize').textContent='@page{size:210mm 297mm;margin:10mm}';
   document.getElementById('print-root').innerHTML=`<div class="rpage">${informeHTML()}</div>`;
   if(pdf)toast(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.printer?'En el cuadro de impresión, abrí el menú «PDF» (abajo a la izquierda) y elegí «Guardar como PDF».':'En el cuadro de impresión, en «Destino», elegí «Guardar como PDF».');
   // El nombre del PDF sale del título del documento: se le agrega el informe y la fecha para no pisar los anteriores
-  const inf={estado:'EP',cambios:'CLB',ruta:'RCH',prox:'P'+repN}[repK]||'Informe'; // iniciales del informe (pedido de Hernán)
+  const inf={estado:'EP',cambios:'CLB',ruta:'RCH',prox:'P'+repN,hitos:'H'}[repK]||'Informe'; // iniciales del informe (pedido de Hernán)
   const y=ymd(hoy()),nom=`${nombreBase()} - ${inf} - ${y.y}-${String(y.m).padStart(2,'0')}-${String(y.d).padStart(2,'0')}`.replace(/[\/:]/g,'-');
   setTimeout(()=>{document.title=nom;window.print();setTimeout(()=>{document.title=(fileName||'Cronosimple')+(dirty?' — Editado':'');},1500);},pdf?400:0);}
 
@@ -1843,9 +1872,10 @@ $('bCollapse').onclick=()=>{P.view.collapsed=P.tasks.filter(t=>t._sum&&t.level>1
 $('bBase').onclick=lineaBase;
 $('bCal').onclick=()=>{document.querySelector('#calDlg .dhead').firstChild.textContent='Configuración del proyecto ';dialogoCalendario();};
 $('bHoras').onclick=dialogoHoras;
-$('mInf').addEventListener('click',e=>{const b=e.target.closest('[data-rep]');if(b)abrirInforme(b.dataset.rep);});
+$('mInf').addEventListener('click',e=>{const b=e.target.closest('[data-rep]');if(b){repTxt=filtro;abrirInforme(b.dataset.rep);}});
 $('repSel').onchange=e=>abrirInforme(e.target.value);
 $('repN').onchange=e=>{repN=+e.target.value;abrirInforme();};
+$('repTxt').addEventListener('input',e=>{repTxt=e.target.value;abrirInforme();});
 $('repClose').onclick=()=>$('repDlg').classList.remove('on');
 $('repPrint').onclick=()=>imprimirInforme(false);
 $('repPdf').onclick=()=>imprimirInforme(true);
