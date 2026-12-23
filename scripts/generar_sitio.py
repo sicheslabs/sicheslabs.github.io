@@ -595,12 +595,12 @@ def pagina_inicio(s):
 def pagina_privacidad():
     cuerpo = f"""<div class="cont angosto prosa" style="padding-top:2.5rem">
 <h1>Política de privacidad</h1>
-<p class="fecha">Última actualización: 22/12/2026</p>
+<p class="fecha">Última actualización: 23/12/2026</p>
 <p>Esta política explica cómo tratan la información el sitio sicheslabs.com y las aplicaciones para Android publicadas por Siches Labs en Google Play. Si una aplicación necesita reglas distintas, tiene su propia sección más abajo.</p>
 <h2>1. Información que recopilamos</h2>
-<p>Nuestras aplicaciones no piden que crees una cuenta y no recopilan datos personales, como nombre, correo electrónico, ubicación, contactos, fotos o identificadores del dispositivo. Los datos que generás al usar una aplicación se guardan solo en tu teléfono.</p>
+<p>Nuestras aplicaciones no piden que crees una cuenta y no recopilan datos personales, como nombre, correo electrónico, ubicación, contactos, fotos o identificadores del dispositivo. Los datos que generás al usar una aplicación se guardan solo en tu teléfono. La excepción es el juego Aura, que usa un componente de Google que recibe datos técnicos: está explicado en <a href="#aura">su sección</a>.</p>
 <h2>2. Publicidad y análisis</h2>
-<p>Nuestras aplicaciones no muestran publicidad ni usan herramientas de análisis o seguimiento de terceros. Si eso cambia, vamos a actualizar esta política antes de publicar la nueva versión.</p>
+<p>Nuestras aplicaciones no muestran publicidad ni usan herramientas de análisis o seguimiento de terceros, salvo lo que se explica en la <a href="#aura">sección de Aura</a>. Si eso cambia, vamos a actualizar esta política antes de publicar la nueva versión.</p>
 <h2>3. Sitio web</h2>
 <p>El sitio sicheslabs.com no usa cookies. La calculadora de inflación hace las cuentas en tu navegador: los montos y las fechas que elegís no se envían a ningún servidor.</p>
 <p>Cronosimple, el editor de cronogramas, guarda una copia de tu cronograma solo en tu navegador, para que no pierdas el trabajo si cerrás la página, y guarda la app para que funcione sin conexión. Esa información no se envía a ningún servidor y podés borrarla desde la configuración de tu navegador. El conteo de visitas no incluye el nombre de tus archivos ni datos de tus cronogramas.</p>
@@ -610,13 +610,31 @@ def pagina_privacidad():
 <h2>4. Datos que procesa Google Play</h2>
 <p>Al descargar una aplicación desde Google Play, Google puede tratar datos según su propia política de privacidad, disponible en <a href="https://policies.google.com/privacy">policies.google.com/privacy</a>. Siches Labs no controla ese tratamiento.</p>
 <h2>5. Menores de edad</h2>
-<p>Nuestras aplicaciones no están dirigidas especialmente a menores de 13 años y no recopilan datos de ninguna persona.</p>
+<p>Nuestras aplicaciones no están dirigidas especialmente a menores de 13 años y no piden datos personales.</p>
 <h2>6. Cambios en esta política</h2>
 <p>Si modificamos esta política, vamos a publicar la nueva versión en esta página con la fecha de actualización.</p>
 <h2>7. Contacto</h2>
 <p>Si tenés preguntas sobre esta política, escribinos a <a href="mailto:{CORREO}">{CORREO}</a>.</p>
 <h2 id="inflacion-acumulada">Aplicación «Inflación acumulada»</h2>
 <p>Inflación acumulada descarga al abrirse y una vez por día un archivo público con los datos del INDEC y del BCRA desde sicheslabs.com, alojado en GitHub Pages. La descarga no envía datos tuyos. Como en toda conexión a internet, el servidor recibe la dirección IP del teléfono, y GitHub puede registrarla por seguridad según su propia política de privacidad.</p>
+<h2 id="aura">Aplicación «Aura»</h2>
+<p>Esta sección vale para el juego Aura para Android.</p>
+<h3>Cámara, cara y sonrisa</h3>
+<p>La app usa la cámara frontal solo si le das permiso y mientras busca tu cara. Con esa imagen detecta que hay una cara, estima si estás sonriendo y saca la foto de tu tarjeta. La sonrisa mueve el rango de números posibles en esa partida y no se guarda.</p>
+<p>Todo se procesa en tu teléfono: no recibimos tu imagen ni la enviamos a ningún servidor. La app no te identifica, no crea una plantilla de tu cara y no deduce tu ánimo, tu salud ni tu personalidad. La foto se mantiene en la memoria hasta que empezás otra partida o cerrás la app, y no se guarda en tu galería. Podés jugar sin cámara o quitar el permiso cuando quieras desde los ajustes del teléfono.</p>
+<h3>Tarjetas para compartir</h3>
+<p>Si tocás «Compartir tarjeta», la app crea una imagen con tu foto y tu resultado en su carpeta temporal privada, para pasarla a la aplicación que elijas. La borra al compartir otra tarjeta o la próxima vez que se inicia el juego. Desde que la compartís, se aplica la política de privacidad de la aplicación elegida. Si en la foto aparece otra persona, pedile permiso antes de compartirla.</p>
+<h3>Datos que quedan en tu teléfono</h3>
+<p>La app guarda tus ajustes, tu mejor resultado, las últimas 50 partidas, los días jugados, el desafío del día y los nombres que escribas en el modo amigos. No los recibimos y no se incluyen en la copia de seguridad de Android. «Borrar historial» elimina los resultados, las partidas y los días jugados. Para eliminar todo, incluidos los nombres y los ajustes, borrá los datos de la app desde los ajustes del teléfono o desinstalala.</p>
+<h3>Datos técnicos que recibe Google</h3>
+<p>Para detectar caras usamos ML Kit, un componente de Google. La detección se hace en tu teléfono y Google no recibe imágenes ni resultados. ML Kit sí envía a Google, por conexión cifrada:</p>
+<ul>
+<li>el fabricante y el modelo del teléfono, y la versión de Android;</li>
+<li>el nombre y la versión de la app;</li>
+<li>datos de rendimiento, configuración, uso del detector y códigos de error;</li>
+<li>un identificador de la instalación, que según Google no está pensado para identificar a una persona ni a un teléfono.</li>
+</ul>
+<p>Google los usa para diagnóstico y analítica de uso, y declara que no los transfiere a terceros. Siches Labs no recibe esos datos. Google los trata según su <a href="https://policies.google.com/privacy">política de privacidad</a>. Más información: <a href="https://developers.google.com/ml-kit/android-data-disclosure">datos que usa ML Kit</a>.</p>
 </div>
 """
     return pagina(ruta="/politica-de-privacidad.html", titulo="Política de privacidad · Siches Labs",
@@ -637,7 +655,7 @@ def pagina_404():
 
 def sitemap(fecha_datos):
     urls = [("/", fecha_datos), ("/inflacion-acumulada/", fecha_datos), ("/cronosimple/", dt.date(2026, 12, 23)),
-            ("/politica-de-privacidad.html", dt.date(2026, 12, 22))]
+            ("/politica-de-privacidad.html", dt.date(2026, 12, 23))]
     filas = "".join(f"<url><loc>{SITIO}{p}</loc><lastmod>{f.isoformat()}</lastmod></url>" for p, f in urls)
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
             f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{filas}</urlset>\n')
