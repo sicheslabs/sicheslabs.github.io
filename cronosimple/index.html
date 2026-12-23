@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Cronosimple</title>
-<meta name="version" content="1.2.0">
+<meta name="version" content="1.2.1">
 <script>
 // Vista de lectura: solo en celulares (lado corto de hasta 500 px y pantalla táctil). La computadora y la tableta no cambian.
 // ?depurar=1 abre el panel de pruebas; con él, &vista=celular fuerza la vista y &hoy=AAAA-MM-DD simula la fecha.
@@ -632,8 +632,9 @@ function derivarRestricciones(){
 /* ---- Versión de la app (mayor.menor.parche) ----
    Mayor: función nueva importante. Menor: mejora visible chica. Parche: corrección.
    No confundir con la versión del proyecto («ver M.m» en el nombre del archivo). */
-const VERSION_APP='1.2.0';
+const VERSION_APP='1.2.1';
 const HISTORIAL_APP=[
+  ['1.2.1','23/12/2026','En la imagen PNG, los nombres largos ya no pisan el gráfico y las fechas se leen aunque pase un vínculo. Nota sobre qué se puede hacer en el celular. Las funciones no cambian.'],
   ['1.2.0','22/12/2026','Vista de lectura para celular: lista de tareas con sus barras, próximos 15 días, atrasadas, búsqueda y compartir como imagen. En la computadora, lo que vence hoy ya no figura como atrasado en el informe de Estado.'],
   ['1.1.3','22/12/2026','El cronograma de ejemplo que se abre la primera vez es el modelo por etapas, con «Inicio y planificación» y «Cierre del proyecto», y «Proyecto nuevo» viene con «etapas armadas» ya elegido. Tus cronogramas guardados no cambian.'],
   ['1.1.2','22/12/2026','Leyenda de derechos de autor y registro en la DNDA en «Acerca de Cronosimple» y al pie de los informes. Las funciones no cambian.'],
@@ -641,11 +642,12 @@ const HISTORIAL_APP=[
   ['1.1.0','17/12/2026','Nuevo nombre: Cronosimple (antes Editor Gantt). Las funciones no cambian y los cronogramas guardados se abren igual.'],
   ['1.0.0','16/12/2026','Primera versión: cronograma con vínculos y paso a Microsoft Project, calendario laboral con feriados, ruta crítica, configuración del proyecto, información del proyecto, informes, proyecto nuevo por etapas, fecha y versión del proyecto en el nombre al guardar, últimos archivos abiertos e instalación como app.']
 ];
+const ALCANCE_CEL='En el celular podés abrir, consultar y compartir tus cronogramas. Para crearlos o editarlos, usá la computadora.';
 // Leyenda de derechos. Lleva la versión registrada en la DNDA (1.1.0), no la vigente: no usar VERSION_APP acá.
 const LEYENDA_DNDA='Cronosimple v1.1.0 — © 2026 Hernán Siches (Siches Labs™). Obra registrada en la DNDA (Legajo N° RL-2026-122788484-APN-DNDA#MJ · Certificado RE-2026-122788651-APN-DNDA#MJ).';
 const leyendaHTML=()=>esc(LEYENDA_DNDA).replace(/R[LE]-2026-\S+?#MJ/g,'<span class="nro">$&</span>'); // cada número queda entero en un renglón
 function mostrarVersion(){
-  $('verBody').innerHTML=`<div class="vnum">Cronosimple ${VERSION_APP}</div><div class="vsub">Cronogramas Gantt fáciles · Siches Labs · versión del ${HISTORIAL_APP[0][1]}</div><details open><summary>Historial de versiones</summary><dl>${HISTORIAL_APP.map(v=>`<dt>${v[0]} (${v[1]})</dt><dd>${esc(v[2])}</dd>`).join('')}</dl></details><p class="vsub">Esta página cuenta visitas sin cookies. Tus cronogramas no se envían. <a href="https://sicheslabs.com/politica-de-privacidad.html" target="_blank" rel="noopener">Política de privacidad</a></p><p class="legal">${leyendaHTML()}</p>`;
+  $('verBody').innerHTML=`<div class="vnum">Cronosimple ${VERSION_APP}</div><div class="vsub">Cronogramas Gantt fáciles · Siches Labs · versión del ${HISTORIAL_APP[0][1]}</div><p class="vsub">${ALCANCE_CEL}</p><details open><summary>Historial de versiones</summary><dl>${HISTORIAL_APP.map(v=>`<dt>${v[0]} (${v[1]})</dt><dd>${esc(v[2])}</dd>`).join('')}</dl></details><p class="vsub">Esta página cuenta visitas sin cookies. Tus cronogramas no se envían. <a href="https://sicheslabs.com/politica-de-privacidad.html" target="_blank" rel="noopener">Política de privacidad</a></p><p class="legal">${leyendaHTML()}</p>`;
   $('verDlg').classList.add('on');}
 function serial(){return JSON.parse(JSON.stringify(P,(k,v)=>k.startsWith('_')?undefined:v));}
 function snapshot(){undo.push(JSON.stringify(serial()));if(undo.length>150)undo.shift();redo=[];}
@@ -745,11 +747,13 @@ function barrasSVG(rows,o){ // o:{d0,d1,ppd,rowH,fs,ff,bold,lw,statusDay,grid}
   const barH=o.rowH*(conBase?0.42:0.5);
   const lab=(t,k)=>{if(oculta(k))return '';switch(k){case'start':return fmtDate(t._s,F.labelFmt);case'finish':return fmtDate(t._f,F.labelFmt);case'name':return esc(t.name);case'resp':return esc(t.resp);case'pct':return Math.round(t._pct)+'%';default:return '';}};
   const fw=F.barras.bold?'bold':'normal';
-  let arrows='';
+  let arrows='',fondo='';
+  if(o.print){fondo=s;s='';} // en la imagen, la grilla va detrás de los vínculos
+  const etiq=[],entra=new Set(),sale=new Set(); // imagen PNG: las fechas se corren para no tapar la punta ni el codo de los vínculos
   rows.forEach((t,i)=>{
     const cy=i*o.rowH+o.rowH/2 - (conBase?o.rowH*0.07:0);
     const st=estilo(t); if(F.verCritica&&t._crit&&!t._sum)st.bar=F.critica||'#d62728';
-    if(o.rowLines)s+=`<line x1="0" y1="${(i+1)*o.rowH}" x2="${W}" y2="${(i+1)*o.rowH}" stroke="#f1f2f4" stroke-width="${o.lw}"/>`;
+    if(o.rowLines){const l=`<line x1="0" y1="${(i+1)*o.rowH}" x2="${W}" y2="${(i+1)*o.rowH}" stroke="#f1f2f4" stroke-width="${o.lw}"/>`;if(o.print)fondo+=l;else s+=l;}
     // línea base
     if(conBase&&t.bl&&t.bl.s){const bs=toDay(t.bl.s),bf=toDay(t.bl.f);const y=cy+barH/2+o.rowH*0.04;const h=o.rowH*0.12;
       if(t.bl.d===0&&!t._sum){const r=h*1.2;s+=`<polygon points="${X(bs)},${y} ${X(bs)+r},${y+r} ${X(bs)},${y+2*r} ${X(bs)-r},${y+r}" fill="${F.base}"/>`;}
@@ -766,8 +770,10 @@ function barrasSVG(rows,o){ // o:{d0,d1,ppd,rowH,fs,ff,bold,lw,statusDay,grid}
     const gap=o.fs*0.35;
     const R=lab(t,F.labelR); let L=lab(t,F.labelL);
     if(t._dur===0&&L===R)L=''; // en hitos no repetir la misma fecha a ambos lados
+    if(o.print)etiq.push({t,cy,L,R,x0,x1,gap});
+    else{
     if(L)s+=`<text x="${x0-gap}" y="${cy+o.fs*0.35}" font-size="${o.fs}" font-weight="${fw}" text-anchor="end" fill="#111">${L}</text>`;
-    if(R)s+=`<text x="${x1+gap}" y="${cy+o.fs*0.35}" font-size="${o.fs}" font-weight="${fw}" fill="#111">${R}</text>`;
+    if(R)s+=`<text x="${x1+gap}" y="${cy+o.fs*0.35}" font-size="${o.fs}" font-weight="${fw}" fill="#111">${R}</text>`;}
     t.__x0=x0;t.__x1=x1;t.__cy=cy;
   });
   if(F.verFlechas){const ah=o.rowH*0.16;
@@ -782,12 +788,16 @@ function barrasSVG(rows,o){ // o:{d0,d1,ppd,rowH,fs,ff,bold,lw,statusDay,grid}
         arrows+=`<path d="${d}" fill="none" stroke="${fc}" stroke-width="${o.lw*1.3}"/><polygon points="${t.__x1+ah},${ys-ah*0.6} ${t.__x1+ah},${ys+ah*0.6} ${t.__x1},${ys}" fill="${fc}"/>`;}
       else if(tk!=='CC'&&xs>=xe+ah){d=`M${xe} ${ye} H${xs+ah*0.2} V${yb}`;arrows+=`<path d="${d}" fill="none" stroke="${fc}" stroke-width="${o.lw*1.3}"/>`;
         const ty=down?yb:yb, sgn=down?1:-1; arrows+=`<polygon points="${xs+ah*0.2-ah*0.6},${ty-sgn*ah} ${xs+ah*0.2+ah*0.6},${ty-sgn*ah} ${xs+ah*0.2},${ty}" fill="${fc}"/>`;}
-      else{const ym=(down?(j+1):j)*o.rowH;const xl=Math.min(xs,xe)-ah*1.5;d=`M${xe} ${ye} h${tk==='CC'?-ah:ah} V${ym} H${xl} V${ys} H${t.__x0}`;
+      else{entra.add(t);if(tk!=='CC')sale.add(q);const ym=(down?(j+1):j)*o.rowH;const xl=Math.min(xs,xe)-ah*1.5;d=`M${xe} ${ye} h${tk==='CC'?-ah:ah} V${ym} H${xl} V${ys} H${t.__x0}`;
         arrows+=`<path d="${d}" fill="none" stroke="${fc}" stroke-width="${o.lw*1.3}"/><polygon points="${t.__x0-ah},${ys-ah*0.6} ${t.__x0-ah},${ys+ah*0.6} ${t.__x0},${ys}" fill="${fc}"/>`;}
     }});}
+  for(const e of etiq){const ah=o.rowH*0.16; // el borde blanco deja leer la fecha aunque pase una línea por detrás
+    const tx=(x,anc,v)=>`<text x="${x}" y="${e.cy+o.fs*0.35}" font-size="${o.fs}" font-weight="${fw}" text-anchor="${anc}" fill="#111" stroke="#fff" stroke-width="${o.fs*0.5}" stroke-linejoin="round" paint-order="stroke">${v}</text>`;
+    if(e.L)s+=tx(e.x0-e.gap-(entra.has(e.t)?ah*1.5:0),'end',e.L);
+    if(e.R)s+=tx(e.x1+e.gap+(sale.has(e.t)?ah:0),'start',e.R);}
   let hoyL='';
   if(F.verHoy&&o.statusDay>=o.d0&&o.statusDay<=o.d1){const x=X(o.statusDay)+o.ppd/2;hoyL=`<line x1="${x}" y1="0" x2="${x}" y2="${H}" stroke="${F.hoy}" stroke-width="${o.lw*2}"/>`;}
-  return `<g font-family="${esc(o.ff)}">${s.split('<text').length>1?'':''}${hoyL}${arrows}${s}</g>`;
+  return `<g font-family="${esc(o.ff)}">${fondo}${hoyL}${arrows}${s}</g>`;
 }
 
 /* ================= Render pantalla ================= */
@@ -1342,7 +1352,8 @@ function exportarSVG(){
   while(span()*ppd>5200&&ppd>0.3)ppd*=0.8;
   const d0=uIni('month',a-Math.ceil(70/ppd)), d1=uSig('month',b+Math.ceil(70/ppd));
   const cv=document.createElement('canvas').getContext('2d');
-  let wN=120; for(const t of rows){cv.font=`${estilo(t).bold?'bold ':''}${fs}px ${ff}`;wN=Math.max(wN,cv.measureText(t.name).width+(t.level-1)*14+16);} wN=Math.min(wN,460);
+  let wN=120; for(const t of rows){cv.font=`${estilo(t).bold?'bold ':''}${fs}px ${ff}`;wN=Math.max(wN,cv.measureText(t.name).width+(t.level-1)*14+16);} wN=Math.min(wN,900);
+  const cabe=(x,b)=>{cv.font=`${b?'bold ':''}${fs}px ${ff}`;const m=wN-(x.level-1)*14-12;let n=x.name;if(cv.measureText(n).width<=m)return n;while(n&&cv.measureText(n+'…').width>m)n=n.slice(0,-1);return n.trimEnd()+'…';};
   const wId=34, tw=wId+wN, titH=34;
   const sc=escalaSVG({d0,d1,ppd,tierH:20,fs:11,ff:'Arial',minCell:26,lw:1});
   const W=Math.round((d1-d0)*ppd), H=titH+sc.h+rows.length*rowH;
@@ -1352,7 +1363,7 @@ function exportarSVG(){
     if(st.bg)t+=`<rect x="0" y="${y}" width="${tw}" height="${rowH}" fill="${st.bg}"/>`;
     t+=`<line x1="0" y1="${y+rowH}" x2="${tw}" y2="${y+rowH}" stroke="#eceef1"/>`;
     t+=`<text x="${wId-6}" y="${y+rowH*0.66}" font-size="${fs*0.9}" text-anchor="end" fill="#666">${x._id}</text>`;
-    t+=`<text x="${wId+6+(x.level-1)*14}" y="${y+rowH*0.66}" font-size="${fs}" fill="${st.text}" font-weight="${st.bold?'bold':'normal'}" font-style="${st.italic?'italic':'normal'}">${esc(x.name)}</text>`;});
+    t+=`<text x="${wId+6+(x.level-1)*14}" y="${y+rowH*0.66}" font-size="${fs}" fill="${st.text}" font-weight="${st.bold?'bold':'normal'}" font-style="${st.italic?'italic':'normal'}">${esc(cabe(x,st.bold))}</text>`;});
   const [pa,pb]=finProyecto();
   const tit=`<text x="8" y="22" font-size="15" font-weight="bold" fill="#111">${esc(P.title||nombreBase())}</text><text x="${tw+W-8}" y="22" font-size="12" text-anchor="end" fill="#555">${fmtDate(pa)} → ${fmtDate(pb)}${celSel?(celModo==='prox'?' · próximos 15 días':' · atrasadas'):''}${filtro.trim()?' · filtro: '+esc(filtro.trim()):''}</text>`;
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${tw+W}" height="${H}" font-family="${esc(ff)}"><rect width="100%" height="100%" fill="#fff"/>${tit}
@@ -1898,14 +1909,14 @@ function celRender(){
   const pos=d=>((d-a)/W*100).toFixed(2),linea=h>=a&&h<=b?`<u style="left:${pos(h)}%"></u>`:'';
   const plana=celModo!=='todas',anio=ymd(a).y!==ymd(b).y,fe=d=>fmtDate(d,anio?'ddmmaa':'ddmm');
   let s='';
-  if(!fileName&&/^Ejemplo/.test(P.archivo||''))s+='<div class="c-nota">Este es un ejemplo. Tocá Abrir para ver tu cronograma.</div>';
+  const ej=!fileName&&/^Ejemplo/.test(P.archivo||'');if(ej)s+='<div class="c-nota">Este es un ejemplo. Tocá <b>Abrir</b> para ver tu cronograma.<br>'+ALCANCE_CEL+'</div>';
   for(const t of lista){const pct=Math.round(t._sum?t._pct:t.pct),cr=t._crit&&!t._sum&&!(conAv&&pct>=100),ab=celAbierta===t.uid,pl=t._sum&&!col.has(t.uid);
     const c=cr?'#c0392b':estilo(t).bar||'#4a7fd0',sang=plana?0:Math.min(3,t.level-(raiz?2:1))*12;
     s+=`<button class="t${t._sum?' sum':''}" data-uid="${t.uid}" aria-expanded="${t._sum?pl:ab}" style="--c:${esc(c)};--s:${Math.max(0,sang)}px"><span class="n"><b>${t._sum?(pl?'▾ ':'▸ '):t._dur===0?'◆ ':''}${esc(t.name)}</b>${atr.has(t.uid)?'<em>Atrasada</em>':''}${conAv?`<span>${pct} %</span>`:''}</span>`+
       `<span class="d">${t._s===t._f?fe(t._s):fe(t._s)+' al '+fe(t._f)}${plana&&t._parent&&t._parent!==raiz?' · '+esc(t._parent.name):''}</span>`+
       `<span class="b">${linea}${t._dur===0&&!t._sum?`<q style="left:${pos(t._s+.5)}%"></q>`:`<s style="left:${pos(t._s)}%;width:${Math.max(1,(t._f+1-t._s)/W*100).toFixed(2)}%">${conAv?`<i style="width:${pct}%"></i>`:''}</s>`}</span></button>`+(ab?celDetalle(t):'');}
   if(!lista.length)s+=`<div class="c-nota">${filtro.trim()?'Ninguna tarea coincide con la búsqueda.':celModo==='prox'?'No hay tareas en los próximos 15 días.':celModo==='atras'?'No hay tareas atrasadas.':'El cronograma no tiene tareas.'}</div>`;
-  s+=`<div class="c-nota">Para editar, abrilo en la computadora.<br><button id="cVer">Cronosimple ${VERSION_APP} · Siches Labs</button></div>`;
+  s+=`<div class="c-nota">${ej?'':ALCANCE_CEL+'<br>'}<button id="cVer">Cronosimple ${VERSION_APP} · Siches Labs</button></div>`;
   $('cLista').innerHTML=s;}
 function celIrHoy(){const h=celHoy();celModo='todas';filtro='';$('cTxt').value='';
   const H=P.tasks.filter(t=>!t._sum),conAv=P.config.avance!=='no',falta=t=>!(conAv&&t.pct>=100);

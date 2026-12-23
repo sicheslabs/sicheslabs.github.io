@@ -564,7 +564,7 @@ def pagina_inicio(s):
 <article class="tarjeta">
 <span class="etiqueta web">Disponible en la web</span>
 <h3>Cronosimple</h3>
-<p>Armá cronogramas Gantt fáciles: tareas con vínculos, calendario laboral con feriados, ruta crítica e informes. Funciona en el navegador, sin instalar nada, en Windows, Mac, Linux y Chromebook. En el celular, en vista de lectura.</p>
+<p>Armá cronogramas Gantt fáciles: tareas con vínculos, calendario laboral con feriados, ruta crítica e informes. Funciona en el navegador, sin instalar nada, en Windows, Mac, Linux y Chromebook. En el celular podés abrir, consultar y compartir tus cronogramas; para crearlos o editarlos, usá la computadora.</p>
 <a class="boton" href="/cronosimple/">Abrir Cronosimple</a>
 </article>
 </div>
@@ -636,7 +636,7 @@ def pagina_404():
 
 
 def sitemap(fecha_datos):
-    urls = [("/", fecha_datos), ("/inflacion-acumulada/", fecha_datos), ("/cronosimple/", dt.date(2026, 12, 22)),
+    urls = [("/", fecha_datos), ("/inflacion-acumulada/", fecha_datos), ("/cronosimple/", dt.date(2026, 12, 23)),
             ("/politica-de-privacidad.html", dt.date(2026, 12, 22))]
     filas = "".join(f"<url><loc>{SITIO}{p}</loc><lastmod>{f.isoformat()}</lastmod></url>" for p, f in urls)
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
