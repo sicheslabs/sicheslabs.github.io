@@ -30,8 +30,9 @@ CONTADOR = "sicheslabs"
 # el informe); menor = mejora visible chica; parche = corrección sin cambio de funciones. Actualizar
 # los datos NO cambia la versión: la fecha de los datos se muestra aparte. Al subir la versión,
 # agregar una línea arriba en HISTORIAL_CALC (lo más nuevo primero).
-VERSION_CALC = "2.0.1"
+VERSION_CALC = "2.1.0"
 HISTORIAL_CALC = [
+    ("2.1.0", "23/12/2026", "En el celular, los datos y el resultado se ven juntos, sin deslizar; la explicación pasa debajo de la calculadora."),
     ("2.0.1", "22/12/2026", "Leyenda de derechos de autor y registro en la DNDA en la página y al pie del informe. "
      "Las funciones no cambian."),
     ("2.0.0", "15/12/2026", "Informe para ver en pantalla y guardar en PDF, comparación con un valor propio, "
@@ -354,11 +355,12 @@ def pagina_inflacion(calc, rr):
     ]}
 
     nec_def = ejemplo_monto * r_def
-    cuerpo = f"""<div class="cont">
+    cuerpo = f"""<div class="cont cont-calc">
 <nav class="migas" aria-label="Ruta"><ol><li><a href="/">Inicio</a></li><li aria-current="page">Inflación acumulada</li></ol></nav>
 <div class="cabecera-calc">
 <h1>Calculadora de inflación acumulada</h1>
 <p>Calculá cuánto subieron los precios en Argentina entre dos meses, con el IPC oficial del INDEC. Elegí región y rubro, y compará con el dólar oficial. Datos hasta <strong>{nombre(u)}</strong>.</p>
+<p class="aviso-corto">Independiente, no oficial · Datos: INDEC y BCRA · <a href="#t-fuentes">Fuentes</a></p>
 <p class="aviso-independiente">Calculadora independiente de Siches Labs: no es oficial y no representa al INDEC, al BCRA ni a ningún otro organismo público. Usa los datos públicos que esos organismos publican (<a href="#t-fuentes">fuentes y método</a>).</p>
 </div>
 

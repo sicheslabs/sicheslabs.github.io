@@ -69,6 +69,7 @@ p{margin:0}
 .cabecera-calc{padding:1rem 0 1.5rem}
 .cabecera-calc p{color:var(--piedra);font-size:1.1rem;margin-top:.6rem;max-width:46rem}
 .cabecera-calc p.aviso-independiente{font-size:.9rem;margin-top:.5rem}
+.cabecera-calc p.aviso-corto{display:none}
 .calc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.25rem;align-items:start}
 .panel{background:var(--blanco);border:1px solid var(--borde);border-radius:22px;padding:1.5rem}
 .campo{display:flex;flex-direction:column;gap:.4rem;margin-bottom:1rem}
@@ -235,6 +236,45 @@ html:has(body.con-informe){font-size:11px}
 .panel,.resultado{padding:1.15rem}
 .fila-comp{grid-template-columns:6.2rem 1fr 4.8rem;font-size:.85rem}
 th,td{padding:.5rem .7rem}
+}
+/* Calculadora en el celular: datos y resultado juntos en la primera pantalla; la explicación larga baja (order) */
+@media (max-width:640px){
+.barra .cont{min-height:52px}
+.marca{font-size:1.05rem}
+.marca svg{width:28px;height:28px}
+.cont-calc{display:flex;flex-direction:column}
+.cont-calc>.migas{display:none}
+.cont-calc>.cabecera-calc{display:contents}
+.cabecera-calc h1{font-size:clamp(1.12rem,5.2vw,1.28rem);letter-spacing:-.02em;margin-top:.7rem}
+.cabecera-calc p{order:1;font-size:.95rem;margin-top:1.25rem}
+.cabecera-calc p.aviso-independiente{font-size:.85rem}
+.cabecera-calc p.aviso-corto{display:block;order:0;font-size:.76rem;margin:.15rem 0 .6rem}
+.modos{margin-bottom:.6rem}
+.modos button{min-height:44px;font-size:.92rem;padding:0 .4rem}
+.calc{gap:.6rem}
+.calc .panel{padding:.75rem;border-radius:18px}
+.calc .campo{display:grid;grid-template-columns:6rem minmax(0,1fr);align-items:center;gap:.5rem;margin-bottom:.5rem}
+.calc .campo>label,.calc .campo>.rotulo{font-size:.85rem;line-height:1.2}
+.calc .monto{height:48px;padding:0 .8rem}
+.calc .monto input{font-size:1.25rem}
+.calc .monto span{font-size:1.15rem}
+.calc select{height:44px;padding:0 1.6rem 0 .65rem;background-position:right .6rem center;text-overflow:ellipsis}
+.calc .par{gap:.45rem}
+.calc .campo .par{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+.panel>.par .campo{display:block;margin:0;position:relative}
+.panel>.par label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.calc .resultado,.calc .gano{padding:.85rem 1rem;border-radius:18px;gap:.15rem}
+.resultado .grande{font-size:1.85rem}
+.resultado .linea{margin-top:.45rem;padding-top:.45rem}
+.resultado .pct{font-size:1.4rem}
+.resultado .nota{font-size:.78rem;line-height:1.4;margin-top:.15rem}
+.gano .titulo-gano{font-size:1.3rem}
+.gano .chico,.gano .det{font-size:.88rem;line-height:1.4}
+}
+@media (max-width:350px){
+.calc .campo{grid-template-columns:4.1rem minmax(0,1fr)}
+.calc .campo>label,.calc .campo>.rotulo{font-size:.78rem}
+.calc select{font-size:.88rem;padding:0 1.25rem 0 .5rem;background-position:right .4rem center}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.pista,.pista::after{transition:none}}
 .version{font-size:.9rem;color:var(--piedra);margin-top:1.25rem}
