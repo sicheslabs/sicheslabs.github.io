@@ -564,7 +564,7 @@ def pagina_inicio(s):
 <article class="tarjeta">
 <span class="etiqueta web">Disponible en la web</span>
 <h3>Cronosimple</h3>
-<p>Armá cronogramas Gantt fáciles: tareas con vínculos, calendario laboral con feriados, ruta crítica e informes. Funciona en el navegador, sin instalar nada, en Windows, Mac, Linux y Chromebook. En el celular, próximamente en vista de lectura.</p>
+<p>Armá cronogramas Gantt fáciles: tareas con vínculos, calendario laboral con feriados, ruta crítica e informes. Funciona en el navegador, sin instalar nada, en Windows, Mac, Linux y Chromebook. En el celular, en vista de lectura.</p>
 <a class="boton" href="/cronosimple/">Abrir Cronosimple</a>
 </article>
 </div>
