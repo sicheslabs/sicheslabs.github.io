@@ -411,6 +411,34 @@
     });
   });
 
+  // Cerrar el teclado del celular: el numérico del iPhone no trae Intro y tapa el resultado.
+  // Se cierra con «Listo» (que además lleva al resultado), con Intro, al tocar afuera o al deslizar.
+  var campoActivo = function () { var a = document.activeElement; return a === monto || a === propio ? a : null; };
+  var verResultado = function () {
+    var r = !$("calc-error").classList.contains("oculto") ? $("calc-error") : estado.propioOn ? $("gano-res") : $("res-monto").parentNode;
+    r.scrollIntoView({ block: "nearest" });
+  };
+  var terminar = function () {
+    if (document.activeElement) document.activeElement.blur();
+    setTimeout(verResultado, 350); // espera a que el teclado termine de bajar
+  };
+  [monto, propio].forEach(function (c) {
+    c.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); terminar(); } });
+    c.parentNode.querySelector(".listo").addEventListener("click", terminar);
+  });
+  var toqueY = null;
+  document.addEventListener("touchstart", function (ev) { toqueY = ev.touches[0].clientY; }, { passive: true });
+  document.addEventListener("touchmove", function (ev) {
+    var c = campoActivo();
+    if (c && toqueY !== null && Math.abs(ev.touches[0].clientY - toqueY) > 24) c.blur();
+  }, { passive: true });
+  document.addEventListener("touchend", function (ev) {
+    var c = campoActivo();
+    if (!c || c.parentNode.contains(ev.target)) return;
+    // Con demora, para que el botón o la lista que se tocó reciba el toque antes de que se mueva la pantalla.
+    setTimeout(function () { if (document.activeElement === c) c.blur(); }, 300);
+  }, { passive: true });
+
   // Lo que necesita el informe (recursos/informe.js).
   window.sichesCalc = {
     D: D, estado: estado, serieActual: serieActual, idx: idx, anio: anio, mes: mes, nombre: nombre, corto: corto,
