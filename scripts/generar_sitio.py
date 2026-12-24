@@ -598,7 +598,7 @@ def pagina_inicio(s):
 def pagina_privacidad():
     cuerpo = f"""<div class="cont angosto prosa" style="padding-top:2.5rem">
 <h1>Política de privacidad</h1>
-<p class="fecha">Última actualización: 22/12/2026</p>
+<p class="fecha">Última actualización: 23/12/2026</p>
 <p>Esta política explica cómo tratan la información el sitio sicheslabs.com y las aplicaciones para Android publicadas por Siches Labs en Google Play. Si una aplicación necesita reglas distintas, tiene su propia sección más abajo.</p>
 <h2>1. Información que recopilamos</h2>
 <p>Nuestras aplicaciones no piden que crees una cuenta y no recopilan datos personales, como nombre, correo electrónico, ubicación, contactos, fotos o identificadores del dispositivo. Los datos que generás al usar una aplicación se guardan solo en tu teléfono.</p>
@@ -613,13 +613,37 @@ def pagina_privacidad():
 <h2>4. Datos que procesa Google Play</h2>
 <p>Al descargar una aplicación desde Google Play, Google puede tratar datos según su propia política de privacidad, disponible en <a href="https://policies.google.com/privacy">policies.google.com/privacy</a>. Siches Labs no controla ese tratamiento.</p>
 <h2>5. Menores de edad</h2>
-<p>Nuestras aplicaciones no están dirigidas especialmente a menores de 13 años y no recopilan datos de ninguna persona.</p>
+<p>Nuestras aplicaciones no recopilan datos de niños. El juego Aura también está pensado para menores de 13 años: cómo los cuida está explicado en <a href="#aura">su sección</a>. Las demás no están dirigidas especialmente a ellos.</p>
 <h2>6. Cambios en esta política</h2>
 <p>Si modificamos esta política, vamos a publicar la nueva versión en esta página con la fecha de actualización.</p>
 <h2>7. Contacto</h2>
 <p>Si tenés preguntas sobre esta política, escribinos a <a href="mailto:{CORREO}">{CORREO}</a>.</p>
 <h2 id="inflacion-acumulada">Aplicación «Inflación acumulada»</h2>
 <p>Inflación acumulada descarga al abrirse y una vez por día un archivo público con los datos del INDEC y del BCRA desde sicheslabs.com, alojado en GitHub Pages. La descarga no envía datos tuyos. Como en toda conexión a internet, el servidor recibe la dirección IP del teléfono, y GitHub puede registrarla por seguridad según su propia política de privacidad.</p>
+<h2 id="aura">Aplicación «Aura»</h2>
+<p>Esta sección vale para el juego Aura para Android. Lo pueden usar niños, adolescentes y adultos.</p>
+<h3>Para chicos y chicas</h3>
+<ul>
+<li>La cámara mira tu cara para jugar. Tu foto no sale del teléfono.</li>
+<li>El número sale al azar y tu sonrisa mueve los números que te pueden tocar. No dice nada sobre cómo sos.</li>
+<li>Si tenés menos de 13 años y compartís una tarjeta, va con un dibujo en lugar de tu foto.</li>
+<li>No escribas tu apellido, tu escuela ni tu dirección. Si algo te da dudas, preguntale a un adulto de confianza.</li>
+</ul>
+<h3>Qué datos recopilamos</h3>
+<p>Ninguno. La app no tiene permiso para usar internet, no pide crear una cuenta, no muestra anuncios y no usa herramientas de análisis. Siches Labs no recibe datos de quienes juegan, de ninguna edad.</p>
+<h3>Cámara, cara y sonrisa</h3>
+<p>La app usa la cámara frontal solo con permiso y mientras busca la cara. Con esa imagen detecta que hay una cara, estima si sonríe y saca la foto de la partida. La sonrisa mueve el rango de números posibles y no se guarda.</p>
+<p>Todo ocurre en el teléfono. La app no identifica a la persona, no crea una plantilla de su cara y no deduce su ánimo, su salud ni su personalidad. La foto queda en la memoria hasta la partida siguiente o hasta cerrar la app, y no se guarda en la galería. Se puede jugar sin cámara.</p>
+<h3>Edad</h3>
+<p>La primera vez, la app pide el mes y el año de nacimiento para elegir cómo funciona la tarjeta. No guarda la fecha: solo recuerda, en el teléfono, si la persona es menor de 13 años.</p>
+<h3>Tarjetas para compartir</h3>
+<p>La tarjeta sale del teléfono solo si la persona elige compartirla. Para menores de 13 años lleva un avatar, sin foto ni nombres. Para el resto puede llevar la foto y los nombres del modo amigos: si aparece otra persona, hay que pedirle permiso antes de compartirla. La copia temporal se borra al compartir otra tarjeta o al volver a iniciar la app. La aplicación que la recibe aplica su propia política de privacidad.</p>
+<h3>Datos que quedan en el teléfono</h3>
+<p>La app guarda los ajustes, el mejor resultado, las últimas 50 partidas, los días jugados, el desafío del día, los nombres del modo amigos y si la persona es menor de 13 años. No los recibimos y no se incluyen en la copia de seguridad de Android. «Borrar historial» elimina los resultados, las partidas y los días jugados. Para eliminar todo, hay que borrar los datos de la app desde los ajustes del teléfono o desinstalarla.</p>
+<h3>Madres, padres y tutores</h3>
+<p>Pueden quitar el permiso de la cámara cuando quieran desde los ajustes del teléfono. Como no recibimos datos, no tenemos información de sus hijos para consultar, corregir o borrar. Para cualquier consulta: <a href="mailto:{CORREO}">{CORREO}</a>. Usamos el correo de quien nos escribe solo para responder.</p>
+<h3>Cambios en Aura</h3>
+<p>Si la app empieza a usar otros datos, vamos a actualizar esta política antes de publicar esa versión. Si hiciera falta el consentimiento de un adulto, lo vamos a pedir.</p>
 </div>
 """
     return pagina(ruta="/politica-de-privacidad.html", titulo="Política de privacidad · Siches Labs",
@@ -640,7 +664,7 @@ def pagina_404():
 
 def sitemap(fecha_datos):
     urls = [("/", fecha_datos), ("/inflacion-acumulada/", fecha_datos), ("/cronosimple/", dt.date(2026, 12, 23)),
-            ("/politica-de-privacidad.html", dt.date(2026, 12, 22))]
+            ("/politica-de-privacidad.html", dt.date(2026, 12, 23))]
     filas = "".join(f"<url><loc>{SITIO}{p}</loc><lastmod>{f.isoformat()}</lastmod></url>" for p, f in urls)
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
             f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{filas}</urlset>\n')
