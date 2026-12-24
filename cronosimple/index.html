@@ -6,7 +6,7 @@
 <meta name="version" content="1.2.1">
 <script>
 // Vista de lectura: solo en celulares (lado corto de hasta 500 px y pantalla táctil). La computadora y la tableta no cambian.
-// ?depurar=1 abre el panel de pruebas; con él, &vista=celular fuerza la vista y &hoy=AAAA-MM-DD simula la fecha.
+// ?depurar=1 abre el panel de pruebas; con él, &vista=celular fuerza la vista y &hoy=AAAA-MM-DD simula la fecha; &inicio=no saltea la pantalla de inicio.
 const URL_P=new URLSearchParams(location.search),DEPURAR=URL_P.has('depurar');
 const CEL=(DEPURAR&&URL_P.get('vista')==='celular')||(Math.min(screen.width,screen.height)<=500&&matchMedia('(pointer:coarse)').matches);
 if(CEL){document.documentElement.classList.add('cel');
@@ -46,12 +46,14 @@ button:disabled{opacity:.45;cursor:default}
 .legal .nro,.rlegal .nro{white-space:nowrap}
 .menu .ck{display:inline-block;width:16px;color:#a11a1a}
 button.act{background:#fdecea;border-color:#d62728;color:#a11a1a}
-#doc{font-weight:600;margin-right:6px;max-width:clamp(125px,calc(100vw - 1150px),320px);display:inline-block;vertical-align:middle;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* nombre, fecha y versión en la franja libre sobre los encabezados: si no entran en un renglón, bajan al siguiente y la franja crece */
+#tnom{flex:1 0 auto;max-width:calc(100vw - 24px);padding:6px 10px 3px;font-size:14px;line-height:17px;overflow-wrap:anywhere}#doc b{font-weight:600;margin-right:10px}#doc small{font-size:12px;color:#444b5a}#tnom .nw{white-space:nowrap}#dirty{display:inline-block;min-width:12px}
+#tnom.angosta b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}#tnom.angosta .nw{white-space:normal}
 #dirty{color:#b3261e;font-weight:600}
-#grid{flex:1;overflow:auto;position:relative;background:#fff}
+#grid{flex:1;overflow:auto;scroll-padding-top:62px;position:relative;background:#fff}
 #inner{display:grid;width:max-content}
-#corner{position:sticky;top:0;left:0;z-index:4;background:var(--hd,#f0f2f5)}
-#scaleHead{position:sticky;top:0;z-index:3;background:var(--hd2,#fff)}
+#corner{position:sticky;top:0;left:0;z-index:4;display:flex;flex-direction:column;min-width:0;background:var(--hd,#f0f2f5)}
+#scaleHead{position:sticky;top:0;z-index:3;display:flex;align-items:flex-end;background:var(--hd2,#fff)}
 .pal{display:inline-flex;flex-direction:column;align-items:flex-start;gap:4px;margin:0 6px 6px 0;padding:6px 9px}
 .pal.on{outline:2px solid var(--acc);outline-offset:1px}
 .pal i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:2px;border:1px solid rgba(0,0,0,.12)}
@@ -76,7 +78,7 @@ button.act{background:#fdecea;border-color:#d62728;color:#a11a1a}
 .aut:not(.on){visibility:hidden}.row:hover .aut,.row:focus-within .aut{visibility:visible}
 .aut svg{pointer-events:none}.aut.on+input{color:#1f5fbf}
 #status{padding:4px 10px;font-size:12px;color:#555;background:#fff;border-top:1px solid var(--line);display:flex;gap:16px}
-#toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#263040;color:#fff;padding:9px 16px;border-radius:6px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99;max-width:70vw}
+#toast{position:fixed;left:50%;bottom:40px;transform:translateX(-50%);background:#263040;color:#fff;padding:9px 16px;border-radius:6px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:99;max-width:70vw;overflow-wrap:anywhere}
 #toast.on{opacity:.96}
 .drawer{position:fixed;top:0;right:0;bottom:0;width:430px;background:#fff;box-shadow:-4px 0 18px rgba(0,0,0,.15);z-index:50;display:none;flex-direction:column}
 .drawer.on,.modal.on{display:flex}
@@ -139,7 +141,7 @@ table.ft .r{text-align:right;padding-left:10px}
 .pinfo .ps{margin:0 0 2.4mm}.pinfo .ps b{display:block;margin-bottom:.6mm}.pinfo .ps div{white-space:pre-wrap}
 /* Abrir: recientes */
 .menu .rec{display:flex;flex-direction:column;align-items:flex-start;gap:1px;max-width:360px}
-.menu .rec b{font-weight:600;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.menu .rec{text-align:left}.menu .rec b{font-weight:600;max-width:340px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;overflow-wrap:anywhere}
 .menu .rec small{color:#7b8190;font-size:11px;max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Proyecto nuevo y versión */
 #nuevoDlg .mbox{width:560px}
@@ -187,18 +189,45 @@ table.ft .r{text-align:right;padding-left:10px}
 .rpage .vacio{color:#6b6674;font-style:italic;margin:4px 0}
 .rpage .mini{position:relative;height:14px;background:#f3f2f6;border-radius:3px}
 .rpage .mini i{position:absolute;top:3px;height:8px;border-radius:2px}
+/* Pantalla de inicio */
+@font-face{font-family:"Space Grotesk Inicio";src:url(data:font/woff2;base64,d09GMgABAAAAAATYAA8AAAAACagAAAR+AAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGiIbgW4cKgZgP1NUQVQqAFQRCAqGZIVPATYCJAM0CxwABCAFhDQHIBvwByMRtntRqoT4q4RsyH6oWT5MmEvhFqjmm+q3R3IE+tXa5H2Tg3he77855+YpN19cKAtYWVZita4AVGJtVJuheT1SuTg4/tLb+eCJAZBGJ4DZ8MAy/Lr32rcH4Yg3MgFILAUKaUsCQnEonP7eaY+67Ifx2oBZaWZjD+s+NdYAKaGwgNa29nmBdmkaoGbbsLQHBsFc32U62F6OAB4AoBgERXCIISRwEQRw8amGtmjVoQfJE4bOmEQyDsDvI2f8yGmTiMONwUHJhTjKtHBYwBZiFcBxLOGXbv8vJF8RBBcoWgGDMxEPECG6SG1QHCJYRRBAfynKOIzM1SGLHS2sF4iABtoHaN8djwyimpQA4RZe3ao9cIXmTDfP/7/GWSQ+IADyRi8ARTEIQhwBMhGgIDp79JgZ4iYMiLNBDcUBmZhN2Q5NAI84ZTdnJGOZwnQnxBPQBKZ9Fl4Kd4c7wm3hVgR5riBhSAogJAGQDySDpIL0BTzAAwAEDUMEQVB08Ggpmh9zSjUx26jNSU4p7zlDg6ciS5/sugdwZemjG9zDkid23ZOIZcljiCgLc+gJePtXt74q0HP0/uN+ds+tG1zbiHWssdidVwm+qGiPXIFHqmuWbrrBdl8M1D0hELeD7uGM4JLHj3sdLzNmSM+IxR4BjHWD00v5rvbHibVPP7MWN7hGhwZPe/Weung35q7J0tVapQ6fPnTTX7XH9L2Svsxna5Y8ePKg2AcHl4p8K03d4AvWWG2ftGxk8+qDq9v3W7Z0/fr50WXKRi2yBD6rAMy07VzIC2w2ZhxOnr9+PWk3Bcc7MtWdGna04kBqJJGO9PB6o0AkJHrORtV86dA7bL3Ru3rXq1afw4VFF/BtQS3j8YmqNb/Te1G3EgiKyET5fix0tFT51+ol+0LsHZoaV5pWYuDChOhyPKTfK6U2HibSuX+qajcTYdqz9dnM5zYwTpFa4TTAK1vNqxHmt9tA29tnFjQwqltXYNBqGGvP0ecEPh2FRu432ZcuK4PrpwNR2aYjgOGMIDz9j9YxzpYvjrbhMbc186EMQ+fnqTtO91TIKPR0Tk7f0om6Pf2wWNCYWZzXLKlmlOjW+X6x1d5jmZ/bzyc9IbMtHxrK+n35/lfxEhSvfP8Vrb4t+ka0FB4QxXqkAtQAnuq9yf8QQOFcu7LN4JQGv+PGvAN4tav4duBtt/B7mbCOydR7QBQFQOBrNZheAEStAQgyO8l0pb+uoJo2pZK41LigVqYXSsewjqCSLqKVrM9Qj3JAGcjXESCJ8iipKPInA0CLMHlOArgBQ7xQiht4JZkPeEMt/rU6MHyEfKmEj+JLG1wytWQCjYAnB04Uh7gcZ+Y6L8ZKctGAKGgc4DMJaPS7gDiS76u8ia41eFSg0LhZvGwbkVc1MBQvaop64ftcgha3yMN56rNkW6aEmYYqhEcZMtbVRvC6vHfTQN3FtewX5W2iHI684DEs3p1jRZUKuwt+QsPQMm8BXLeCyq/CVWOXFxVN7dUy8epk7t93lz814adWeULmAOGuSAAAAA==) format("woff2");font-weight:700} /* solo las letras de «Cronosimple»; licencia OFL */
+#inicio{position:fixed;inset:0;z-index:55;display:none;grid-template-columns:42% 58%;background:#faf8f3;color:#2b2540;font-size:14px;overflow:auto}
+#inicio.on{display:grid}#inicio:focus{outline:none}
+.i-m{background:#4b3f72;color:#fff;display:flex;flex-direction:column;justify-content:center;padding:32px 5vw}
+.i-m svg{width:104px;height:104px;border-radius:23px}.i-m h1{font:700 48px/1.1 "Space Grotesk Inicio",var(--ui);letter-spacing:-.5px;margin:22px 0 10px}.i-m p{font-size:19px;color:#e4def2;margin:0}
+.i-d{display:flex;flex-direction:column;justify-content:center;gap:12px;padding:32px 6vw;min-width:0}.i-d>*{width:100%;max-width:600px}
+.i-d h2{font-size:14px;font-weight:600;color:#6b6480;margin:8px 0 -4px}
+#inicio .ib{display:flex;align-items:center;gap:14px;text-align:left;white-space:normal;min-height:64px;padding:12px 18px;border:1.5px solid #cfc9de;border-radius:12px;background:#fff;color:#2b2540}
+#inicio .ib:hover{border-color:#4b3f72}#inicio .ib.pri{background:#ffc857;border-color:#ffc857}#inicio .ib.pri:hover{background:#ffbe38;border-color:#e0a21c}
+#inicio button:focus-visible{outline:3px solid #4b3f72;outline-offset:2px}
+#inicio .ib svg,#inicio .ir svg{flex:0 0 22px;width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib span{min-width:0}.ib b{display:block;font-size:16px;font-weight:600;overflow-wrap:anywhere}.ib small{display:block;font-size:13px;color:#51496a;margin-top:2px}
+.i-r{border:1px solid #d9d3e6;border-radius:12px;overflow:hidden;background:#fff;flex:0 0 auto}
+#inicio .ir{display:flex;align-items:center;gap:14px;width:100%;min-height:46px;padding:8px 18px;border:0;border-bottom:1px solid #e6e1ee;border-radius:0;background:#fff;color:#2b2540;text-align:left}
+#inicio .ir:last-child{border-bottom:0}#inicio .ir:hover{background:#f6f3fb}#inicio .ir:focus-visible{outline-offset:-3px}.ir svg{color:#4b3f72}
+.ir span{min-width:0}.ir b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;overflow-wrap:anywhere;font-size:15px;font-weight:600}.ir small{display:block;margin-top:2px;font-size:13px;color:#51496a;white-space:normal}
+.i-b{display:flex;flex-direction:column;gap:12px}
+.i-b.tres{flex-direction:row}#inicio .i-b.tres .ib{flex:1 1 0;flex-direction:column;align-items:flex-start;gap:8px;padding:12px 14px}.i-b.tres small{display:none}.i-b.tres b{font-size:15px}
+.i-n{font-size:13px;line-height:1.45;color:#6b6480}
+#inicio .iv{align-self:flex-start;width:auto;border:0;background:none;color:#6b6480;padding:6px 0;font-size:12px}#inicio .iv:hover{text-decoration:underline}
+@media (max-width:960px){.i-b.tres b{font-size:13.5px}.i-d{padding-left:4vw;padding-right:4vw}#inicio .i-b.tres .ib{padding:12px}}
+@media (max-width:860px){#inicio.on{display:flex;flex-direction:column}.i-m{align-items:center;text-align:center;padding:calc(28px + env(safe-area-inset-top)) 20px 26px}.i-m svg{width:84px;height:84px;border-radius:19px}.i-m h1{font-size:32px;margin:12px 0 4px}.i-m p{font-size:15px}
+  .i-d{flex:1 0 auto;justify-content:flex-start;padding:22px 20px calc(14px + env(safe-area-inset-bottom));align-items:center}#inicio .iv{margin-top:auto;width:100%;min-height:44px;text-align:center}}
+@media (max-width:860px) and (max-height:600px){.i-m{padding:calc(12px + env(safe-area-inset-top)) 20px 12px}.i-m svg{width:44px;height:44px;border-radius:10px}.i-m h1{font-size:24px;margin:6px 0 0}.i-m p{display:none}}
+@media (max-width:480px){.i-b.tres{flex-direction:column}#inicio .i-b.tres .ib{flex:0 0 auto;flex-direction:row;align-items:center;gap:14px}}
+#bInicio svg,#cInicio svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-2px}
 /* Vista de lectura para celular */
 #cel{display:none}
 .cel #app{display:none}
 .cel #cel{display:flex;flex-direction:column;height:100vh;height:100dvh;background:#fff;font-size:16px;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 #cel button{font-family:inherit;color:inherit}
-.c-cab{padding:10px 16px 6px;display:flex;gap:12px;align-items:center}.c-cab>div{flex:1;min-width:0}#cLupa{flex:0 0 48px;height:48px;border-radius:24px}.c-cab h1{font-size:19px;line-height:1.25;margin:0;overflow-wrap:anywhere}.c-cab p{margin:3px 0 0;font-size:14px;color:#445}
+.c-cab{padding:10px 12px 6px;display:flex;gap:10px;align-items:center}.c-cab>div{flex:1;min-width:0}#cLupa,#cInicio{flex:0 0 44px;height:44px;padding:0;border-radius:22px}#cTit.chico{font-size:16.5px}.c-cab h1{font-size:19px;line-height:1.25;margin:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.c-cab p{margin:3px 0 0;font-size:14px;color:#445}
 .c-fil{display:flex;gap:8px;padding:4px 16px 8px;overflow-x:auto;scrollbar-width:none}.c-fil::-webkit-scrollbar{display:none}
 .c-fil button{flex:0 0 auto;min-width:48px;height:48px;padding:0 13px;border-radius:24px;font-size:14px}
 .c-fil button[aria-pressed=true]{background:#1f5fbf;border-color:#1f5fbf;color:#fff!important}
 .c-bus{display:none;padding:0 16px 8px}.c-bus.on{display:block}.c-bus input{width:100%;height:48px;font-size:16px;padding:0 12px;border:1px solid #8a93a0;border-radius:8px}
 .c-ley{display:flex;gap:16px;padding:0 16px 7px;font-size:12px;color:#556;border-bottom:1px solid var(--line)}
-.c-ley i{display:inline-block;width:14px;height:8px;border-radius:2px;background:#c0392b;margin-right:5px}.c-ley i.h{width:3px;height:13px;background:#e0a800;vertical-align:-2px}
+.c-ley i{display:inline-block;width:24px;height:8px;border-radius:2px;background:linear-gradient(90deg,#c0392b 50%,#dbaaa7 50%);margin-right:5px}.c-ley i.h{width:3px;height:13px;background:#e0a800;vertical-align:-2px}.c-ley.sin i:not(.h){width:14px;background:#dbaaa7}.c-ley>span:last-child{white-space:nowrap} /* #dbaaa7: el rojo al 38 % sobre el fondo de la barra, como lo que falta hacer */
 #cLista{flex:1;overflow-y:auto;position:relative}
 #cLista .t{display:block;width:100%;min-height:56px;text-align:left;white-space:normal;border:0;border-bottom:1px solid #e6e8ec;border-radius:0;background:#fff;padding:8px 16px 10px}
 #cLista .t.sum{background:#e8eef8}#cLista .t.sum b{font-weight:700}
@@ -217,11 +246,11 @@ table.ft .r{text-align:right;padding-left:10px}
 .cel #toast{bottom:calc(76px + env(safe-area-inset-bottom));width:max-content;max-width:90vw;font-size:14px}
 .cel .dhead button{min-width:48px;min-height:48px;font-size:15px}.cel .dbody{font-size:15px}.cel #verDlg summary{font-size:15px;padding:12px 0}
 @media (max-width:350px){.c-fil{gap:6px}.c-fil button{padding:0 8px;font-size:13px}}
-@media (max-height:500px){.c-cab{padding:4px 16px 2px}.c-cab h1{font-size:16px}.c-ley{display:none}.c-fil{padding-bottom:4px}}
+@media (max-height:500px){.c-cab{padding:4px 16px 2px}.c-cab h1{font-size:16px;-webkit-line-clamp:2}.c-ley{display:none}.c-fil{padding-bottom:4px}}
 #dep{position:fixed;left:8px;right:8px;top:8px;max-width:424px;max-height:40vh;overflow:auto;background:rgba(20,25,35,.93);color:#fff;font:12px/1.45 ui-monospace,Menlo,monospace;padding:10px;border-radius:8px;z-index:98;white-space:pre-wrap}
 #dep button{float:right;min-height:40px;color:#1d2330}
 @media print{
-  #cel,#dep{display:none!important}
+  #cel,#dep,#inicio{display:none!important}
   .rpage{width:auto;box-shadow:none;margin:0}
   body{background:#fff}
   #app,.drawer,.modal,#pvbar,#toast{display:none!important}
@@ -240,7 +269,7 @@ table.ft .r{text-align:right;padding-left:10px}
 <body>
 <div id="app">
   <div id="tb">
-    <div class="grp"><span id="doc"></span><span id="dirty"></span></div>
+    <div class="grp"><button id="bInicio" title="Volver a la pantalla de inicio" aria-label="Inicio"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5.5 9.5V20h13V9.5"/></svg></button></div>
     <div class="grp">
       <span class="mw"><button id="bOpen" title="Abrir un cronograma (.json), un XML de Microsoft Project o un CSV de Excel">Abrir</button><div class="menu" id="mAbr"></div></span>
       <button id="bSave" class="pri" title="Guardar (Cmd+S)">Guardar</button>
@@ -304,19 +333,26 @@ table.ft .r{text-align:right;padding-left:10px}
     </div>
   </div>
   <div id="grid"><div id="inner">
-    <div id="corner"></div><div id="scaleHead"></div>
+    <div id="corner"><div id="tnom"><span id="doc"></span></div><div id="cabCols"></div></div><div id="scaleHead"></div>
     <div id="tbody"></div><div id="gbody"></div>
   </div></div>
   <div id="status"><span id="stInfo"></span><span id="stBl"></span><span style="flex:1"></span><span class="hint" id="stHint">Fechas DD/MM/AAAA · Duración en días corridos (ej. 7 o 7? si es estimada) · Predecesoras: 3;5 · 3+2 (demora) · 3CC, 3FF, 3CF (tipo de vínculo)</span></div>
 </div>
 
+<!-- Pantalla de inicio -->
+<section id="inicio" tabindex="-1" aria-label="Inicio de Cronosimple">
+  <div class="i-m"><svg viewBox="0 0 1024 1024" aria-hidden="true"><defs><radialGradient id="iG"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#ffc857"/><stop offset="1" stop-color="#ffc857" stop-opacity="0"/></radialGradient></defs><rect width="1024" height="1024" fill="#5e5189"/><rect x="150" y="250" width="330" height="104" rx="52" fill="#fff4d6"/><rect x="290" y="460" width="330" height="104" rx="52" fill="#ffc857"/><rect x="430" y="670" width="190" height="104" rx="52" fill="#fff4d6"/><g transform="translate(565 542) scale(5.625)"><circle cx="32" cy="32" r="20" fill="url(#iG)"/><path d="M32 2Q32.61 30.52 44.02 19.98Q33.48 31.39 62 32Q33.48 32.61 44.02 44.02Q32.61 33.48 32 62Q31.39 33.48 19.98 44.02Q30.52 32.61 2 32Q30.52 31.39 19.98 19.98Q31.39 30.52 32 2Z" fill="#fff4d6"/></g></svg>
+    <h1>Cronosimple</h1><p>Cronogramas Gantt fáciles</p></div>
+  <div class="i-d" id="iCuerpo"></div>
+</section>
+
 <!-- Vista de lectura para celular -->
 <main id="cel">
-  <header class="c-cab"><div><h1 id="cTit"></h1><p id="cSub"></p></div><button id="cLupa" aria-label="Buscar por nombre o responsable" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="7.5" cy="7.5" r="5"/><path d="M11.5 11.5L16 16"/></svg></button></header>
+  <header class="c-cab"><button id="cInicio" aria-label="Volver al inicio"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5.5 9.5V20h13V9.5"/></svg></button><div><h1 id="cTit"></h1><p id="cVerP"></p><p id="cSub"></p></div><button id="cLupa" aria-label="Buscar por nombre o responsable" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="7.5" cy="7.5" r="5"/><path d="M11.5 11.5L16 16"/></svg></button></header>
   <div class="c-fil" id="cFil" role="group" aria-label="Qué tareas ver">
     <button data-m="todas">Todas</button><button data-m="prox">Próximos 15 días</button><button data-m="atras">Atrasadas</button></div>
   <div class="c-bus" id="cBus"><input id="cTxt" type="search" placeholder="Nombre o responsable" aria-label="Nombre o responsable"></div>
-  <div class="c-ley"><span><i></i>Ruta crítica</span><span><i class="h"></i>Hoy</span></div>
+  <div class="c-ley"><span><i></i>Ruta crítica<span id="cLeyF"> (claro: lo que falta)</span></span><span><i class="h"></i>Hoy</span></div>
   <div id="cLista"></div>
   <nav class="c-pie"><button id="cAbrir">Abrir</button><button id="cHoy">Hoy</button><button id="cComp">Compartir</button></nav>
 </main>
@@ -629,7 +665,8 @@ function holguras(){
   for(let i=T.length-1;i>=0;i--){const t=T[i]; if(!t._sum)continue; let h=Infinity,c=false;
     for(const k of t._kids){h=Math.min(h,k._holg);c=c||k._crit;} t._holg=h===Infinity?0:h; t._crit=c;}
 }
-function finProyecto(){let a=Infinity,b=-Infinity;for(const t of P.tasks){a=Math.min(a,t._s);b=Math.max(b,t._f);}return [a,b];}
+function finProyecto(){if(!P.tasks.length){const h=hoy();return [h,h];} // sin tareas, el gráfico se ubica en el día de hoy
+  let a=Infinity,b=-Infinity;for(const t of P.tasks){a=Math.min(a,t._s);b=Math.max(b,t._f);}return [a,b];}
 
 // Para datos importados: deduce qué tareas tienen fecha fijada ("no comenzar antes de")
 function derivarRestricciones(){
@@ -646,8 +683,11 @@ function derivarRestricciones(){
 /* ---- Versión de la app (mayor.menor.parche) ----
    Mayor: función nueva importante. Menor: mejora visible chica. Parche: corrección.
    No confundir con la versión del proyecto («ver M.m» en el nombre del archivo). */
-const VERSION_APP='1.4.1';
+const VERSION_APP='1.5.1';
 const HISTORIAL_APP=[
+  ['1.5.1','24/12/2026','En el celular, los títulos largos usan una letra más chica y dejan más lugar para las tareas.'],
+  ['1.5.0','24/12/2026','Pantalla de inicio: continuar con el último proyecto, abrir uno reciente, crear uno nuevo, abrir un archivo o ver la demostración. Se vuelve a ella con el botón de la casa. El nombre del proyecto, con su fecha y su versión, se ve completo sobre la tabla.'],
+  ['1.4.2','24/12/2026','En el celular, la leyenda de la ruta crítica muestra los dos tonos de las barras: rojo fuerte para lo hecho y claro para lo que falta. En la computadora, Escape descarta lo escrito en una celda, Guardar con el teclado incluye lo que se está escribiendo en la tabla, un cronograma sin tareas ya no muestra «NaN» y la barra de abajo indica el mismo avance general que los informes.'],
   ['1.4.1','23/12/2026','Correcciones: el tiempo transcurrido cuenta hasta el cierre de ayer, igual que el avance automático y las tareas atrasadas; «Desvío fin» usa días hábiles si el proyecto los usa; y al importar de Project un cronograma con línea base, la barra de abajo lo indica. Además, el avance automático se actualiza si la ventana queda abierta de un día para otro y llega al 100 % recién al terminar la tarea.'],
   ['1.4.0','23/12/2026','Avance automático: con un clic en el relojito de la columna % compl., el avance de una tarea se calcula solo según los días transcurridos. Sirve para servicios continuos, como un soporte técnico.'],
   ['1.3.0','23/12/2026','Informe de hitos: cumplidos, vencidos, próximos 30 días y más adelante, con línea de tiempo y desvío contra la línea base. Se puede filtrar, por ejemplo, para ver solo los cobros.'],
@@ -669,9 +709,24 @@ function mostrarVersion(){
 function serial(){if(P.tasks.some(t=>t.auto)&&diaAuto!==null)alDia();return JSON.parse(JSON.stringify(P,(k,v)=>k.startsWith('_')?undefined:v));}
 function snapshot(){undo.push(JSON.stringify(serial()));if(undo.length>150)undo.shift();redo=[];}
 // marcar(): hubo una edición real del proyecto. autoguardar(): solo copia de resguardo (vista, apertura, guardado).
-let _asAviso=false;
-function autoguardar(){try{localStorage.setItem('sicheslabs.gantt.autosave',JSON.stringify({p:serial(),fileName,dirty}));}catch(e){if(!_asAviso){_asAviso=true;try{toast('Este navegador bloquea el guardado automático. Usá Guardar para no perder cambios.');}catch(_){}}}}
-function marcar(){dirty=true;autoguardar();}
+let enDemo=false; // la demostración sin tocar no reemplaza la copia de resguardo del último proyecto
+const guardable=()=>({p:serial(),fileName,dirty,t:Date.now()});
+// La versión va adelante: en la pestaña del navegador es lo único que se llega a leer si el nombre es largo
+function tituloCorto(){const q=partirNombre(fileName),v=(q.d.match(/ver .+$/i)||[q.d])[0];return (v?v+' · ':'')+q.n;}
+function tituloVentana(){document.title=$('inicio').classList.contains('on')?'Cronosimple':(fileName?tituloCorto():'Cronosimple')+(dirty?' — Editado':'');}
+const K_AUTO='sicheslabs.gantt.autosave',K_DEMO=K_AUTO+'.demo';
+let _asAviso=false,demoEdit=null; // demoEdit: demostración con cambios que quedó aparte, para volver a ella
+function autoguardar(){if(enDemo&&!dirty)return true;
+  try{localStorage.setItem(enDemo?K_DEMO:K_AUTO,JSON.stringify(guardable()));return true;}
+  catch(e){if(!_asAviso){_asAviso=true;try{toast('No se pudo hacer el guardado automático. Usá Guardar para no perder cambios.');}catch(_){}}return false;}}
+// Si el proyecto anterior tiene cambios sin guardar, la demostración editada no lo reemplaza: cada uno tiene su copia
+const demoProtege=()=>!!(enDemo&&demoAntes&&demoAntes.dirty);
+const pendiente=()=>enDemo?demoProtege():dirty; // lo que se perdería al abrir otro proyecto (la demostración con cambios se conserva aparte)
+const estadoActual=()=>({P,fileName,fileHandle,dirty,undo,redo,sel});
+function olvidarDemo(){demoEdit=null;try{localStorage.removeItem(K_DEMO);}catch(e){}}
+function dejarDemo(){if(enDemo&&!demoProtege()){enDemo=false;demoAntes=null;olvidarDemo();}}
+function marcar(){dirty=true;dejarDemo();autoguardar();}
+function guardado(){dirty=false;if(enDemo)olvidarDemo();dejarDemo();if(!autoguardar())try{localStorage.removeItem(K_AUTO);}catch(e){}} // si no entra, la copia vieja no debe ofrecerse: lo bueno está en el archivo
 function limpiarVinculosJerarquia(){ // una tarea no puede depender de su propio resumen ni de sus subtareas
   estructura(); let n=0;
   for(const t of P.tasks){const antes=t.preds.length;
@@ -851,7 +906,8 @@ function render(){alDia();corteVisto=corteAvance();
   inner.style.gridTemplateColumns=`${tw}px ${W}px`;
   inner.style.setProperty('--cols',colsCSS);
   // encabezado de tabla
-  document.getElementById('corner').innerHTML=`<div class="hrow" style="height:${sc.h}px">${cols.map(k=>`<div>${COLMAP[k].t}<span class="rz" data-k="${k}"></span></div>`).join('')}</div>`;
+  document.getElementById('corner').style.minHeight=sc.h+1+'px';
+  document.getElementById('cabCols').innerHTML=`<div class="hrow" style="height:22px">${cols.map(k=>`<div>${COLMAP[k].t}<span class="rz" data-k="${k}"></span></div>`).join('')}</div>`;
   document.getElementById('scaleHead').innerHTML=`<svg width="${W}" height="${sc.h}" font-family="Arial">${sc.svg}</svg>`;
   // filas
   const col=new Set(P.view.collapsed);
@@ -865,11 +921,13 @@ function render(){alDia();corteVisto=corteAvance();
   document.getElementById('gbody').innerHTML=`<svg width="${W}" height="${rows.length*F.rowH}">${barrasSVG(rows,{d0,d1,ppd,rowH:F.rowH,fs:F.barras.fs,ff:F.barras.ff,lw:1,statusDay,minCell:26,rowLines:true})}</svg>`;
   window.__vista={d0,ppd,statusDay};
   // título y estado
-  document.getElementById('doc').textContent=fileName||'(sin guardar en archivo)';document.getElementById('doc').title=fileName||'';
-  document.getElementById('dirty').textContent=dirty?'●':'';document.getElementById('dirty').title=dirty?'Hay cambios sin guardar':'';
+  {const q=partirNombre(fileName),e=document.getElementById('doc');e.innerHTML=`<b>${esc(fileName&&q.n||P.title||'Proyecto sin nombre')}</b> <span class="nw"><small>${esc(fileName?q.d:'sin guardar en archivo')}</small> <span id="dirty"></span></span>`;e.title=fileName;}
+  document.getElementById('dirty').textContent=dirty?'●':'';if(dirty){const e=document.getElementById('dirty');e.title='Hay cambios sin guardar';e.setAttribute('role','img');e.setAttribute('aria-label',e.title);}
+  $('tnom').classList.toggle('angosta',tw<420); // tabla angosta: el nombre usa hasta dos renglones y la fecha y la versión van abajo
   // título de la ventana de la app (nombre completo, sin cortes)
-  document.title=(fileName||'Cronosimple')+(dirty?' — Editado':'');
-  document.getElementById('stInfo').textContent=(filtro.trim()?`Filtro: ${visibles().length} de ${P.tasks.length} tareas (se aplica también a imprimir, CSV e imagen) · `:`${P.tasks.length} tareas · `)+`${fmtDate(a)} → ${fmtDate(b)} · avance ${Math.round(P.tasks[0]?P.tasks[0]._pct:0)}%`;
+  tituloVentana();
+  const info=infoProyecto(); // mismo avance general que los informes
+  document.getElementById('stInfo').textContent=(filtro.trim()?`Filtro: ${visibles().length} de ${P.tasks.length} tareas (se aplica también a imprimir, CSV e imagen) · `:`${P.tasks.length} tareas · `)+(info?`${fmtDate(a)} → ${fmtDate(b)}`+(P.config.avance==='no'?'':` · avance ${Math.round(info.av)}%`):'agregá la primera con «+ Tarea»');
   document.getElementById('stHint').textContent='Fechas DD/MM/AAAA · Duración en '+(P.cal.habiles?'días hábiles':'días corridos')+' (ej. 7 o 7? si es estimada) · Predecesoras: 3;5 · 3+2 (demora) · 3CC, 3FF, 3CF (tipo de vínculo)';
   document.getElementById('stBl').textContent=P.config.avance!=='base'?'':(P.blDate?`Línea base: ${fmtDate(toDay(P.blDate))}`:P.tasks.some(t=>t.bl&&t.bl.f)?'Con línea base':'Sin línea base');
   $('bBase').style.display=P.config.avance==='base'?'':'none'; $('bHoras').style.display=P.config.recursos==='horas'?'':'none';
@@ -909,7 +967,7 @@ const AVISO_AUTO='El avance de esta tarea se calcula solo, según los días tran
 function aplicarCelda(t,k,v){
   v=String(v).trim();
   switch(k){
-    case'name': if(v&&v!==t.name)cambiar(()=>{t.name=v});return;
+    case'name': if(v&&v!==t.name)cambiar(()=>{t.name=v});else render();return;
     case'dur':{const m=v.replace(',','.').match(/^(\d+(?:\.\d+)?)\s*(d(?:[ií]as?)?)?\s*(\?)?$/i);
       if(!m){toast('Duración no válida. Escribí un número de días, por ejemplo 7 o 7?');render();return;}
       const d=Math.round(+m[1]),est=!!m[3]; if(d===t.dur&&est===!!t.est){render();return;}
@@ -956,7 +1014,7 @@ function creaCiclo(t,preds){ // ¿t llega a sí misma siguiendo predecesoras (in
   return false;}
 
 const tbody=document.getElementById('tbody');
-tbody.addEventListener('change',e=>{const el=e.target;if(!el.classList.contains('ci'))return;
+tbody.addEventListener('change',e=>{const el=e.target;if(!el.classList.contains('ci')||el._descartar)return;
   const uid=+el.closest('.row').dataset.uid,t=byUid.get(uid);
   setTimeout(()=>{const a=document.activeElement;if(a&&a.classList&&a.classList.contains('ci')){focoPend={uid:+a.closest('.row').dataset.uid,k:a.dataset.k};}
     aplicarCelda(t,el.dataset.k,el.value);},0);});
@@ -964,8 +1022,19 @@ tbody.addEventListener('keydown',e=>{const el=e.target;if(!el.classList.contains
   if(e.key==='Enter'||e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();
     const rows=[...tbody.querySelectorAll('.row')];const i=rows.indexOf(el.closest('.row'));const j=e.key==='ArrowUp'?i-1:i+1;
     const nx=rows[j]&&rows[j].querySelector(`input[data-k="${el.dataset.k}"]`);
-    if(nx){focoPend={uid:+rows[j].dataset.uid,k:el.dataset.k};nx.focus();nx.select();}else el.blur();}
-  if(e.key==='Escape'){render();}});
+    if(nx){nx.focus();nx.select();}else el.blur();}
+  if(e.key==='Escape'&&!e.isComposing){ // descarta lo escrito y deja la celda seleccionada; si no había cambios, sale de ella
+    if(el.value!==el.defaultValue){e.preventDefault();el._descartar=true;el.value=el.defaultValue;focoPend={uid:+el.closest('.row').dataset.uid,k:el.dataset.k};}
+    else focoPend=null;
+    render();}});
+// Aplica lo que se está escribiendo en una celda antes de guardar o imprimir con el teclado.
+// Devuelve false si el valor no es válido: queda a la vista el aviso del error y no se sigue
+function aplicarPendiente(volver){const a=document.activeElement;if(!a||!tbody.contains(a)||!a.classList.contains('ci')||a.value===a.defaultValue)return Promise.resolve(true);
+  const uid=a.closest('.row').dataset.uid,k=a.dataset.k,cur=a.selectionStart,antes=undo[undo.length-1],av=$('toast');av.textContent='';a.blur();
+  return new Promise(r=>setTimeout(()=>{const ok=undo[undo.length-1]!==antes||!av.textContent;
+    const c=(volver||!ok)&&tbody.querySelector(`.row[data-uid="${uid}"] input[data-k="${k}"]`);
+    if(c){c.focus();if(ok)c.setSelectionRange(cur,cur);else c.select();}
+    r(ok);},0));}
 tbody.addEventListener('focusin',e=>{const r=e.target.closest('.row');if(r)seleccionar(+r.dataset.uid,false);});
 // Si hay una celda con cambios sin aplicar, al salir de ella se redibuja la tabla y el botón apretado desaparece antes del clic:
 // en ese caso el botón actúa al apretarlo, después de aplicar la celda
@@ -1024,6 +1093,14 @@ function lineaBase(){
   cambiar(()=>{for(const t of P.tasks)t.bl={s:toISO(t._s),f:toISO(t._f),d:t._dur};P.blDate=toISO(hoy());},'Línea base guardada.');}
 
 /* ================= Archivos ================= */
+// Separa «Nombre 2026-12-24 ver 1.09» en nombre, fecha y versión, para que un nombre largo no las tape
+const MES_NOM=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+function partirNombre(n){n=String(n||'').replace(/\.(json|xml|csv)$/i,'').trim();let b=n,ver='',fecha='',m;
+  if(m=b.match(/^(.+?)\s+(ver\s+\d+(?:\.\d+)?)$/i)){b=m[1];ver=m[2];}
+  if(m=b.match(/^(.+?)\s+(\d{4})(?:-(\d\d)-|([a-z]{3}))(\d\d)$/i)){const k=m[3]||String(MES_NOM.indexOf(m[4].toLowerCase())+1).padStart(2,'0');const f=m[2]+'-'+k+'-'+m[5];if(+k>=1&&toISO(toDay(f))===f){b=m[1];fecha=m[5]+'/'+k+'/'+m[2];}}
+  return {n:b,d:[fecha,ver].filter(Boolean).join(' · ')};}
+// En los recientes, el tipo de archivo se aclara cuando no es el .json propio
+function detalleReciente(x,extra){const e=(x.n.match(/\.(xml|csv)$/i)||[])[1];return [partirNombre(x.n).d,e&&e.toUpperCase(),extra].filter(Boolean).join(' · ');}
 function nombreBase(){return (fileName||P.archivo||'Cronograma').replace(/\.(json|xml)$/i,'');}
 /* ---- Versión del proyecto: «ver M.m» al final del nombre ---- */
 // P.ver={M:'1',m:'01',u:false}: M y m se guardan como texto para conservar los ceros; u indica si ya se usó en un guardado.
@@ -1041,25 +1118,29 @@ let verPendiente=null; // versión del guardado en curso; se confirma cuando el 
 function confirmarVer(){if(verPendiente){P.ver={M:verPendiente.M,m:verPendiente.m,u:true};verPendiente=null;}}
 function datosConVer(v){const prev=P.ver;if(v)P.ver={M:v.M,m:v.m,u:true};const d=JSON.stringify(serial(),null,1);P.ver=prev;return d;}
 async function guardar(como){
+  if(!await aplicarPendiente(true))return;
   const v=verSiguiente();const nombre=nombreGuardado(v);verPendiente=v;
   let data=datosConVer(v);
   if(window.showSaveFilePicker){
-    try{ if(!fileHandle||como||v){fileHandle=await showSaveFilePicker({suggestedName:nombre,types:[{description:'Cronograma Gantt (.json)',accept:{'application/json':['.json']}}]});}
-      P.archivo=fileHandle.name.replace(/\.(json|xml)$/i,'');data=datosConVer(v);
-      const w=await fileHandle.createWritable();await w.write(data);await w.close();fileName=fileHandle.name;confirmarVer();dirty=false;autoguardar();render();recienteWeb(fileHandle);toast('Guardado en '+fileName);
+    try{ let h=fileHandle;if(!h||como||v){h=await showSaveFilePicker({suggestedName:nombre,types:[{description:'Cronograma Gantt (.json)',accept:{'application/json':['.json']}}]});}
+      fileHandle=h;P.archivo=h.name.replace(/\.(json|xml)$/i,'');data=datosConVer(v);
+      const w=await h.createWritable();await w.write(data);await w.close();recienteWeb(h);
+      if(fileHandle!==h){if(demoAntes&&demoAntes.fileHandle===h){if(v)demoAntes.P.ver={M:v.M,m:v.m,u:true};demoAntes.fileName=h.name;demoAntes.dirty=false;pintarInicio();}verPendiente=null;toast('Guardado en '+h.name);return;} // se pasó a otro proyecto mientras se escribía
+      fileName=h.name;confirmarVer();guardado();render();toast('Guardado en '+fileName);
     }catch(e){verPendiente=null;if(e.name!=='AbortError'){console.error(e);descargar(nombre,data,'application/json');}}
   } else if(esApp()){descargar(nombre,data,'application/json');} // la app de Mac confirma el nombre en __archivoGuardado
-  else {descargar(nombre,data,'application/json');confirmarVer();if(!como){fileName=nombre;dirty=false;autoguardar();render();}toast('Se descargó '+(como?'como nuevo archivo':fileName)+' (este navegador no permite guardar directo; usá Chrome).');}
+  else {descargar(nombre,data,'application/json');confirmarVer();if(!como){fileName=nombre;guardado();render();}toast('Se descargó '+(como?'como nuevo archivo':fileName)+' (este navegador no permite guardar directo; usá Chrome).');}
 }
 // La app de Mac avisa acá el nombre que el usuario eligió en "Guardar como" (ver app/main.swift)
 window.__archivoGuardado=function(nombre){
   if(!/\.json$/i.test(nombre)){toast('Exportado: '+nombre);return;} // CSV, PNG o XML: no cambian el archivo activo
-  fileName=nombre;P.archivo=nombre.replace(/\.(json|xml)$/i,'');confirmarVer();dirty=false;autoguardar();render();toast('Guardado en '+fileName);
+  fileName=nombre;P.archivo=nombre.replace(/\.(json|xml)$/i,'');confirmarVer();guardado();render();toast('Guardado en '+fileName);
 };
 function descargar(nombre,data,tipo){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:tipo}));a.download=nombre;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
 const esApp=()=>!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.archivos);
+const puedoAbrir=()=>!pendiente()||confirm('Hay cambios sin guardar'+(demoProtege()?' en tu proyecto anterior':'')+'. ¿Abrir otro archivo igual?');
 async function abrir(){
-  if(dirty&&!confirm('Hay cambios sin guardar. ¿Abrir otro archivo igual?'))return;
+  if(!esApp()&&!puedoAbrir())return;
   if(esApp()){window.webkit.messageHandlers.archivos.postMessage({a:'abrir'});return;}
   if(window.showOpenFilePicker){try{const [h]=await showOpenFilePicker({types:[{description:'Cronograma, XML de Project o CSV de Excel',accept:{'application/json':['.json'],'text/xml':['.xml'],'text/csv':['.csv']}}]});
       const f=await h.getFile();cargarTexto(await f.text(),f.name,h);recienteWeb(h);}catch(e){if(e.name!=='AbortError'){console.error(e);toast('No se pudo abrir: '+e.message);}}}
@@ -1069,32 +1150,36 @@ async function abrir(){
    Chrome y Edge: se guardan los accesos a los archivos en IndexedDB; al reabrir, el navegador pide permiso. */
 let recientes=[]; // [{n:nombre, c:carpeta, r:ruta (app) | k:clave (web)}]
 window.__recientes=function(lista){recientes=Array.isArray(lista)?lista.slice(0,5):[];menuAbrir();};
-window.__abrirDesdeApp=function(a){if(Array.isArray(a))cargarTexto(a[1],a[0],null);};
+// En la app la pregunta se hace al llegar el archivo. Devuelve si se abrió: la app lo suma a los recientes solo en ese caso
+window.__abrirDesdeApp=function(a){return Array.isArray(a)&&puedoAbrir()&&cargarTexto(a[1],a[0],null);};
 const IDB={db:null,abrir(){return this.db||(this.db=new Promise((ok,mal)=>{const r=indexedDB.open('sicheslabs.gantt',1);r.onupgradeneeded=()=>r.result.createObjectStore('recientes');r.onsuccess=()=>ok(r.result);r.onerror=()=>mal(r.error);}));},
   async op(modo,fn){const db=await this.abrir();return new Promise((ok,mal)=>{const tx=db.transaction('recientes',modo);const st=tx.objectStore('recientes');const r=fn(st);tx.oncomplete=()=>ok(r&&r.result);tx.onerror=()=>mal(tx.error);});}};
 async function recientesWebLeer(){try{const l=await IDB.op('readonly',st=>st.get('lista'));return Array.isArray(l)?l:[];}catch(e){return [];}}
 async function recienteWeb(h){if(esApp()||!h||!window.indexedDB)return;try{let l=await recientesWebLeer();const dup=[];
     for(const x of l)if(x.h&&x.h.isSameEntry&&await x.h.isSameEntry(h))dup.push(x);
     l=[{n:h.name,h,t:Date.now()},...l.filter(x=>!dup.includes(x))].slice(0,5);await IDB.op('readwrite',st=>st.put(l,'lista'));recientesWebCargar(l);}catch(e){console.warn(e);}}
-async function recientesWebCargar(l){l=l||await recientesWebLeer();recientes=l.map((x,i)=>({n:x.n,c:'',k:i,h:x.h}));menuAbrir();}
+async function recientesWebCargar(l){l=l||await recientesWebLeer();recientes=l.map((x,i)=>({n:x.n,c:'',k:i,h:x.h,t:x.t}));menuAbrir();}
 async function abrirReciente(i){const x=recientes[i];if(!x)return;
-  if(dirty&&!confirm('Hay cambios sin guardar. ¿Abrir otro archivo igual?'))return;
+  if(!esApp()&&!puedoAbrir())return;
   if(esApp()){window.webkit.messageHandlers.archivos.postMessage({a:'reciente',r:x.r});return;}
   try{const h=x.h;if((await h.queryPermission({mode:'readwrite'}))!=='granted'&&(await h.requestPermission({mode:'readwrite'}))!=='granted'){toast('Sin permiso para abrir '+x.n+'.');return;}
     const f=await h.getFile();cargarTexto(await f.text(),f.name,/\.json$/i.test(f.name)?h:null);recienteWeb(h);}
   catch(e){console.warn(e);toast('No se encontró '+x.n+'. Puede haberse movido o borrado.');let l=await recientesWebLeer();l.splice(i,1);await IDB.op('readwrite',st=>st.put(l,'lista'));recientesWebCargar(l);}}
-function menuAbrir(){const b=$('bOpen'),m=$('mAbr');if(!b||!m)return;
+function menuAbrir(){pintarInicio();const b=$('bOpen'),m=$('mAbr');if(!b||!m)return;
   if(!recientes.length){b.textContent='Abrir';b.removeAttribute('data-menu');m.classList.remove('on');m.innerHTML='';return;}
   b.textContent='Abrir ▾';b.dataset.menu='mAbr';
-  m.innerHTML=`<div class="gr">Recientes</div>${recientes.map((x,i)=>`<button class="rec" data-rec="${i}" title="${esc((x.c?x.c+'/':'')+x.n)}"><b>${esc(x.n)}</b>${x.c?`<small>${esc(x.c)}</small>`:''}</button>`).join('')}<hr><button id="bBuscar">Buscar otro archivo…</button>`;}
+  m.innerHTML=`<div class="gr">Recientes</div>${recientes.map((x,i)=>`<button class="rec" data-rec="${i}" title="${esc((x.c?x.c+'/':'')+x.n)}"><b>${esc(partirNombre(x.n).n)}</b><small>${esc(detalleReciente(x,x.c))}</small></button>`).join('')}<hr><button id="bBuscar">Buscar otro archivo…</button>`;}
 document.getElementById('fileIn').addEventListener('change',async e=>{const f=e.target.files[0];if(f)cargarTexto(await f.text(),f.name,null);e.target.value='';});
 function cargarTexto(txt,nombre,handle){filtro='';{const fi=document.getElementById('filtro');if(fi)fi.value='';}
+  const antes={...estadoActual(),enDemo,demoAntes},enInicio=$('inicio').classList.contains('on');
   try{
     const esCSV=/\.csv$/i.test(nombre)||(!/^\s*[<{]/.test(txt.replace(/^\uFEFF/,'')));
     if(/^\s*</.test(txt)||esCSV){P=normalizar(esCSV?importarCSV(txt,nombre):importarXML(txt));calPrep();derivarRestricciones();fileHandle=null;fileName='';P.archivo=nombre.replace(/\.(xml|csv)$/i,'');}
     else{P=normalizar(JSON.parse(txt));fileHandle=handle;fileName=nombre;P.archivo=nombre.replace(/\.json$/i,'');}
-    undo=[];redo=[];sel=null;recalcular();dirty=!CEL&&fileHandle===null&&!/\.json$/i.test(nombre);if(CEL)celInicio();autoguardar();render();toast('Abierto: '+nombre+(CEL||fileHandle?'':' (para guardarlo usá Guardar como…)'));
-  }catch(e){console.error(e);toast('No se pudo leer el archivo: '+e.message);}}
+    if(enDemo&&dirty)demoEdit=antes;enDemo=false;demoAntes=null;undo=[];redo=[];sel=null;recalcular();dirty=!CEL&&fileHandle===null&&!/\.json$/i.test(nombre);if(CEL)celInicio();if(enInicio)cerrarInicio();else render();autoguardar();$('zoom').value=P.view.zoom;toast('Abierto: '+nombre+(CEL||fileHandle?'':' (para guardarlo usá Guardar como…)'));return true;
+  }catch(e){console.error(e);
+    ({P,fileHandle,fileName,dirty,undo,redo,sel,enDemo,demoAntes}=antes);calPrep();recalcular();if(enInicio)abrirInicio(inicioVuelve);render();
+    toast('No se pudo leer el archivo: '+e.message);return false;}}
 
 /* ---- Exportar XML de Microsoft Project (MSPDI) ---- */
 // La marca de avance automático viaja en el campo personalizado Text1; Project la muestra pero no la usa
@@ -1330,7 +1415,7 @@ function imprimirInforme(pdf){
   // El nombre del PDF sale del título del documento: se le agrega el informe y la fecha para no pisar los anteriores
   const inf={estado:'EP',cambios:'CLB',ruta:'RCH',prox:'P'+repN,hitos:'H'}[repK]||'Informe'; // iniciales del informe (pedido de Hernán)
   const y=ymd(hoy()),nom=`${nombreBase()} - ${inf} - ${y.y}-${String(y.m).padStart(2,'0')}-${String(y.d).padStart(2,'0')}`.replace(/[\/:]/g,'-');
-  setTimeout(()=>{document.title=nom;window.print();setTimeout(()=>{document.title=(fileName||'Cronosimple')+(dirty?' — Editado':'');},1500);},pdf?400:0);}
+  setTimeout(()=>{document.title=nom;window.print();setTimeout(()=>{tituloVentana();},1500);},pdf?400:0);}
 
 /* ---- Horas por responsable y mes ---- */
 function horasPorResponsable(){const M=new Map(),meses=new Set();
@@ -1719,7 +1804,7 @@ function construirImpresion(minEnc=0,minPie=0,intento=0){
 document.getElementById('prPrev').onclick=()=>{leerDialogo();document.getElementById('prDlg').classList.remove('on');document.getElementById('preview').classList.add('on');construirImpresion();};
 document.getElementById('prClose').onclick=()=>{leerDialogo();document.getElementById('prDlg').classList.remove('on');};
 document.getElementById('pvClose').onclick=()=>{document.getElementById('preview').classList.remove('on');dialogoImpresion();};
-document.getElementById('pvPrint').onclick=()=>{document.title=nombreBase();window.print();setTimeout(()=>{document.title=(fileName||'Cronosimple')+(dirty?' — Editado':'');},1500);}; // el PDF se propone sin «.json»
+document.getElementById('pvPrint').onclick=()=>{document.title=nombreBase();window.print();setTimeout(()=>{tituloVentana();},1500);}; // el PDF se propone sin «.json»
 
 /* ================= Diálogo de calendario ================= */
 let calAnio=null; // año que se ve en la lista de feriados
@@ -1814,7 +1899,7 @@ function verVista(v,o,base){v=v===undefined?P.ver:v;o=o||nomOpc();base=base||sin
 function dialogoNuevo(){
   const hab=P.cal.habiles!==false;
   $('nvBody').innerHTML=`<div class="hint" style="margin:4px 0 10px">Se empieza con un cronograma nuevo. El formato, el logo y la forma de imprimir se mantienen.</div>
-  <div class="fr"><label>Empresa</label><input type="text" id="nvEmp" value="${esc(P.empresa)}" placeholder="Nombre de la empresa"></div>
+  <div class="fr"><label>Empresa</label><input type="text" id="nvEmp" value="${esc((enDemo&&demoAntes?demoAntes.P:P).empresa)}" placeholder="Nombre de la empresa"></div>
   <div class="fr"><label>Nombre del proyecto</label><input type="text" id="nvNom" value="" placeholder="Por ejemplo: Mudanza de oficina"></div>
   <div class="fr"><label>Fecha de comienzo</label><input type="text" id="nvIni" value="${fmtDate(hoy(),'ddmmaaaa')}" style="flex:0 0 120px" placeholder="DD/MM/AAAA"></div>
   <div class="fr"><label>Cómo se cuentan los días</label>
@@ -1868,8 +1953,9 @@ function crearProyecto(){
   const hab=(document.querySelector('input[name="nvDias"]:checked')||{}).value==='1',fer=hab&&$('nvFer').checked;
   if(!nom){toast('Escribí el nombre del proyecto.');$('nvNom').focus();return;}
   if(d0==null){toast('Fecha no válida. Usá DD/MM/AAAA.');$('nvIni').focus();return;}
-  if(dirty&&!confirm('Hay cambios sin guardar en el proyecto abierto. ¿Crear el proyecto nuevo igual?'))return;
-  const prev=serial(),ini=toISO(d0);
+  if(pendiente()&&!confirm('Hay cambios sin guardar en '+(demoProtege()?'tu proyecto anterior':'el proyecto abierto')+'. ¿Crear el proyecto nuevo igual?'))return;
+  if(enDemo&&dirty)demoEdit=estadoActual();
+  const prev=enDemo&&demoAntes?demoAntes.P:serial(),ini=toISO(d0);
   const fmt=prev.format||{};fmt.resp={};
   const pr=prev.print||{};const enc=Object.assign({l:'',c:'',r:''},pr.enc);const tiene=t=>['l','c','r'].some(k=>(enc[k]||'').includes(t));
   if(!tiene('{empresa}')){if(!enc.c)enc.c='{empresa}';else if(!enc.r)enc.r='{empresa}';}
@@ -1887,7 +1973,7 @@ function crearProyecto(){
   P=normalizar(np);
   if(fer){const y=ymd(d0).y;sumarFeriados(feriadosAR(y));sumarFeriados(feriadosAR(y+1));}
   calPrep();fileHandle=null;fileName='';filtro='';{const fi=$('filtro');if(fi)fi.value='';}
-  undo=[];redo=[];sel=1;recalcular();dirty=false;autoguardar();$('nuevoDlg').classList.remove('on');render();
+  undo=[];redo=[];sel=1;recalcular();dirty=true;enDemo=false;demoAntes=null;autoguardar();$('zoom').value=P.view.zoom;$('nuevoDlg').classList.remove('on');if($('inicio').classList.contains('on'))cerrarInicio();else render();
   toast('Proyecto nuevo: '+nom+(P.tasks.length>1?'. Ajustá las tareas y duraciones':'. Escribí las tareas')+' y guardalo con Cmd+S.');}
 
 /* ================= Varios ================= */
@@ -1902,7 +1988,7 @@ $('bNuevo').onclick=dialogoNuevo;
 $('nvOk').onclick=crearProyecto;$('nvCancel').onclick=()=>$('nuevoDlg').classList.remove('on');
 $('nvBody').addEventListener('input',e=>{if(e.target.id==='nvN')nvEtapas();if(e.target.dataset.dp||e.target.id==='nvNom')nvVista();});
 $('nvBody').addEventListener('change',e=>{if(e.target.name==='nvEst'){$('nvEt').style.display=e.target.value==='1'?'':'none';if(e.target.value==='1'&&!$('nvEtNom').children.length)nvEtapas();}if(e.target.dataset.dp==='nf'||e.target.dataset.dp==='nv')nvVista();if(e.target.name==='nvDias')$('nvFerFr').style.display=e.target.value==='1'?'':'none';});
-$('nvBody').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();crearProyecto();}else if(e.key==='Escape')$('nuevoDlg').classList.remove('on');});$('bSave').onclick=()=>guardar(false);$('bSaveAs').onclick=()=>guardar(true);$('bXml').onclick=guardarXML;
+$('nvBody').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();crearProyecto();}else if(e.key==='Escape'){e.stopPropagation();$('nuevoDlg').classList.remove('on');}});$('bSave').onclick=()=>guardar(false);$('bSaveAs').onclick=()=>guardar(true);$('bXml').onclick=guardarXML;
 $('bUndo').onclick=deshacer;$('bRedo').onclick=rehacer;$('bAdd').onclick=()=>{if(filtro){filtro='';$('filtro').value='';}agregar();};$('bDel').onclick=borrar;
 $('bIn').onclick=()=>sangria(1);$('bOut').onclick=()=>sangria(-1);$('bUp').onclick=()=>mover(-1);$('bDown').onclick=()=>mover(1);
 $('zoom').onchange=e=>{P.view.zoom=e.target.value;autoguardar();render();irHoy();};
@@ -1919,7 +2005,8 @@ $('repN').onchange=e=>{repN=+e.target.value;abrirInforme();};
 function revisarDia(){if(!P||corteVisto===corteAvance())return;alDia();
   const a=document.activeElement,c=a&&a.classList&&a.classList.contains('ci')?a:null;
   if(!c||c.value===c.defaultValue){if(c)focoPend={uid:+c.closest('.row').dataset.uid,k:c.dataset.k};render();}
-  if($('repDlg').classList.contains('on'))abrirInforme();}
+  if($('repDlg').classList.contains('on'))abrirInforme();
+  pintarInicio();}
 addEventListener('focus',revisarDia);document.addEventListener('visibilitychange',()=>{if(!document.hidden)revisarDia();});setInterval(revisarDia,30000);
 $('repTxt').addEventListener('input',e=>{repTxt=e.target.value;abrirInforme();});
 $('repClose').onclick=()=>$('repDlg').classList.remove('on');
@@ -1949,15 +2036,77 @@ $('bCsv').onclick=guardarCSV;$('bPng').onclick=guardarPNG;
 $('filtro').addEventListener('input',e=>{filtro=e.target.value;render();});
 $('filtro').addEventListener('keydown',e=>{if(e.key==='Escape'){e.target.value='';filtro='';render();e.target.blur();}});
 document.addEventListener('keydown',e=>{const mod=e.metaKey||e.ctrlKey;
+  if($('inicio').classList.contains('on')){ // los atajos del cronograma no actúan mientras está tapado
+    if(mod&&['f','s','p','z','y'].includes(e.key.toLowerCase())){if(e.key.toLowerCase()!=='z'&&e.key.toLowerCase()!=='y'||!document.querySelector('.modal.on'))e.preventDefault();return;}
+    if(e.key==='Escape'&&$('verDlg').classList.contains('on')){$('verDlg').classList.remove('on');return;}
+    if(document.querySelector('.modal.on')||e.isComposing)return;
+    if(e.key==='Escape'&&inicioVuelve)cerrarInicio();
+    else if(e.key==='Enter'&&(document.activeElement===document.body||document.activeElement===$('inicio'))){const b=document.querySelector('#iCuerpo .pri');if(b){e.preventDefault();b.click();}}
+    return;}
   if(mod&&e.key.toLowerCase()==='f'){e.preventDefault();$('filtro').focus();$('filtro').select();return;}
   if(mod&&e.key.toLowerCase()==='s'){e.preventDefault();guardar(e.shiftKey);}
-  else if(mod&&e.key.toLowerCase()==='p'){e.preventDefault();dialogoImpresion();}
+  else if(mod&&e.key.toLowerCase()==='p'){e.preventDefault();aplicarPendiente(false).then(ok=>{if(ok)dialogoImpresion();});}
   else if(mod&&e.key.toLowerCase()==='z'&&!(document.activeElement&&document.activeElement.tagName==='INPUT')){e.preventDefault();e.shiftKey?rehacer():deshacer();}
   else if(mod&&e.key.toLowerCase()==='y'&&!(document.activeElement&&document.activeElement.tagName==='INPUT')){e.preventDefault();rehacer();}});
-window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
+// Al imprimir desde el menú del navegador, el PDF se propone con el nombre del proyecto y no con el título de la pestaña
+addEventListener('beforeprint',()=>{if(!CEL&&fileName&&document.title.startsWith(tituloCorto())){document.title=nombreBase();addEventListener('afterprint',tituloVentana,{once:true});}});
+window.addEventListener('beforeunload',e=>{if(dirty||demoProtege()){e.preventDefault();e.returnValue='';}});
+
+/* ================= Pantalla de inicio ================= */
+let inicioVuelve=false,demoAntes=null,resguardoMalo=false; // inicioVuelve: se abrió desde un cronograma y Escape vuelve a él; demoAntes: proyecto que estaba abierto al pasar a la demostración
+const IC={sigue:'<path d="M7 4l13 8-13 8z"/>',nuevo:'<path d="M12 5v14M5 12h14"/>',abrir:'<path d="M3 6h6l2 2h10v11H3z"/>',demo:'<rect x="3" y="4" width="8" height="4" rx="1"/><rect x="8" y="10" width="9" height="4" rx="1"/><rect x="14" y="16" width="7" height="4" rx="1"/>'};
+const icono=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+function leerResguardo(){let r=null;try{r=JSON.parse(localStorage.getItem(K_AUTO)||'null');}catch(e){}
+  if(resguardoMalo||!r||!r.p||!Array.isArray(r.p.tasks))return null;
+  // Las versiones anteriores a la 1.5.0 guardaban también el ejemplo sin tocar: no es un proyecto para continuar
+  if(r.dirty!==true&&!r.fileName&&(r.p.title===TITULO_EJEMPLO_VIEJO||r.p.archivo==='Ejemplo - '+EJEMPLO.nombre))return null;
+  return r;}
+function cargarResguardo(r){P=normalizar(r.p);fileName=String(r.fileName||'');if(fileName)P.archivo=fileName.replace(/\.(json|xml)$/i,'');dirty=r.dirty===true;enDemo=false;}
+function cuando(t){const d=new Date(t),z=new Date(d.getFullYear(),d.getMonth(),d.getDate()),h=new Date(),n=Math.round((new Date(h.getFullYear(),h.getMonth(),h.getDate())-z)/864e5),hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  return n===0?'hoy, '+hm:n===1?'ayer, '+hm:String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+d.getFullYear();}
+function pintarInicio(){const el=$('inicio');if(!el.classList.contains('on'))return;
+  const r=leerResguardo(),act=enDemo?(demoAntes||r):{P,fileName,dirty,t:r&&r.t},ap=act&&(act.P||act.p); // con la demostración abierta, «Continuar» ofrece el proyecto anterior
+  const nom=act?String(act.fileName||ap.archivo||ap.title||'Proyecto sin nombre').replace(/\.(json|xml)$/i,''):'';
+  let quitado=false;const rec=CEL?[]:recientes.map((x,i)=>({x,i})).filter(({x})=>{if(!quitado&&act&&act.fileName===x.n){quitado=true;return false;}return true;}).slice(0,3);
+  const b=(id,ic,t,s,pri)=>`<button class="ib${pri?' pri':''}" data-ini="${id}">${icono(ic)}<span><b>${esc(t)}</b><small>${esc(s)}</small></span></button>`;
+  const dc=enDemo?(dirty?{fileName}:null):demoConCambios();
+  let h='';
+  if(act)h+=b('sigue','sigue','Continuar: '+partirNombre(nom).n,[partirNombre(nom).d,act.dirty?'Tiene cambios sin guardar':'Último proyecto abierto'+(act.t>0?' · '+cuando(act.t):'')].filter(Boolean).join(' · '),true);
+  if(rec.length)h+=`<h2>${act?'Otros recientes':'Recientes'}</h2><div class="i-r">${rec.map(({x,i})=>`<button class="ir" data-rec="${i}" title="${esc((x.c?x.c+'/':'')+x.n)}">${icono('demo')}<span><b>${esc(partirNombre(x.n).n)}</b><small>${esc(detalleReciente(x,x.c||(x.t?cuando(x.t):'')))}</small></span></button>`).join('')}</div><h2>Empezar</h2>`;
+  h+=`<div class="i-b${rec.length?' tres':''}">`+(CEL?'':b('nuevo','nuevo','Proyecto nuevo','Con etapas armadas o en blanco',!act))+
+    b('abrir','abrir','Abrir un archivo',CEL?'El .json de tu cronograma':'Cronosimple, Project (XML) o Excel (CSV)',CEL&&!act)+(dc?b('demo','demo','Volver a '+(dc.fileName?partirNombre(dc.fileName).n:'la demostración'),[partirNombre(dc.fileName).d,'Tiene cambios sin guardar'].filter(Boolean).join(' · ')):b('demo','demo','Ver la demostración','Un proyecto de ejemplo para recorrer'))+'</div>';
+  if(CEL)h+=`<div class="i-n">${ALCANCE_CEL}</div>`;
+  $('iCuerpo').innerHTML=h+`<button class="iv" data-ini="ver">Versión ${VERSION_APP} · Siches Labs</button>`;}
+function abrirInicio(vuelve){inicioVuelve=vuelve;$('fmtPanel').classList.remove('on');$('inicio').classList.add('on');$('app').inert=$('cel').inert=true;$('inicio').scrollTop=0;pintarInicio();document.title='Cronosimple';$('inicio').focus({preventScroll:true});}
+function cerrarInicio(){if(!$('inicio').classList.contains('on'))return;$('inicio').classList.remove('on');$('app').inert=$('cel').inert=false;render();setTimeout(irHoy,50);}
+function mostrarProyecto(){filtro='';$('filtro').value='';if(CEL)celInicio();calPrep();recalcular();$('zoom').value=P.view.zoom;}
+function continuar(){
+  if(enDemo){if(dirty)demoEdit=estadoActual();
+    const r=demoAntes?null:leerResguardo();
+    if(demoAntes){({P,fileName,fileHandle,dirty,undo,redo,sel}=demoAntes);enDemo=false;mostrarProyecto();}
+    else if(r){cargarResguardo(r);fileHandle=null;undo=[];redo=[];sel=null;mostrarProyecto();}}
+  demoAntes=null;cerrarInicio();if(dirty&&!inicioVuelve)toast('Se recuperó tu último trabajo'+(fileName?' ('+fileName+')':'')+'. Guardalo para no perderlo.');}
+// El proyecto abierto queda entero en memoria (con su archivo y su historial de deshacer) para volver con «Continuar»
+function demoConCambios(){if(demoEdit)return demoEdit;
+  try{const r=JSON.parse(localStorage.getItem(K_DEMO)||'null');if(r&&r.p&&Array.isArray(r.p.tasks))return{P:normalizar(r.p),fileName:String(r.fileName||''),fileHandle:null,dirty:true,undo:[],redo:[],sel:null};}catch(e){console.warn(e);}
+  return null;}
+function verDemo(){const e=enDemo?null:demoConCambios();
+  if(!enDemo||(fileName&&!dirty)){ // una demostración ya guardada con nombre propio no se vuelve a mostrar
+    if(!enDemo){const r=leerResguardo();demoAntes={...estadoActual(),t:r&&r.t};}
+    let ok=false;if(e)try{({P,fileName,fileHandle,dirty,undo,redo,sel}=e);enDemo=true;mostrarProyecto();ok=true;}catch(x){console.warn(x);}
+    demoEdit=null;
+    if(!ok){proyectoEjemplo();enDemo=true;fileHandle=null;fileName='';dirty=false;undo=[];redo=[];sel=null;mostrarProyecto();}}
+  cerrarInicio();}
+$('inicio').addEventListener('click',e=>{const r=e.target.closest('[data-rec]');if(r){abrirReciente(+r.dataset.rec);return;}
+  const b=e.target.closest('[data-ini]');if(!b)return;
+  ({sigue:continuar,nuevo:dialogoNuevo,abrir:()=>CEL?$('fileIn').click():abrir(),demo:verDemo,ver:mostrarVersion})[b.dataset.ini]();});
+$('bInicio').onclick=$('cInicio').onclick=()=>setTimeout(()=>abrirInicio(true),0); // después de aplicar la celda que se estaba escribiendo
 
 /* ================= Vista de lectura para celular ================= */
 let celModo='todas',celAbierta=null;
+// Un título que pasa de dos renglones usa una letra más chica, para dejar lugar a las tareas
+function ajustarTitulo(){const e=$('cTit');e.classList.remove('chico');if(e.scrollHeight>parseFloat(getComputedStyle(e).lineHeight)*2.5)e.classList.add('chico');}
+if(CEL)addEventListener('resize',ajustarTitulo);
 function celInicio(){celModo='todas';celAbierta=null;celSel=null;$('cTxt').value='';$('cBus').classList.remove('on');$('cLupa').setAttribute('aria-expanded','false');$('cLista').scrollTop=0;}
 const celHoy=()=>P.statusDate?toDay(P.statusDate):hoy();
 function celRaiz(){const r=P.tasks.filter(t=>t.level===1);return r.length===1&&r[0]._sum?r[0]:null;}
@@ -1979,7 +2128,8 @@ function celRender(){
   celSel=celSeleccion();
   const col=new Set(P.view.collapsed),lista=visibles(true).filter(t=>t!==raiz);
   $('cTit').textContent=raiz?raiz.name:(P.title||nombreBase());document.title=$('cTit').textContent;
-  $('cSub').textContent=x?(conAv?`Avance ${Math.round(x.av)} % · `:'')+`Fin ${fmtDate(b)}`:'Sin tareas';
+  ajustarTitulo();$('cVerP').textContent=partirNombre(nombreBase()).d;$('cSub').textContent=x?(conAv?`Avance ${Math.round(x.av)} % · `:'')+`Fin ${fmtDate(b)}`:'Sin tareas';
+  $('cLeyF').hidden=!conAv;$('cLeyF').closest('.c-ley').classList.toggle('sin',!conAv);
   for(const n of document.querySelectorAll('#cFil [data-m]')){n.setAttribute('aria-pressed',n.dataset.m===celModo);
     if(n.dataset.m==='atras'){n.style.display=conAv?'':'none';n.textContent=`Atrasadas (${atr.size})`;}}
   const pos=d=>((d-a)/W*100).toFixed(2),linea=h>=a&&h<=b?`<u style="left:${pos(h)}%"></u>`:'';
@@ -2017,6 +2167,8 @@ if(CEL){
     else celAbierta=celAbierta===uid?null:uid;
     render();const n=document.querySelector(`#cLista [data-uid="${uid}"]`);if(n)n.focus({preventScroll:true});});
 }
+{const o=new MutationObserver(()=>{const i=$('inicio'),m=!!document.querySelector('.modal.on');if(i.inert===m)return;i.inert=m;
+  if(!m&&i.classList.contains('on'))i.focus({preventScroll:true});});document.querySelectorAll('.modal').forEach(x=>o.observe(x,{attributes:true,attributeFilter:['class']}));}
 /* ---- Panel de pruebas (?depurar=1) ---- */
 if(DEPURAR){const d=document.createElement('div');d.id='dep';const err=[];document.body.appendChild(d);
   window.addEventListener('error',e=>err.push(e.message));window.addEventListener('unhandledrejection',e=>err.push(String(e.reason)));
@@ -2027,12 +2179,11 @@ if(DEPURAR){const d=document.createElement('div');d.id='dep';const err=[];docume
 /* ================= Inicio ================= */
 (function init(){
   const dl=document.createElement('datalist');dl.id='dlResp';document.body.appendChild(dl);
-  let rec=null;try{rec=JSON.parse(localStorage.getItem('sicheslabs.gantt.autosave')||'null');}catch(e){}
-  // El ejemplo anterior, si quedó en la copia automática sin que nadie lo editara ni guardara, se cambia por el vigente
-  if(rec&&rec.p&&rec.dirty!==true&&!rec.fileName&&rec.p.title===TITULO_EJEMPLO_VIEJO)rec=null;
-  if(rec&&rec.p){P=normalizar(rec.p);fileName=rec.fileName||'';if(fileName)P.archivo=fileName.replace(/\.(json|xml)$/i,'');dirty=rec.dirty===true;}
-  else proyectoEjemplo();
-  const ok=recalcular();
+  let rec=leerResguardo(),ok;
+  if(rec)try{cargarResguardo(rec);ok=recalcular();}catch(e){console.warn(e);rec=null;resguardoMalo=true;fileName='';dirty=false; // copia dañada: se aparta sin borrarla y se empieza con la demostración
+    try{localStorage.setItem(K_AUTO+'.danado',localStorage.getItem(K_AUTO));}catch(_){}
+    toast('No se pudo leer la copia del último proyecto. Abrí tu archivo guardado.');}
+  if(!rec){proyectoEjemplo();enDemo=true;ok=recalcular();}
   // verificación contra el cronograma original (solo en la carga inicial)
   if(P.expect){let dif=[];for(const t of P.tasks){const e=P.expect[t.uid];if(!e)continue;
       if(toISO(t._s)!==e[0]||toISO(t._f)!==e[1]||t._dur!==e[2]||Math.round(t._pct)!==e[3])dif.push([t.uid,toISO(t._s),toISO(t._f),t._dur,Math.round(t._pct),e]);}
@@ -2042,7 +2193,7 @@ if(DEPURAR){const d=document.createElement('div');d.id='dep';const err=[];docume
   upd();setInterval(upd,4000);
   render();setTimeout(irHoy,50);
   if(esApp())window.webkit.messageHandlers.archivos.postMessage({a:'lista'});else if(window.showOpenFilePicker&&window.indexedDB)recientesWebCargar();
-  if(rec&&rec.p&&dirty)toast('Se recuperó tu último trabajo'+(fileName?' ('+fileName+')':'')+'. Guardalo para no perderlo.');
+  if(!(DEPURAR&&URL_P.get('inicio')==='no'))abrirInicio(false); // en las pruebas, &inicio=no entra directo al cronograma
 })();
 </script>
 <script>if('serviceWorker' in navigator && /^https?:/.test(location.protocol)){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}</script>
