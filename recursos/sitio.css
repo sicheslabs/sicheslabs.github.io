@@ -78,6 +78,8 @@ p{margin:0}
 .monto:focus-within{border-color:var(--violeta)}
 .monto span{font:700 1.4rem var(--texto);color:var(--violeta)}
 .monto input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:700 1.5rem var(--texto);font-variant-numeric:tabular-nums;color:var(--tinta)}
+.listo{display:none;flex:none;height:40px;min-width:60px;margin-right:-.55rem;padding:0 .8rem;border:0;border-radius:10px;background:var(--violeta);color:var(--crema);font:600 .95rem var(--texto);cursor:pointer}
+@media (pointer:coarse){.monto:focus-within .listo{display:block}}
 .par{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.6rem}
 select{appearance:none;-webkit-appearance:none;width:100%;height:48px;padding:0 2.2rem 0 .85rem;border:1.5px solid #D8D3E6;border-radius:12px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%234B3F72' stroke-width='2'/%3E%3C/svg%3E") no-repeat right .85rem center;color:var(--tinta);font:500 1rem var(--texto);cursor:pointer}
 select:hover{border-color:var(--lavanda)}
@@ -256,7 +258,9 @@ th,td{padding:.5rem .7rem}
 .calc .campo{display:grid;grid-template-columns:6rem minmax(0,1fr);align-items:center;gap:.5rem;margin-bottom:.5rem}
 .calc .campo>label,.calc .campo>.rotulo{font-size:.85rem;line-height:1.2}
 .calc .monto{height:48px;padding:0 .8rem}
-.calc .monto input{font-size:1.25rem}
+.calc .monto input{font-size:1.1rem}
+.calc .monto:focus-within{gap:.3rem;padding-left:.6rem}
+.listo{min-width:0;margin-right:-.6rem;padding:0 .55rem;font-size:.9rem}
 .calc .monto span{font-size:1.15rem}
 .calc select{height:44px;padding:0 1.6rem 0 .65rem;background-position:right .6rem center;text-overflow:ellipsis}
 .calc .par{gap:.45rem}
@@ -274,6 +278,8 @@ th,td{padding:.5rem .7rem}
 @media (max-width:350px){
 .calc .campo{grid-template-columns:4.1rem minmax(0,1fr)}
 .calc .campo>label,.calc .campo>.rotulo{font-size:.78rem}
+.calc .monto input{font-size:1rem}
+.listo{padding:0 .45rem;font-size:.85rem}
 .calc select{font-size:.88rem;padding:0 1.25rem 0 .5rem;background-position:right .4rem center}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.pista,.pista::after{transition:none}}

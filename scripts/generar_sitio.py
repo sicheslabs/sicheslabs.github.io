@@ -30,8 +30,9 @@ CONTADOR = "sicheslabs"
 # el informe); menor = mejora visible chica; parche = corrección sin cambio de funciones. Actualizar
 # los datos NO cambia la versión: la fecha de los datos se muestra aparte. Al subir la versión,
 # agregar una línea arriba en HISTORIAL_CALC (lo más nuevo primero).
-VERSION_CALC = "2.1.0"
+VERSION_CALC = "2.1.1"
 HISTORIAL_CALC = [
+    ("2.1.1", "23/12/2026", "Botón «Listo» en los montos para cerrar el teclado del celular y ver el resultado; también se cierra al tocar afuera o deslizar."),
     ("2.1.0", "23/12/2026", "En el celular, los datos y el resultado se ven juntos, sin deslizar; la explicación pasa debajo de la calculadora."),
     ("2.0.1", "22/12/2026", "Leyenda de derechos de autor y registro en la DNDA en la página y al pie del informe. "
      "Las funciones no cambian."),
@@ -370,14 +371,14 @@ def pagina_inflacion(calc, rr):
 <div class="campo solo-gano oculto"><label for="concepto">¿Qué querés comparar?</label><select id="concepto">{opciones(CONCEPTOS, "sueldo")}</select></div>
 <div class="campo">
 <label for="monto" id="monto-rotulo">Para comprar algo que costaba</label>
-<div class="monto"><span aria-hidden="true">$</span><input id="monto" name="monto" type="text" inputmode="numeric" autocomplete="off" value="{num(ejemplo_monto, 0)}"></div>
+<div class="monto"><span aria-hidden="true">$</span><input id="monto" name="monto" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" value="{num(ejemplo_monto, 0)}"><button type="button" class="listo">Listo</button></div>
 </div>
 <div class="campo"><span class="rotulo" id="r-desde">a principios de</span>
 <div class="par">
 <select id="m1" aria-label="Mes inicial">{opciones(meses_sel, 1)}</select>
 <select id="y1" aria-label="Año inicial">{opciones(anios_sel, ya)}</select>
 </div></div>
-<div class="campo solo-gano oculto"><label for="propio" id="propio-rotulo">y es</label><div class="monto"><span aria-hidden="true">$</span><input id="propio" name="propio" type="text" inputmode="numeric" autocomplete="off" placeholder="Escribí el valor actual"></div></div>
+<div class="campo solo-gano oculto"><label for="propio" id="propio-rotulo">y es</label><div class="monto"><span aria-hidden="true">$</span><input id="propio" name="propio" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="Escribí el valor actual"><button type="button" class="listo">Listo</button></div></div>
 <div class="campo"><span class="rotulo" id="r-hasta">a fines de</span>
 <div class="par">
 <select id="m2" aria-label="Mes final">{opciones(meses_sel, ma)}</select>
