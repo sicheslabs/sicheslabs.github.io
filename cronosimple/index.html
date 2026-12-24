@@ -51,7 +51,34 @@ button.act{background:#fdecea;border-color:#d62728;color:#a11a1a}
 #tnom.angosta b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}#tnom.angosta .nw{white-space:normal}
 #dirty{color:#b3261e;font-weight:600}
 #grid{flex:1;overflow:auto;scroll-padding-top:62px;position:relative;background:#fff}
-#inner{display:grid;width:max-content}
+#inner{display:grid;width:max-content}body.arrastra #inner{padding-bottom:64px}body.arrastra #toast{bottom:104px}
+/* Tabla y gráfico: el divisor recorta la tabla, que se corre con su propia barra */
+#gw{flex:1;min-height:0;position:relative;display:flex}#gw>#grid{min-width:0}
+#tbody,#cabCols{overflow:hidden}#tbody>.row,#cabCols>.hrow{min-width:max-content}
+#tcor{position:sticky;left:0;bottom:0;z-index:4;height:13px;overflow-x:scroll;overflow-y:hidden;background:#f0f2f5;border-right:2px solid #9aa3ad;border-top:1px solid var(--line);display:none}#tcor.on{display:block}
+#tcor::-webkit-scrollbar{height:12px}#tcor::-webkit-scrollbar-thumb{background:#a9b1bb;border-radius:6px;border:3px solid #f0f2f5}
+#tcor>div{height:1px}
+#divi{position:absolute;top:0;bottom:0;width:9px;margin-left:-6px;z-index:6;cursor:col-resize;touch-action:none}
+#divi::after{content:"⋮";position:absolute;left:-3px;top:50%;width:14px;height:44px;margin-top:-22px;border-radius:7px;background:var(--acc);color:#fff;font:14px/44px Arial;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+#divi:focus-visible{outline:2px solid var(--acc)}
+.seg{display:inline-flex}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:5px 0 0 5px;margin-left:0}.seg button:last-child{border-radius:0 5px 5px 0}.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+#tb .grp[inert]{opacity:.4}
+#bArr{position:absolute;right:26px;z-index:5;border:1.5px solid var(--acc);color:var(--acc);font-weight:600;padding:1px 9px;border-radius:7px;font-size:12px;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+/* Franja con lo que se puede hacer con las tareas elegidas o recién creadas */
+.franja{position:absolute;z-index:7;display:none;flex-wrap:wrap;gap:7px;align-items:center;max-width:calc(100% - 24px);background:#1d2b45;color:#fff;border-radius:10px;padding:8px 12px;box-shadow:0 3px 14px rgba(0,0,0,.4)}
+.franja.on{display:flex}.franja button{font-weight:600;color:#1d2330;padding:5px 10px}.franja button.x{background:none;border:0;color:#fff;padding:5px 6px}
+#banArr{position:absolute;right:22px;bottom:22px;z-index:7;display:none;flex-wrap:wrap;gap:12px;align-items:center;max-width:calc(100% - 44px);background:#fff4d6;border:1.5px solid #e0a800;border-radius:8px;padding:8px 10px 8px 14px;color:#3d3000;box-shadow:0 2px 8px rgba(0,0,0,.25)}#banArr.on{display:flex}#banArr button{font-weight:600}
+.row.mul>div{background:#d5e5ff!important}
+.idc{user-select:none;-webkit-user-select:none}
+.nt{border:0;background:none;padding:0 5px;color:#7b8794;visibility:hidden;font-size:13px;flex:0 0 auto}.nt.on{visibility:visible;color:#1f5fbf}.row:hover .nt,.row:focus-within .nt,.row.sel .nt{visibility:visible}
+.row input.pasa{color:#b3261e;font-weight:700}
+.arrastra #gbody{touch-action:none;user-select:none;-webkit-user-select:none}.arrastra #tbody .row{opacity:.75}
+#gbody{position:relative}#fant{position:absolute;border:2px solid #e0a800;background:rgba(224,168,0,.28);border-radius:4px;pointer-events:none;z-index:2}#fant span{position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:14px;background:#1d2b45;color:#fff;font-size:12px;padding:4px 9px;border-radius:6px;white-space:nowrap}#fant.izq span{left:auto;right:100%;margin:0 14px 0 0}
+#nota{position:absolute;z-index:8;display:none;width:430px;max-width:calc(100% - 24px);background:#fff;border:1px solid #c9cdd3;border-radius:10px;box-shadow:0 4px 20px rgba(0,0,0,.27);padding:13px 15px}#nota.on{display:block}
+#nota h3{margin:0 0 8px;font-size:14px;overflow-wrap:anywhere}#nota textarea{width:100%;height:120px;font:inherit;padding:8px 10px;border:1px solid #c9cdd3;border-radius:7px;resize:vertical}#nota>div{display:flex;justify-content:space-between;align-items:center;margin-top:9px}
+.mchico .mbox{width:540px}.mchico .dbody{padding:10px 18px 16px;line-height:1.5}.mchico .op{display:block;margin:7px 0}
+.caja{background:#f3f5f8;border-radius:7px;padding:8px 11px;margin-top:12px}
+#arrDlg td,#arrDlg th{text-align:left;padding:6px 8px;border-bottom:1px solid #e3e6ea}#arrDlg table{width:100%;border-collapse:collapse;margin:12px 0}
 #corner{position:sticky;top:0;left:0;z-index:4;display:flex;flex-direction:column;min-width:0;background:var(--hd,#f0f2f5)}
 #scaleHead{position:sticky;top:0;z-index:3;display:flex;align-items:flex-end;background:var(--hd2,#fff)}
 .pal{display:inline-flex;flex-direction:column;align-items:flex-start;gap:4px;margin:0 6px 6px 0;padding:6px 9px}
@@ -204,7 +231,7 @@ table.ft .r{text-align:right;padding-left:10px}
 .ib span{min-width:0}.ib b{display:block;font-size:16px;font-weight:600;overflow-wrap:anywhere}.ib small{display:block;font-size:13px;color:#51496a;margin-top:2px}
 .i-r{border:1px solid #d9d3e6;border-radius:12px;overflow:hidden;background:#fff;flex:0 0 auto}
 #inicio .ir{display:flex;align-items:center;gap:14px;width:100%;min-height:46px;padding:8px 18px;border:0;border-bottom:1px solid #e6e1ee;border-radius:0;background:#fff;color:#2b2540;text-align:left}
-#inicio .ir:last-child{border-bottom:0}#inicio .ir:hover{background:#f6f3fb}#inicio .ir:focus-visible{outline-offset:-3px}.ir svg{color:#4b3f72}
+#inicio .ir:last-child{border-bottom:0}.i-s{display:flex;border-bottom:1px solid #e6e1ee}.i-s:last-child{border-bottom:0}#inicio .i-s .ir{flex:1;min-width:0;border-bottom:0}#inicio .ix{flex:0 0 48px;border:0;border-radius:0;background:#fff;color:#51496a}#inicio .ix:hover{background:#f6f3fb}#inicio .ix:focus-visible{outline-offset:-3px}#inicio .ir:hover{background:#f6f3fb}#inicio .ir:focus-visible{outline-offset:-3px}.ir svg{color:#4b3f72}
 .ir span{min-width:0}.ir b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;white-space:normal;overflow-wrap:anywhere;font-size:15px;font-weight:600}.ir small{display:block;margin-top:2px;font-size:13px;color:#51496a;white-space:normal}
 .i-b{display:flex;flex-direction:column;gap:12px}
 .i-b.tres{flex-direction:row}#inicio .i-b.tres .ib{flex:1 1 0;flex-direction:column;align-items:flex-start;gap:8px;padding:12px 14px}.i-b.tres small{display:none}.i-b.tres b{font-size:15px}
@@ -239,7 +266,7 @@ table.ft .r{text-align:right;padding-left:10px}
 .t .b s{position:absolute;top:0;bottom:0;border-radius:3px;overflow:hidden}.t .b s::before{content:"";position:absolute;inset:0;background:var(--c);opacity:.38}.t .b s i{position:absolute;left:0;top:0;bottom:0;background:var(--c)}
 .t .b u{position:absolute;top:-3px;bottom:-3px;width:2px;background:#e0a800;z-index:2}.t .b q{position:absolute;top:0;width:10px;height:10px;margin-left:-5px;background:var(--c);transform:rotate(45deg);quotes:none}
 #cLista .t.ir{box-shadow:inset 4px 0 0 #e0a800}
-.c-det{padding:8px 16px 14px;background:#f7f8fa;border-bottom:1px solid #e6e8ec;font-size:14px;margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px}.c-det dt{color:#556}.c-det dd{margin:0;overflow-wrap:anywhere}
+.c-det{padding:8px 16px 14px;background:#f7f8fa;border-bottom:1px solid #e6e8ec;font-size:14px;margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px}.c-det dt{color:#556}.c-det dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .c-nota{padding:14px 16px;font-size:14px;color:#556}.c-nota button{border:0;background:none;min-height:48px;padding:0;color:#1f5fbf!important;font-size:14px}
 .c-pie{display:flex;gap:10px;padding:8px 16px calc(8px + env(safe-area-inset-bottom));border-top:1px solid #ccd1d8}
 .c-pie button{flex:1;height:48px;font-size:16px;font-weight:600;border-color:#1f5fbf;border-radius:8px;color:#1f5fbf!important}
@@ -280,6 +307,9 @@ table.ft .r{text-align:right;padding-left:10px}
           <button id="bCsv">Excel (CSV)…</button>
           <button id="bPng">Imagen del Gantt (PNG)…</button>
           <button id="bXml">Microsoft Project (XML)…</button>
+          <hr>
+          <button id="bComp">Copia para compartir (solo lectura)…</button>
+          <button id="bIcs">Hitos para el calendario (.ics)…</button>
         </div></span>
     </div>
     <div class="grp">
@@ -293,13 +323,15 @@ table.ft .r{text-align:right;padding-left:10px}
       <button id="bIn" title="Aplicar sangría (bajar de nivel)">⇥</button>
       <button id="bUp" title="Mover arriba">↑</button>
       <button id="bDown" title="Mover abajo">↓</button>
+      <button id="bVin" title="Hacer que una tarea empiece cuando termina otra. Para vincular varias en cadena, elegilas antes con Shift+clic en su Id">Vincular</button>
     </div>
-    <div class="grp">
+    <div class="grp" id="gVista">
+      <span class="seg" id="segV" role="group" aria-label="Qué ver"><button data-v="tabla" title="Solo la tabla">Tabla</button><button data-v="ambos" title="La tabla y el gráfico">Ambos</button><button data-v="grafico" title="El gráfico, con Id y nombre">Gráfico</button></span>
       <select id="zoom" title="Escala de tiempo">
         <option value="26">Días</option><option value="9">Semanas</option><option value="3.2">Meses</option><option value="1.2">Trimestres</option><option value="0.45">Años</option>
       </select>
       <button id="bToday" title="Ir a la fecha de hoy">Hoy</button>
-      <input id="filtro" type="search" placeholder="Filtrar…" title="Muestra solo las tareas cuyo nombre o responsable contiene este texto (Cmd+F). Esc para borrar." style="width:150px;margin-left:4px;padding:3px 6px;border:1px solid #c9cdd3;border-radius:5px">
+      <input id="filtro" type="search" placeholder="Filtrar…" title="Muestra solo las tareas cuyo nombre o responsable contiene este texto (Cmd+F). Esc para borrar." style="width:100px;margin-left:4px;padding:3px 6px;border:1px solid #c9cdd3;border-radius:5px">
       <button id="bExpand" title="Expandir todo">⊞</button>
       <button id="bCollapse" title="Contraer todo">⊟</button>
     </div>
@@ -309,6 +341,7 @@ table.ft .r{text-align:right;padding-left:10px}
           <button id="bNuevo"><span class="ck"></span>Proyecto nuevo…</button>
           <hr>
           <button id="bCrit" title="Resalta en rojo las tareas que, si se atrasan, atrasan el fin del proyecto"><span class="ck" id="ckCrit"></span>Resaltar ruta crítica</button>
+          <button id="bLim" title="Muestra la columna para anotar hasta cuándo tiene que estar terminada cada tarea"><span class="ck" id="ckLim"></span>Mostrar fechas límite</button>
           <button id="bInfo"><span class="ck"></span>Información del proyecto…</button>
           <button id="bCal" title="Días hábiles o corridos, feriados, recursos y seguimiento del avance"><span class="ck"></span>Configuración del proyecto…</button>
           <button id="bBase"><span class="ck"></span>Establecer línea base…</button>
@@ -317,6 +350,7 @@ table.ft .r{text-align:right;padding-left:10px}
             <div class="menu" id="mInf">
               <div class="gr">Situación</div>
               <button data-rep="estado">Estado del proyecto…</button>
+              <button data-rep="evol">Evolución del avance…</button>
               <button data-rep="hitos">Hitos…</button>
               <hr><div class="gr">Planificación</div>
               <button data-rep="cambios">Cambios contra la línea base…</button>
@@ -332,10 +366,17 @@ table.ft .r{text-align:right;padding-left:10px}
       <button id="bPrint" class="pri">Imprimir…</button>
     </div>
   </div>
-  <div id="grid"><div id="inner">
+  <div id="gw"><div id="grid"><div id="inner">
     <div id="corner"><div id="tnom"><span id="doc"></span></div><div id="cabCols"></div></div><div id="scaleHead"></div>
     <div id="tbody"></div><div id="gbody"></div>
+    <div id="tcor" tabindex="-1"><div></div></div>
   </div></div>
+    <div id="divi" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Ancho de la tabla" title="Arrastrá para dar más lugar a la tabla o al gráfico. Doble clic: tabla entera"></div>
+    <button id="bArr" title="Habilita por un rato mover las barras y cambiar su duración con el mouse">↔ Arrastrar barras</button>
+    <div id="franja" class="franja" role="toolbar" aria-label="Tareas elegidas"></div>
+    <div id="banArr" role="status"></div>
+    <div id="nota" role="dialog" aria-label="Notas de la tarea"></div>
+  </div>
   <div id="status"><span id="stInfo"></span><span id="stBl"></span><span style="flex:1"></span><span class="hint" id="stHint">Fechas DD/MM/AAAA · Duración en días corridos (ej. 7 o 7? si es estimada) · Predecesoras: 3;5 · 3+2 (demora) · 3CC, 3FF, 3CF (tipo de vínculo)</span></div>
 </div>
 
@@ -364,7 +405,7 @@ table.ft .r{text-align:right;padding-left:10px}
 </div>
 
 <!-- Diálogo de impresión -->
-<div id="prDlg" class="modal"><div class="mbox">
+<div id="prDlg" class="modal" role="dialog" aria-modal="true" aria-label="Imprimir"><div class="mbox">
   <div class="dhead">Imprimir <button id="prClose">Cerrar</button></div>
   <div class="dbody" id="prBody"></div>
   <div class="mfoot"><button id="prPrev" class="pri">Vista previa</button></div>
@@ -375,28 +416,41 @@ table.ft .r{text-align:right;padding-left:10px}
   <div class="dhead">Información del proyecto <button id="infoClose">Cerrar</button></div>
   <div class="dbody" id="infoBody"></div>
 </div></div>
-<div id="verDlg" class="modal"><div class="mbox">
+<div id="verDlg" class="modal" role="dialog" aria-modal="true" aria-label="Acerca de Cronosimple"><div class="mbox">
   <div class="dhead">Acerca de Cronosimple <button id="verClose">Cerrar</button></div>
   <div class="dbody" id="verBody"></div>
 </div></div>
-<div id="repDlg" class="modal"><div class="mbox">
+<div id="repDlg" class="modal" role="dialog" aria-modal="true" aria-label="Informes"><div class="mbox">
   <div class="dhead">Informes <button id="repClose">Cerrar</button></div>
-  <div class="rbar"><label for="repSel">Informe</label><select id="repSel"><option value="estado">Estado del proyecto</option><option value="hitos">Hitos</option><option value="cambios">Cambios contra la línea base</option><option value="ruta">Ruta crítica y holguras</option><option value="prox">Próximos 15 o 30 días</option></select>
+  <div class="rbar"><label for="repSel">Informe</label><select id="repSel"><option value="estado">Estado del proyecto</option><option value="evol">Evolución del avance</option><option value="hitos">Hitos</option><option value="cambios">Cambios contra la línea base</option><option value="ruta">Ruta crítica y holguras</option><option value="prox">Próximos 15 o 30 días</option></select>
     <span id="repPer" style="display:none"><label for="repN" style="margin-left:6px">Período</label> <select id="repN"><option value="15">15 días</option><option value="30">30 días</option></select></span>
     <span id="repFil" style="display:none"><label for="repTxt" style="margin-left:6px">Mostrar solo</label> <input id="repTxt" type="search" placeholder="Ej.: cobro" autocomplete="off" title="Filtra los hitos por nombre, etapa o responsable" style="width:150px"></span>
     <span style="flex:1"></span><button id="repPrint">Imprimir…</button><button id="repPdf" class="pri">Guardar PDF…</button></div>
   <div class="dbody" id="repBody"></div>
 </div></div>
-<div id="calDlg" class="modal"><div class="mbox">
+<div id="calDlg" class="modal" role="dialog" aria-modal="true" aria-label="Configuración del proyecto"><div class="mbox">
   <div class="dhead">Configuración del proyecto <button id="calClose">Cerrar</button></div>
   <div class="dbody" id="calBody"></div>
 </div></div>
 <input type="file" id="icsIn" accept=".ics,text/calendar" style="display:none">
 
-<div id="nuevoDlg" class="modal"><div class="mbox">
+<div id="nuevoDlg" class="modal" role="dialog" aria-modal="true" aria-label="Proyecto nuevo"><div class="mbox">
   <div class="dhead">Proyecto nuevo</div>
   <div class="dbody" id="nvBody"></div>
   <div class="mfoot"><button id="nvCancel">Cancelar</button><button id="nvOk" class="pri">Crear proyecto</button></div>
+</div></div>
+<div id="arrDlg" class="modal mchico" role="dialog" aria-modal="true" aria-label="¿Guardar los cambios del arrastre?"><div class="mbox">
+  <div class="dhead">¿Guardar los cambios del arrastre?</div>
+  <div class="dbody" id="arrBody"></div>
+  <div class="mfoot"><button id="arrSeguir">Seguir arrastrando</button><button id="arrNo">No, volver a como estaba</button><button id="arrSi" class="pri">Guardar cambios</button></div>
+</div></div>
+<div id="compDlg" class="modal mchico" role="dialog" aria-modal="true" aria-label="Copia para compartir"><div class="mbox">
+  <div class="dhead">Copia para compartir</div><div class="dbody" id="compBody"></div>
+  <div class="mfoot"><button id="compNo">Cancelar</button><button id="compSi" class="pri">Crear la copia</button></div>
+</div></div>
+<div id="icsDlg" class="modal mchico" role="dialog" aria-modal="true" aria-label="Hitos para el calendario"><div class="mbox">
+  <div class="dhead">Hitos para el calendario</div><div class="dbody" id="icsBody"></div>
+  <div class="mfoot"><button id="icsNo">Cancelar</button><button id="icsSi" class="pri">Crear el archivo</button></div>
 </div></div>
 <div id="preview">
   <div id="pvbar"><span id="pvInfo"></span><span style="color:#ffd54f;margin-right:8px">Para PDF: en el cuadro de Chrome, en <b>Destino</b> elegí <b>Guardar como PDF</b></span><button id="pvPrint" class="pri">Imprimir / Guardar PDF</button><button id="pvClose">Cerrar</button></div>
@@ -416,6 +470,7 @@ const TITULO_EJEMPLO_VIEJO='MUDANZA DE OFICINA (EJEMPLO)'; // ejemplo de las ver
 /* ================= Utilidades de fechas (días enteros UTC) ================= */
 const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
 const DAYMS=86400000;
+const $=id=>document.getElementById(id);
 const mk=(y,m,d)=>Math.round(Date.UTC(y,m-1,d)/DAYMS);
 const toDay=iso=>{const [y,m,d]=iso.split('-').map(Number);return mk(y,m,d)};
 const ymd=day=>{const dt=new Date(day*DAYMS);return {y:dt.getUTCFullYear(),m:dt.getUTCMonth()+1,d:dt.getUTCDate()}};
@@ -432,8 +487,8 @@ function fmtDate(day,f){ if(day==null)return ''; const a=ymd(day);
 function parseDate(s){ s=String(s).trim().toLowerCase().replace(/[’']/g,'');
   let m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2,4}))?$/);
   if(m){let y=m[3]?+m[3]:new Date().getFullYear(); if(y<100)y+=2000; const d=+m[1],mo=+m[2]; if(mo<1||mo>12||d<1||d>31)return null; const r=mk(y,mo,d); return ymd(r).d===d?r:null;}
-  m=s.match(/^(\d{1,2})\s*([a-zñ]{3})[a-zñ]*\.?\s*(\d{2,4})?$/);
-  if(m){const mo=MES.indexOf(m[2]);if(mo<0)return null;let y=m[3]?+m[3]:new Date().getFullYear();if(y<100)y+=2000;return mk(y,mo+1,+m[1]);}
+  m=s.match(/^(\d{1,2})\s*([a-zñ]{3,})\.?\s*(\d{2,4})?$/);
+  if(m){m[2]=m[2].replace(/^set(?=$|i)/,'sep').replace(/^sepi/,'septi');const mo=MES.indexOf(m[2].slice(0,3));if(mo<0||!['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][mo].startsWith(m[2]))return null;let y=m[3]?+m[3]:new Date().getFullYear();if(y<100)y+=2000;return mk(y,mo+1,+m[1]);}
   m=s.match(/^(\d{4})-(\d{2})-(\d{2})$/); if(m)return mk(+m[1],+m[2],+m[3]);
   return null;}
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -450,7 +505,7 @@ const esLab=d=>!CAL.on||(CAL.sem[dow(d)]&&!CAL.no.has(d));
 const esNoLabVisible=d=>!esLab(d); // para sombrear
 function sigLab(d){if(!CAL.on)return d;for(let i=0;i<4000&&!esLab(d);i++)d++;return d;}
 function antLab(d){if(!CAL.on)return d;for(let i=0;i<4000&&!esLab(d);i++)d--;return d;}
-function finLab(s,dur){if(dur<=0)return s;if(!CAL.on)return s+dur-1;let d=s,n=esLab(s)?1:0;while(n<dur){d++;if(esLab(d))n++;}return d;}
+function finLab(s,dur){if(dur<=0||!Number.isFinite(s))return s;if(!CAL.on)return s+dur-1;let d=s,n=esLab(s)?1:0;while(n<dur){d++;if(esLab(d))n++;}return d;}
 function contarLab(a,b){if(!CAL.on)return b-a+1;let n=0;for(let d=a;d<=b;d++)if(esLab(d))n++;return n;}
 function sumarLab(d,n){if(!CAL.on||!n)return d+n;const k=n>0?1:-1;let m=Math.abs(n);
   if(n>0){d=sigLab(d);while(m>0){d++;if(esLab(d))m--;}} else {while(m>0){d--;if(esLab(d))m--;}}
@@ -497,7 +552,7 @@ function sumarFeriados(lista){const ya=new Set(P.cal.fer.map(x=>x.f));let n=0;
 const FUENTES=['Arial','Arial Narrow','Calibri','Helvetica','Helvetica Neue','Segoe UI','Verdana','Tahoma','Trebuchet MS','Gill Sans','Avenir','Georgia','Times New Roman','Garamond','Courier New'];
 const COLS=[
  {k:'id',t:'Id',w:42,mm:8},{k:'name',t:'Nombre de tarea',w:390,mm:0},{k:'dur',t:'Duración',w:84,mm:15},
- {k:'start',t:'Comienzo',w:100,mm:17},{k:'finish',t:'Fin',w:92,mm:17},{k:'pct',t:'% compl.',w:62,mm:11},
+ {k:'start',t:'Comienzo',w:100,mm:17},{k:'finish',t:'Fin',w:92,mm:17},{k:'lim',t:'Fecha límite',w:96,mm:17},{k:'pct',t:'% compl.',w:62,mm:11},
  {k:'preds',t:'Predecesoras',w:92,mm:16},{k:'resp',t:'Responsable',w:150,mm:27},
  {k:'blstart',t:'Comienzo LB',w:92,mm:17},{k:'blfinish',t:'Fin LB',w:92,mm:17},{k:'var',t:'Desvío fin (días)',w:78,mm:13},
  {k:'holg',t:'Holgura (días)',w:96,mm:15},
@@ -546,6 +601,8 @@ let fileHandle=null, fileName='', dirty=false;
 let undo=[], redo=[];
 const byUid=new Map();
 
+const fechaISO=v=>typeof v==='string'&&/^\d{4}-\d\d-\d\d$/.test(v)&&toISO(toDay(v))===v;
+function sinMarcas(o,regla){for(const k in o)if(typeof o[k]==='string'){if(!(regla&&k==='txt'))o[k]=o[k].replace(/["<>]/g,'');}else if(o[k]&&typeof o[k]==='object')sinMarcas(o[k],regla||k==='reglas');}
 function normalizar(p){
   p.format=Object.assign(defFormat(),p.format||{});
   if(p.format.paletaInicial){const k=p.format.paletaInicial;delete p.format.paletaInicial;aplicarPaleta(p.format,k,p.tasks);}
@@ -562,7 +619,16 @@ function normalizar(p){
   p.cal=Object.assign({habiles:false,sem:[0,1,1,1,1,1,0],fer:[]},p.cal||{});
   if(!/^\d{4}-\d\d-\d\d$/.test(p.statusDate||'')||toISO(toDay(p.statusDate))!==p.statusDate)p.statusDate='';
   p.config=Object.assign({recursos:'asignar',avance:'base'},p.config||{}); // proyectos viejos: todo visible
-  for(const t of p.tasks){t.preds=t.preds||[];t.resp=t.resp||'';t.pct=t.pct||0;if(t.auto!==true)delete t.auto;t.cons=t.cons||'SNET';if(!t.cd)t.cd=t.start;}
+  // Un archivo ajeno puede traer cualquier cosa: números y fechas quedan como tales y los colores, sin comillas ni etiquetas
+  const num=(v,d)=>Number.isFinite(+v)&&v!==null&&v!==''?+v:d;let mx=0;p.tasks=p.tasks.filter(t=>t&&typeof t==='object');for(const t of p.tasks)mx=Math.max(mx,num(t.uid,0));
+  for(const t of p.tasks){t.uid=num(t.uid,null)??++mx;t.level=Math.max(1,Math.round(num(t.level,1)));t.dur=Math.max(0,num(t.dur,1));t.pct=Math.max(0,Math.min(100,num(t.pct,0)));t.name=String(t.name??'');if(t.resp&&typeof t.resp!=='string')t.resp=String(t.resp);
+    for(const k of ['start','cd'])if(t[k]&&!fechaISO(t[k])){const q=/^(\d{4})-(\d{1,2})-(\d{1,2})(?!\d)/.exec(t[k]);t[k]=q&&+q[2]>=1&&+q[2]<=12?toISO(mk(+q[1],+q[2],+q[3])):toISO(hoy());}if(!t.start)t.start=t.cd||toISO(hoy());
+    if(t.horas!==undefined&&!Number.isFinite(t.horas=num(t.horas,NaN)))delete t.horas;if(t.bl&&!fechaISO(t.bl.f))delete t.bl;else if(t.bl&&!fechaISO(t.bl.s))t.bl.s=t.bl.f;
+    if(t.preds)t.preds=(Array.isArray(t.preds)?t.preds:[]).filter(q=>q&&Number.isFinite(+q.uid)).map(q=>{const o={...q,uid:+q.uid,lag:num(q.lag,0)};if(o.type!==undefined&&!['FC','CC','FF','CF'].includes(o.type))delete o.type;return o;});
+    if(t.fmt)sinMarcas(t.fmt);}
+  sinMarcas(p.format);
+  for(const t of p.tasks){t.preds=t.preds||[];t.resp=t.resp||'';t.pct=t.pct||0;if(t.auto!==true)delete t.auto;t.cons=t.cons||'SNET';if(!t.cd)t.cd=t.start;if(!fechaISO(t.lim))delete t.lim;if(typeof t.notes!=='string'||!t.notes)delete t.notes;}
+  p.hist=(Array.isArray(p.hist)?p.hist:[]).filter(h=>h&&fechaISO(h.f)&&Number.isFinite(h.a)).map(h=>({f:h.f,a:h.a}));if(!p.hist.length)delete p.hist;
   return p;}
 
 /* ================= Estructura y cálculo ================= */
@@ -578,7 +644,7 @@ function estructura(){
 const esHito=t=>t._dur===0;
 function finDe(t){return t._dur===0?t._s:finLab(t._s,t._dur)}
 const fmtH=h=>h?(+h).toLocaleString('es-AR',{maximumFractionDigits:1}):'';
-function iniDesdeFin(f,dur){if(dur<=0)return f;if(!CAL.on)return f-dur+1;let s=f,n=1;while(n<dur){s--;if(esLab(s))n++;}return s;}
+function iniDesdeFin(f,dur){if(dur<=0||!Number.isFinite(f))return f;if(!CAL.on)return f-dur+1;let s=f,n=1;while(n<dur){s--;if(esLab(s))n++;}return s;}
 const conLag=(d,lag)=>CAL.on?(lag?sumarLab(d,lag):d):d+lag;
 function predTxt(t){return t.preds.map(p=>{const q=byUid.get(p.uid);return q?q._id+(p.type&&p.type!=='FC'?p.type:'')+(p.lag?(p.lag>0?'+':'')+p.lag:''):''}).filter(Boolean).join(';');}
 function fechaTemprana(t){ // comienzo más temprano según predecesoras (FC, CC, FF, CF)
@@ -606,7 +672,8 @@ function recalcular(){
   calPrep();
   estructura();
   const T=P.tasks;
-  for(const t of T){ if(t._s==null){t._s=toDay(t.start);} if(!t._sum){t._dur=t.dur;t._f=finDe(t);} }
+  for(const t of T){ if(t._s==null){t._s=toDay(t.start);} if(!t._sum){t._dur=t.dur;t._f=finDe(t);}
+    else if(t._f==null){t._dur=1;t._f=t._s;} } // un resumen recién cargado todavía no tiene fin: sin este valor provisorio, una tarea vinculada a él daba una fecha inválida y la cuenta no terminaba
   let ok=false;
   for(let pass=0;pass<400;pass++){
     let cambio=false;
@@ -683,8 +750,9 @@ function derivarRestricciones(){
 /* ---- Versión de la app (mayor.menor.parche) ----
    Mayor: función nueva importante. Menor: mejora visible chica. Parche: corrección.
    No confundir con la versión del proyecto («ver M.m» en el nombre del archivo). */
-const VERSION_APP='1.5.1';
+const VERSION_APP='1.6.0';
 const HISTORIAL_APP=[
+  ['1.6.0','24/12/2026','Tabla y gráfico con divisor, para dar más lugar a uno u otro. Elegir varias tareas con Shift+clic en su Id, para vincularlas en cadena, duplicarlas, moverlas o borrarlas juntas. Botón Vincular. Pegar una lista copiada de Excel. Arrastrar barras: se habilita por un rato, con una copia de resguardo, y al terminar pregunta si se guardan los cambios. Fecha límite y notas por tarea. Aviso cuando una tarea avanza sola y la anterior no está terminada. Copia de solo lectura para compartir, hitos para el calendario e informe de evolución del avance. Correcciones: al borrar una tarea, la siguiente pasa a depender de la anterior y un aviso lo indica; un vínculo a una etapa ya no puede trabar la app; Cmd+Z deshace también con el cursor en una celda; Escape cierra todas las ventanas; y con varias pestañas abiertas, cada proyecto conserva su copia automática.'],
   ['1.5.1','24/12/2026','En el celular, los títulos largos usan una letra más chica y dejan más lugar para las tareas.'],
   ['1.5.0','24/12/2026','Pantalla de inicio: continuar con el último proyecto, abrir uno reciente, crear uno nuevo, abrir un archivo o ver la demostración. Se vuelve a ella con el botón de la casa. El nombre del proyecto, con su fecha y su versión, se ve completo sobre la tabla.'],
   ['1.4.2','24/12/2026','En el celular, la leyenda de la ruta crítica muestra los dos tonos de las barras: rojo fuerte para lo hecho y claro para lo que falta. En la computadora, Escape descarta lo escrito en una celda, Guardar con el teclado incluye lo que se está escribiendo en la tabla, un cronograma sin tareas ya no muestra «NaN» y la barra de abajo indica el mismo avance general que los informes.'],
@@ -707,36 +775,71 @@ function mostrarVersion(){
   $('verBody').innerHTML=`<div class="vnum">Cronosimple ${VERSION_APP}</div><div class="vsub">Cronogramas Gantt fáciles · Siches Labs · versión del ${HISTORIAL_APP[0][1]}</div><p class="vsub">${ALCANCE_CEL}</p><details open><summary>Historial de versiones</summary><dl>${HISTORIAL_APP.map(v=>`<dt>${v[0]} (${v[1]})</dt><dd>${esc(v[2])}</dd>`).join('')}</dl></details><p class="vsub">Esta página cuenta visitas sin cookies. Tus cronogramas no se envían. <a href="https://sicheslabs.com/politica-de-privacidad.html" target="_blank" rel="noopener">Política de privacidad</a></p><p class="legal">${leyendaHTML()}</p>`;
   $('verDlg').classList.add('on');}
 function serial(){if(P.tasks.some(t=>t.auto)&&diaAuto!==null)alDia();return JSON.parse(JSON.stringify(P,(k,v)=>k.startsWith('_')?undefined:v));}
-function snapshot(){undo.push(JSON.stringify(serial()));if(undo.length>150)undo.shift();redo=[];}
+function snapshot(){if(nuevas&&!tocaNueva)nuevas=null;undo.push(JSON.stringify(serial()));if(undo.length>150)undo.shift();redo=[];enlazando=null;}
 // marcar(): hubo una edición real del proyecto. autoguardar(): solo copia de resguardo (vista, apertura, guardado).
 let enDemo=false; // la demostración sin tocar no reemplaza la copia de resguardo del último proyecto
-const guardable=()=>({p:serial(),fileName,dirty,t:Date.now()});
+const guardable=()=>({p:serial(),fileName,dirty,t:Date.now(),ses:SES});
 // La versión va adelante: en la pestaña del navegador es lo único que se llega a leer si el nombre es largo
 function tituloCorto(){const q=partirNombre(fileName),v=(q.d.match(/ver .+$/i)||[q.d])[0];return (v?v+' · ':'')+q.n;}
 function tituloVentana(){document.title=$('inicio').classList.contains('on')?'Cronosimple':(fileName?tituloCorto():'Cronosimple')+(dirty?' — Editado':'');}
 const K_AUTO='sicheslabs.gantt.autosave',K_DEMO=K_AUTO+'.demo';
+/* Varias pestañas comparten el almacenamiento. K_AUTO es la copia del último proyecto que cambió; si era de otra pestaña y tenía
+   cambios sin guardar, antes de reemplazarla se aparta en K_OTRA+<pestaña>. Al cerrarse esa pestaña, el inicio ofrece recuperarla.
+   Un bloqueo del navegador (Web Locks) indica qué pestañas siguen abiertas; donde no existe, se toman por cerradas. */
+const K_OTRA=K_AUTO+'.otra.',SES=Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+let vivas=new Set(),origen=null,origenCerrado=false,escribio=false; // origen: {ses,t} de la copia con la que arrancó esta pestaña
+async function verVivas(){try{const q=await navigator.locks.query();vivas=new Set(q.held.map(l=>l.name).filter(n=>n.startsWith(K_OTRA)).map(n=>n.slice(K_OTRA.length)));}catch(e){vivas=new Set();}
+  if(origen&&!origenCerrado&&!vivas.has(origen.ses)){origenCerrado=true;if(escribio)try{soltarOrigen();}catch(e){}}}
+try{navigator.locks.request(K_OTRA+SES,()=>new Promise(()=>{})).catch(()=>{});}catch(e){}
+const esOrigen=r=>!!(r&&origen&&r.ses===origen.ses&&r.t===origen.t);
+// Es de esta pestaña la copia que escribió ella, o aquella con la que arrancó si quien la hizo ya cerró y no la cambió después
+const esMia=r=>!r.ses||r.ses===SES||!!(origen&&origenCerrado&&esOrigen(r));
+function leerCopia(k){try{const r=JSON.parse(localStorage.getItem(k)||'null');return r&&r.p&&Array.isArray(r.p.tasks)?r:null;}catch(e){return null;}}
+// Al pasar a otro proyecto, la copia de arranque sigue siendo de la pestaña que la hizo, si continúa abierta: puede tener cambios sin guardar
+function dejarOrigen(siempre){if(origen&&(siempre||!origenCerrado)){origen=null;origenCerrado=false;}}
+function soltarOrigen(){if(!origen)return;const r=leerCopia(K_OTRA+origen.ses);if(r&&esMia(r))localStorage.removeItem(K_OTRA+origen.ses);}
+function soltarMias(){localStorage.removeItem(K_OTRA+SES);soltarOrigen();}
+// Primero libera lo propio: así nunca hace falta lugar para más de dos copias. Si igual no entran, tiene prioridad el proyecto de esta pestaña, salvo que el otro ya no esté abierto en ninguna
+function escribirAuto(){const yo=JSON.stringify(guardable()),r=leerCopia(K_AUTO);let justo=false;
+  soltarMias();
+  const ajena=r&&r.dirty===true&&!esMia(r),k=ajena&&K_OTRA+r.ses;
+  const sinLugar=e=>{localStorage.removeItem(k);if(!vivas.has(r.ses))throw e; // esa copia es lo único que queda del otro proyecto: no se pisa
+    justo=true;avisarCopia('No hay lugar para la copia automática de los proyectos de todas las pestañas. Guardá cada uno con Guardar.');};
+  if(ajena)try{localStorage.setItem(k,JSON.stringify(r));}catch(e){sinLugar(e);}
+  try{localStorage.setItem(K_AUTO,yo);}catch(e){if(!ajena)throw e;sinLugar(e);localStorage.setItem(K_AUTO,yo);}
+  escribio=true;if(!justo)_asAviso=false;verVivas();}
+function copiasSueltas(){const L=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!k.startsWith(K_OTRA)||vivas.has(k.slice(K_OTRA.length).replace(/\.r$/,'')))continue; // «.r»: resguardo de un arrastre que quedó sin terminar
+    const r=leerCopia(k);if(r&&!esMia(r))L.push({k,r});}}catch(e){}
+  // el resguardo de un arrastre en el que no se movió nada es igual a la copia automática: no se ofrece
+  const tar=r=>JSON.stringify(r.p.tasks);let otras=null;return L.filter(({r})=>{if(!r.res)return true;otras=otras||new Set([leerCopia(K_AUTO),...L.filter(x=>!x.r.res).map(x=>x.r)].filter(Boolean).map(tar));return !otras.has(tar(r));}).sort((a,b)=>b.r.t-a.r.t);}
 let _asAviso=false,demoEdit=null; // demoEdit: demostración con cambios que quedó aparte, para volver a ella
+const avisarCopia=m=>{if(!_asAviso){_asAviso=true;setTimeout(()=>toast(m),0);}}; // después del aviso propio de la acción, para que no lo tape
+// Cambios de vista (zoom, columnas, etapas plegadas): no convierten en propia la copia de una pestaña que sigue abierta
+function guardarVista(){if(!origen||origenCerrado||escribio)autoguardar();}
 function autoguardar(){if(enDemo&&!dirty)return true;
-  try{localStorage.setItem(enDemo?K_DEMO:K_AUTO,JSON.stringify(guardable()));return true;}
-  catch(e){if(!_asAviso){_asAviso=true;try{toast('No se pudo hacer el guardado automático. Usá Guardar para no perder cambios.');}catch(_){}}return false;}}
+  try{if(enDemo)localStorage.setItem(K_DEMO,JSON.stringify(guardable()));else escribirAuto();return true;}
+  catch(e){avisarCopia('No se pudo hacer el guardado automático. Usá Guardar para no perder cambios.');return false;}}
 // Si el proyecto anterior tiene cambios sin guardar, la demostración editada no lo reemplaza: cada uno tiene su copia
 const demoProtege=()=>!!(enDemo&&demoAntes&&demoAntes.dirty);
 const pendiente=()=>enDemo?demoProtege():dirty; // lo que se perdería al abrir otro proyecto (la demostración con cambios se conserva aparte)
 const estadoActual=()=>({P,fileName,fileHandle,dirty,undo,redo,sel});
 function olvidarDemo(){demoEdit=null;try{localStorage.removeItem(K_DEMO);}catch(e){}}
 function dejarDemo(){if(enDemo&&!demoProtege()){enDemo=false;demoAntes=null;olvidarDemo();}}
-function marcar(){dirty=true;dejarDemo();autoguardar();}
-function guardado(){dirty=false;if(enDemo)olvidarDemo();dejarDemo();if(!autoguardar())try{localStorage.removeItem(K_AUTO);}catch(e){}} // si no entra, la copia vieja no debe ofrecerse: lo bueno está en el archivo
+function marcar(){dirty=true;if(!demoAntes)dejarDemo();autoguardar();} // si había un proyecto abierto, la demostración editada queda aparte y no lo reemplaza en «Continuar»
+function guardado(){dirty=false;if(enDemo)olvidarDemo();dejarDemo();if(!autoguardar())try{const r=leerCopia(K_AUTO);if(!r||esMia(r))localStorage.removeItem(K_AUTO);soltarMias();}catch(e){}} // si no entra, la copia vieja no debe ofrecerse: lo bueno está en el archivo
 function limpiarVinculosJerarquia(){ // una tarea no puede depender de su propio resumen ni de sus subtareas
   estructura(); let n=0;
   for(const t of P.tasks){const antes=t.preds.length;
     t.preds=t.preds.filter(p=>{const q=byUid.get(p.uid);return q&&q!==t&&!esAncestro(q,t)&&!esAncestro(t,q);});n+=antes-t.preds.length;}
   return n;}
 function cambiar(fn,msg){snapshot();fn();const quitados=limpiarVinculosJerarquia();const ok=recalcular();
-  if(!ok){P=normalizar(JSON.parse(undo.pop()));recalcular();render();toast('No se aplicó el cambio: genera una dependencia circular entre tareas.');return;}
-  marcar();render();if(quitados)toast('Se quitaron '+quitados+' vínculo(s) entre una tarea y su propio resumen.');else if(msg)toast(msg);}
-function deshacer(){if(!undo.length)return;redo.push(JSON.stringify(serial()));const vv=P.ver;P=normalizar(JSON.parse(undo.pop()));if(vv)P.ver=vv;else delete P.ver;recalcular();marcar();render();}
-function rehacer(){if(!redo.length)return;undo.push(JSON.stringify(serial()));const vv=P.ver;P=normalizar(JSON.parse(redo.pop()));if(vv)P.ver=vv;else delete P.ver;recalcular();marcar();render();}
+  if(!ok){P=normalizar(JSON.parse(undo.pop()));recalcular();render();toast('No se aplicó el cambio: genera una dependencia circular entre tareas.');return false;}
+  marcar();render();if(quitados)toast('Se quitaron '+quitados+' vínculo(s) entre una tarea y su propio resumen.');else if(msg)toast(msg);return true;}
+// La versión, el avance anotado al guardar y el reparto de la pantalla no son ediciones: deshacer no los cambia
+function volverA(txt){enlazando=null;const {ver,hist,view,idp}=P,i=byUid.has(sel)?byUid.get(sel)._i:0;P=normalizar(JSON.parse(txt));for(const [k,v] of [['ver',ver],['hist',hist],['idp',idp]])if(v)P[k]=v;else delete P[k];P.view.modo=view.modo;P.view.tabW=view.tabW;recalcular();
+  if(sel!==null&&!byUid.has(sel))sel=P.tasks.length?P.tasks[Math.max(0,Math.min(i,P.tasks.length)-1)].uid:null;} // la elegida ya no existe: queda la de arriba
+function deshacer(){if(!undo.length)return;redo.push(JSON.stringify(serial()));volverA(undo.pop());marcar();render();}
+function rehacer(){if(!redo.length)return;undo.push(JSON.stringify(serial()));volverA(redo.pop());marcar();render();}
 
 /* ================= Formato efectivo ================= */
 function tipoDe(t){return t._sum?(t.level===1?'res1':'res'):(t._dur===0?'hito':'tarea');}
@@ -803,6 +906,15 @@ function escalaSVG(o){ // o:{d0,d1,ppd,tierH,fs,ff,minCell}
   });
   return {svg:s,tiers,h:tiers.length*o.tierH};}
 
+/* ================= Fecha límite y aviso de avance ================= */
+// t.lim: compromiso que se anota aparte. No mueve la tarea: solo avisa si el fin la pasa
+const pasaLimite=t=>!!t.lim&&t._f>toDay(t.lim);
+function txtPasa(t){const z=desvio(toDay(t.lim),t._f);return z.d+' '+(z.c?(z.d===1?'día corrido':'días corridos'):unDias(z.d));}
+// Una tarea con avance automático suma avance aunque la anterior siga abierta: se avisa, sin tocar el porcentaje
+function avisoAuto(t){if(!t.auto||t._sum||!(t.pct>0)||P.config.avance==='no')return [];
+  const ab=new Set();for(let a=t;a;a=a._parent)for(const p of a.preds){const q=byUid.get(p.uid);if(q&&(p.type||'FC')==='FC'&&(q._sum?q._pct:q.pct)<100)ab.add(q._id);}
+  const n=[...ab].sort((x,y)=>x-y);return n.length?[[`Avanza sola, pero ${n.length===1?`la anterior (${n[0]}) no está terminada`:`las anteriores (${n.join(', ')}) no están terminadas`}`,'#fff4d6','#5c4700']]:[];}
+
 /* ================= Barras (compartido) ================= */
 function barrasSVG(rows,o){ // o:{d0,d1,ppd,rowH,fs,ff,bold,lw,statusDay,grid}
   const F=P.format; const W=(o.d1-o.d0)*o.ppd, H=rows.length*o.rowH;
@@ -820,12 +932,12 @@ function barrasSVG(rows,o){ // o:{d0,d1,ppd,rowH,fs,ff,bold,lw,statusDay,grid}
   const lab=(t,k)=>{if(oculta(k))return '';switch(k){case'start':return fmtDate(t._s,F.labelFmt);case'finish':return fmtDate(t._f,F.labelFmt);case'name':return esc(t.name);case'resp':return esc(t.resp);case'pct':return Math.round(t._pct)+'%';default:return '';}};
   const fw=F.barras.bold?'bold':'normal';
   let arrows='',fondo='';
-  if(o.print){fondo=s;s='';} // en la imagen, la grilla va detrás de los vínculos
+  fondo=s;s=''; // la grilla y los días no laborables van detrás de los vínculos
   const etiq=[],entra=new Set(),sale=new Set(); // imagen PNG: las fechas se corren para no tapar la punta ni el codo de los vínculos
   rows.forEach((t,i)=>{
     const cy=i*o.rowH+o.rowH/2 - (conBase?o.rowH*0.07:0);
     const st=estilo(t); if(F.verCritica&&t._crit&&!t._sum)st.bar=F.critica||'#d62728';
-    if(o.rowLines){const l=`<line x1="0" y1="${(i+1)*o.rowH}" x2="${W}" y2="${(i+1)*o.rowH}" stroke="#f1f2f4" stroke-width="${o.lw}"/>`;if(o.print)fondo+=l;else s+=l;}
+    if(o.rowLines){const l=`<line x1="0" y1="${(i+1)*o.rowH}" x2="${W}" y2="${(i+1)*o.rowH}" stroke="#f1f2f4" stroke-width="${o.lw}"/>`;fondo+=l;}
     // línea base
     if(conBase&&t.bl&&t.bl.s){const bs=toDay(t.bl.s),bf=toDay(t.bl.f);const y=cy+barH/2+o.rowH*0.04;const h=o.rowH*0.12;
       if(t.bl.d===0&&!t._sum){const r=h*1.2;s+=`<polygon points="${X(bs)},${y} ${X(bs)+r},${y+r} ${X(bs)},${y+2*r} ${X(bs)-r},${y+r}" fill="${F.base}"/>`;}
@@ -842,10 +954,11 @@ function barrasSVG(rows,o){ // o:{d0,d1,ppd,rowH,fs,ff,bold,lw,statusDay,grid}
     const gap=o.fs*0.35;
     const R=lab(t,F.labelR); let L=lab(t,F.labelL);
     if(t._dur===0&&L===R)L=''; // en hitos no repetir la misma fecha a ambos lados
-    if(o.print)etiq.push({t,cy,L,R,x0,x1,gap});
-    else{
-    if(L)s+=`<text x="${x0-gap}" y="${cy+o.fs*0.35}" font-size="${o.fs}" font-weight="${fw}" text-anchor="end" fill="#111">${L}</text>`;
-    if(R)s+=`<text x="${x1+gap}" y="${cy+o.fs*0.35}" font-size="${o.fs}" font-weight="${fw}" fill="#111">${R}</text>`;}
+    etiq.push({t,cy,L,R,x0,x1,gap});
+    if(t.lim){const xl=X(toDay(t.lim)+1),h=o.rowH*0.2,y=cy-barH/2-o.rowH*0.12;
+      s+=`<polygon points="${xl-h*0.75},${y} ${xl+h*0.75},${y} ${xl},${y+h}" fill="${pasaLimite(t)?'#b3261e':'#1d2b45'}"${o.print?'':` ><title>Fecha límite: ${fmtDate(toDay(t.lim))}</title></polygon`}${o.print?'/':''}>`;}
+    if(!o.print&&o.avisos){const av=[pasaLimite(t)&&['Pasa la fecha límite por '+txtPasa(t),'#fde7e5','#8c1d18'],...avisoAuto(t)].filter(Boolean);let xa=x1+gap+(R?String(R).length*o.fs*0.62:0)+o.fs*1.6;
+      for(const [m,bg,co] of av){const w=m.length*o.fs*0.55+o.fs*2.6;s+=`<rect x="${xa}" y="${cy-o.fs*0.85}" width="${w}" height="${o.fs*1.7}" rx="4" fill="${bg}"/><text x="${xa+o.fs*0.5}" y="${cy+o.fs*0.35}" font-size="${o.fs}" font-weight="bold" fill="${co}">⚠ ${esc(m)}</text>`;xa+=w+6;}}
     t.__x0=x0;t.__x1=x1;t.__cy=cy;
   });
   if(F.verFlechas){const ah=o.rowH*0.16;
@@ -864,7 +977,7 @@ function barrasSVG(rows,o){ // o:{d0,d1,ppd,rowH,fs,ff,bold,lw,statusDay,grid}
         arrows+=`<path d="${d}" fill="none" stroke="${fc}" stroke-width="${o.lw*1.3}"/><polygon points="${t.__x0-ah},${ys-ah*0.6} ${t.__x0-ah},${ys+ah*0.6} ${t.__x0},${ys}" fill="${fc}"/>`;}
     }});}
   for(const e of etiq){const ah=o.rowH*0.16; // el borde blanco deja leer la fecha aunque pase una línea por detrás
-    const tx=(x,anc,v)=>`<text x="${x}" y="${e.cy+o.fs*0.35}" font-size="${o.fs}" font-weight="${fw}" text-anchor="${anc}" fill="#111" stroke="#fff" stroke-width="${o.fs*0.5}" stroke-linejoin="round" paint-order="stroke">${v}</text>`;
+    const tx=(x,anc,v)=>`<text class="et" x="${x}" y="${e.cy+o.fs*0.35}" font-size="${o.fs}" font-weight="${fw}" text-anchor="${anc}" fill="#111" stroke="#fff" stroke-width="${o.fs*0.5}" stroke-linejoin="round" paint-order="stroke">${v}</text>`;
     if(e.L)s+=tx(e.x0-e.gap-(entra.has(e.t)?ah*1.5:0),'end',e.L);
     if(e.R)s+=tx(e.x1+e.gap+(sale.has(e.t)?ah:0),'start',e.R);}
   let hoyL='';
@@ -879,15 +992,34 @@ function oculta(k){const c=P.config;
   if(k==='pct'&&c.avance==='no')return true;
   if((k==='blstart'||k==='blfinish'||k==='var')&&c.avance!=='base')return true;
   return false;}
+const modoVista=()=>['tabla','grafico'].includes(P.view.modo)?P.view.modo:'ambos';
+// Lugar que ocupa la tabla: entera si entra en poco más de la mitad de la pantalla, o lo que se haya elegido con el divisor
+function anchoTabla(tw){const m=modoVista(),cw=$('grid').clientWidth||innerWidth;if(m==='tabla')return tw;
+  if(m==='grafico')return Math.min(tw,Math.max(180,Math.round(cw*0.24)));
+  let w=P.view.tabW;if(!(w>0)){const tope=Math.max(300,Math.round(cw*0.55));w=0;if(tw<=tope)w=tw;else for(const k of colsVisibles()){const n=w+anchoCol(k);if(n>tope){if(w<300)w=n<=cw*0.62?n:tope;break;}w=n;}} // corta entre dos columnas
+  return Math.round(Math.min(tw,Math.max(120,Math.min(w,cw-110))));}
+let anchoT=0,anchoG=0,filaDe=new Map(); // filaDe: renglón en que se ve cada tarea
+function acomodar(){const m=modoVista(),pw=anchoTabla(anchoT);
+  $('inner').style.gridTemplateColumns=m==='tabla'?pw+'px':`${pw}px ${anchoG}px`;
+  $('gbody').style.display=$('scaleHead').style.display=m==='tabla'?'none':'';
+  $('divi').style.display=m==='ambos'?'':'none';$('divi').style.left=pw+'px';for(const [k,v] of [['now',pw],['min',120],['max',Math.round(Math.max(120,Math.min(anchoT,$('grid').clientWidth-110)))]])$('divi').setAttribute('aria-value'+k,v);
+  $('tcor').classList.toggle('on',pw<anchoT);$('tcor').firstElementChild.style.width=anchoT+'px';
+  $('tnom').classList.toggle('angosta',pw<420); // tabla angosta: el nombre usa hasta dos renglones y la fecha y la versión van abajo
+  $('bArr').style.display=m==='tabla'||arr?'none':'';$('bArr').style.top='2px';
+  $('zoom').disabled=$('bToday').disabled=m==='tabla';
+  for(const b of document.querySelectorAll('#segV button'))b.setAttribute('aria-pressed',b.dataset.v===m);
+  $('cabCols').scrollLeft=$('tcor').scrollLeft=$('tbody').scrollLeft;pintarFranja();ocultarCortadas();}
 function asegurarCols(){const s=new Set(P.view.cols);const c=P.config;
   if(c.recursos!=='no')s.add('resp'); if(c.recursos==='horas')s.add('horas'); if(c.avance!=='no')s.add('pct');
   P.view.cols=COLS.map(x=>x.k).filter(k=>s.has(k));}
-function colsVisibles(){return P.view.cols.filter(k=>COLMAP[k]&&!oculta(k));}
-function anchoCol(k){const w=P.view.colW[k]||COLMAP[k].w;
+function colsVisibles(){return (modoVista()==='grafico'?['id','name']:P.view.cols).filter(k=>COLMAP[k]&&!oculta(k));}
+function anchoCol(k){if(k==='name'&&modoVista()==='grafico')return Math.max(140,Math.round(($('grid').clientWidth||innerWidth)*0.24)-anchoCol('id'));
+  const w=P.view.colW[k]||COLMAP[k].w;
   return k==='pct'&&P.tasks.some(t=>t.auto)?Math.max(w,Math.ceil(24+P.format.tabla.fs*2.6)):w;} // lugar para el relojito y «100%»
 let corteVisto=null; // día con el que se dibujó la tabla
 function render(){alDia();corteVisto=corteAvance();
   if(CEL){celRender();return;}
+  if(undo!==undoVisto){undoVisto=undo;selM.clear();nuevas=enlazando=null;cerrarNota(false);if(arr)soltarArr();} // se pasó a otro proyecto
   const F=P.format, cols=colsVisibles();
   $('ckCrit').textContent=F.verCritica?'✓':'';$('bProy').classList.toggle('act',!!F.verCritica);
   const root=document.documentElement.style;
@@ -896,14 +1028,17 @@ function render(){alDia();corteVisto=corteAvance();
   const tw=cols.reduce((a,k)=>a+anchoCol(k),0);
   const colsCSS=cols.map(k=>anchoCol(k)+'px').join(' ');
   const rows=visibles(true);
+  if(selM.size){const V=new Set(rows.map(t=>t.uid));for(const u of selM)if(!V.has(u))selM.delete(u);if(selM.size<2)selM.clear();} // lo que un filtro o una etapa plegada ocultan deja de estar elegido
+  filaDe=new Map(rows.map((t,i)=>[t.uid,i]));
   const [a,b]=finProyecto();
   const ppd=+P.view.zoom; const pad=Math.ceil(90/ppd)+3;
-  const d0=uIni('month',a-pad), d1=uSig('month',b+pad+Math.ceil(60/ppd));
+  let lm=b;for(const t of rows)if(t.lim)lm=Math.max(lm,toDay(t.lim));
+  const d0=uIni('month',a-pad), d1=Math.max(uSig('month',lm+pad+Math.ceil(60/ppd)),modoVista()==='tabla'?0:d0+Math.ceil((($('grid').clientWidth||0)-anchoTabla(tw))/ppd)); // la escala llega al borde de la pantalla
   const statusDay=P.statusDate?toDay(P.statusDate):hoy();
   const sc=escalaSVG({d0,d1,ppd,tierH:20,fs:11,ff:'Arial',minCell:26,lw:1});
   const W=Math.round((d1-d0)*ppd);
   const inner=document.getElementById('inner');
-  inner.style.gridTemplateColumns=`${tw}px ${W}px`;
+  anchoT=tw;anchoG=W;const corrida=$('tbody').scrollLeft;
   inner.style.setProperty('--cols',colsCSS);
   // encabezado de tabla
   document.getElementById('corner').style.minHeight=sc.h+1+'px';
@@ -914,26 +1049,29 @@ function render(){alDia();corteVisto=corteAvance();
   let h='';
   for(const t of rows){const st=estilo(t);
     const sty=`color:${st.text};${st.bg?'background:'+st.bg+';':''}${st.bold?'font-weight:bold;':''}${st.italic?'font-style:italic;':''}`;
-    h+=`<div class="row${t.uid===sel?' sel':''}" data-uid="${t.uid}" style="${sty}">`;
+    h+=`<div class="row${t.uid===sel?' sel':''}${selM.size>1&&selM.has(t.uid)?' mul':''}" data-uid="${t.uid}" style="${sty}">`;
     for(const k of cols)h+=celda(t,k,col);
     h+='</div>';}
   document.getElementById('tbody').innerHTML=h;
-  document.getElementById('gbody').innerHTML=`<svg width="${W}" height="${rows.length*F.rowH}">${barrasSVG(rows,{d0,d1,ppd,rowH:F.rowH,fs:F.barras.fs,ff:F.barras.ff,lw:1,statusDay,minCell:26,rowLines:true})}</svg>`;
+  document.getElementById('gbody').innerHTML=`<svg width="${W}" height="${rows.length*F.rowH}">${barrasSVG(rows,{d0,d1,ppd,rowH:F.rowH,fs:F.barras.fs,ff:F.barras.ff,lw:1,statusDay,minCell:26,rowLines:true,avisos:true})}</svg>`;
+  etiquetas=null;tapadas=[];
+  $('ckLim').textContent=P.view.cols.includes('lim')?'✓':'';
   window.__vista={d0,ppd,statusDay};
   // título y estado
   {const q=partirNombre(fileName),e=document.getElementById('doc');e.innerHTML=`<b>${esc(fileName&&q.n||P.title||'Proyecto sin nombre')}</b> <span class="nw"><small>${esc(fileName?q.d:'sin guardar en archivo')}</small> <span id="dirty"></span></span>`;e.title=fileName;}
   document.getElementById('dirty').textContent=dirty?'●':'';if(dirty){const e=document.getElementById('dirty');e.title='Hay cambios sin guardar';e.setAttribute('role','img');e.setAttribute('aria-label',e.title);}
-  $('tnom').classList.toggle('angosta',tw<420); // tabla angosta: el nombre usa hasta dos renglones y la fecha y la versión van abajo
+  acomodar();$('tbody').scrollLeft=corrida;
   // título de la ventana de la app (nombre completo, sin cortes)
   tituloVentana();
   const info=infoProyecto(); // mismo avance general que los informes
-  document.getElementById('stInfo').textContent=(filtro.trim()?`Filtro: ${visibles().length} de ${P.tasks.length} tareas (se aplica también a imprimir, CSV e imagen) · `:`${P.tasks.length} tareas · `)+(info?`${fmtDate(a)} → ${fmtDate(b)}`+(P.config.avance==='no'?'':` · avance ${Math.round(info.av)}%`):'agregá la primera con «+ Tarea»');
+  document.getElementById('stInfo').textContent=(filtro.trim()?`Filtro: ${visibles().length} de ${P.tasks.length} tareas (se aplica también a imprimir, CSV e imagen) · `:`${P.tasks.length} tareas · `)+(info?`${fmtDate(a)} → ${fmtDate(b)}`+(P.config.avance==='no'?'':` · avance ${Math.round(info.av)}%`):'agregá la primera con «+ Tarea»')+(n=>n?` · ${n===1?'1 tarea pasa':n+' tareas pasan'} su fecha límite`:'')(P.tasks.filter(pasaLimite).length);
   document.getElementById('stHint').textContent='Fechas DD/MM/AAAA · Duración en '+(P.cal.habiles?'días hábiles':'días corridos')+' (ej. 7 o 7? si es estimada) · Predecesoras: 3;5 · 3+2 (demora) · 3CC, 3FF, 3CF (tipo de vínculo)';
   document.getElementById('stBl').textContent=P.config.avance!=='base'?'':(P.blDate?`Línea base: ${fmtDate(toDay(P.blDate))}`:P.tasks.some(t=>t.bl&&t.bl.f)?'Con línea base':'Sin línea base');
   $('bBase').style.display=P.config.avance==='base'?'':'none'; $('bHoras').style.display=P.config.recursos==='horas'?'':'none';
   document.getElementById('bUndo').disabled=!undo.length;document.getElementById('bRedo').disabled=!redo.length;
   restaurarFoco();
 }
+const esMac=/Mac|iPhone|iPad/i.test(navigator.platform||'');
 const RELOJ='<svg width="13" height="13" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="5.6"/><path d="M7 3.8V7l2.2 1.4"/></svg>';
 function diasCorridos(t){const c=corteAvance();return c<t._s?0:lapso(t._s,Math.min(c,t._f));}
 function desvioTxt(t){if(!t.bl)return '';const z=desvio(toDay(t.bl.f),t._f);return z.d+z.c;}
@@ -942,14 +1080,15 @@ function celda(t,k,col){
   const inp=(v,cls='')=>`<div class="${cls}"><input class="ci" data-k="${k}" value="${esc(v)}" spellcheck="false"></div>`;
   const ro=(v,cls='')=>`<div class="${cls}"><span class="ro">${esc(v)}</span></div>`;
   switch(k){
-    case'id':return `<div class="idc" data-sel="1">${t._id}</div>`;
+    case'id':return `<div class="idc" data-sel="1" title="Clic para elegir la tarea. Shift+clic elige varias seguidas; ${esMac?'Cmd':'Ctrl'}+clic suma de a una">${t._id}</div>`;
     case'name':{const tg=t._sum?`<button class="tg" data-tg="1">${col.has(t.uid)?'▶':'▼'}</button>`:'<span class="tg"></span>';
-      return `<div style="padding-left:${(t.level-1)*16}px">${tg}<input class="ci" data-k="name" value="${esc(t.name)}" spellcheck="false"></div>`;}
+      return `<div style="padding-left:${(t.level-1)*16}px">${tg}<input class="ci" data-k="name" value="${esc(t.name)}" spellcheck="false"><button class="nt${t.notes?' on':''}" data-nota="1" tabindex="-1" aria-label="Notas de la tarea" title="${t.notes?esc(t.notes.length>300?t.notes.slice(0,300)+'…':t.notes):'Agregar una nota'}">✎</button></div>`;}
+    case'lim':{const v=t.lim?fmtDate(toDay(t.lim),df):'',m=pasaLimite(t);return `<div><input class="ci${m?' pasa':''}" data-k="lim" value="${v}" title="${m?'El fin pasa la fecha límite por '+txtPasa(t):'Hasta cuándo tiene que estar terminada. No mueve la tarea'}"></div>`;}
     case'dur':return t._sum?ro(durTxt(t),'num'):inp(durTxt(t),'num');
     case'start':return t._sum?ro(fmtDate(t._s,df)):`<div><input class="ci" data-k="start" value="${fmtDate(t._s,df)}"><button class="pin${t.cons==='SNET'?' on':''}" data-pin="1" title="${t.cons==='SNET'?'Fecha fijada (no comenzar antes de). Clic para que dependa solo de sus predecesoras':'Lo antes posible según predecesoras. Clic para fijar la fecha'}">${t.cons==='SNET'?'●':'○'}</button></div>`;
     case'finish':return t._sum?ro(fmtDate(t._f,df)):inp(fmtDate(t._f,df));
     case'pct':return t._sum?ro(Math.round(t._pct)+'%','num'):t._dur===0?inp(Math.round(t.pct)+'%','num'):
-      `<div class="num pc"><button class="pin aut${t.auto?' on':''}" data-aut="1" tabindex="-1" aria-pressed="${!!t.auto}" title="${t.auto?`Avance automático: ${diasCorridos(t)} de ${lapso(t._s,t._f)} ${unDias()}. Clic para cargarlo a mano`:'Clic para que el avance se calcule solo, según los días transcurridos'}">${RELOJ}</button><input class="ci" data-k="pct" value="${Math.round(t.pct)}%" spellcheck="false"></div>`;
+      `<div class="num pc"><button class="pin aut${t.auto?' on':''}" data-aut="1" tabindex="-1" aria-pressed="${!!t.auto}"${avisoAuto(t).length?' style="color:#a86400"':''} title="${t.auto?`Avance automático: ${diasCorridos(t)} de ${lapso(t._s,t._f)} ${unDias()}. Clic para cargarlo a mano${avisoAuto(t).map(a=>'\n⚠ '+a[0]).join('')}`:'Clic para que el avance se calcule solo, según los días transcurridos'}">${RELOJ}</button><input class="ci" data-k="pct" value="${Math.round(t.pct)}%" spellcheck="false"></div>`;
     case'preds':return inp(predTxt(t));
     case'resp':return `<div><input class="ci" data-k="resp" value="${esc(t.resp)}" list="dlResp" spellcheck="false"></div>`;
     case'blstart':return ro(t.bl?fmtDate(toDay(t.bl.s),df):'');
@@ -965,8 +1104,12 @@ function restaurarFoco(){ if(!focoPend)return; const {uid,k}=focoPend;focoPend=n
   const el=document.querySelector(`.row[data-uid="${uid}"] input[data-k="${k}"]`); if(el){el.focus();el.select();} }
 const AVISO_AUTO='El avance de esta tarea se calcula solo, según los días transcurridos. Para recuperar el porcentaje anterior, usá Deshacer.';
 function aplicarCelda(t,k,v){
-  v=String(v).trim();
+  v=String(v).trim();tocaNueva=!!(nuevas&&nuevas.uids.includes(t.uid));try{aplicarValor(t,k,v);}finally{tocaNueva=false;}}
+function aplicarValor(t,k,v){
   switch(k){
+    case'lim':{if(!v){if(t.lim)cambiar(()=>{delete t.lim;});return;}
+      const d=parseDate(v);if(d==null){toast('Fecha no válida. Usá DD/MM/AAAA, o borrala para quitar la fecha límite.');render();return;}
+      if(toISO(d)===t.lim){render();return;}cambiar(()=>{t.lim=toISO(d);});return;}
     case'name': if(v&&v!==t.name)cambiar(()=>{t.name=v});else render();return;
     case'dur':{const m=v.replace(',','.').match(/^(\d+(?:\.\d+)?)\s*(d(?:[ií]as?)?)?\s*(\?)?$/i);
       if(!m){toast('Duración no válida. Escribí un número de días, por ejemplo 7 o 7?');render();return;}
@@ -1022,14 +1165,16 @@ tbody.addEventListener('keydown',e=>{const el=e.target;if(!el.classList.contains
   if(e.key==='Enter'||e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();
     const rows=[...tbody.querySelectorAll('.row')];const i=rows.indexOf(el.closest('.row'));const j=e.key==='ArrowUp'?i-1:i+1;
     const nx=rows[j]&&rows[j].querySelector(`input[data-k="${el.dataset.k}"]`);
-    if(nx){nx.focus();nx.select();}else el.blur();}
+    if(nx){nx.focus();nx.select();}
+    else{const uid=+el.closest('.row').dataset.uid,otra=e.key==='Enter'&&el.dataset.k==='name'&&!filtro&&el.value.trim()&&el.value.trim()!==NUEVA; // Enter en la última fila: sigue con otra tarea
+      el.blur();if(otra)setTimeout(()=>{if(byUid.has(uid)){sel=uid;agregar(true);}},0);}}
   if(e.key==='Escape'&&!e.isComposing){ // descarta lo escrito y deja la celda seleccionada; si no había cambios, sale de ella
     if(el.value!==el.defaultValue){e.preventDefault();el._descartar=true;el.value=el.defaultValue;focoPend={uid:+el.closest('.row').dataset.uid,k:el.dataset.k};}
     else focoPend=null;
     render();}});
 // Aplica lo que se está escribiendo en una celda antes de guardar o imprimir con el teclado.
 // Devuelve false si el valor no es válido: queda a la vista el aviso del error y no se sigue
-function aplicarPendiente(volver){const a=document.activeElement;if(!a||!tbody.contains(a)||!a.classList.contains('ci')||a.value===a.defaultValue)return Promise.resolve(true);
+function aplicarPendiente(volver){cerrarNota(true);const a=document.activeElement;if(!a||!tbody.contains(a)||!a.classList.contains('ci')||a.value===a.defaultValue)return Promise.resolve(true);
   const uid=a.closest('.row').dataset.uid,k=a.dataset.k,cur=a.selectionStart,antes=undo[undo.length-1],av=$('toast');av.textContent='';a.blur();
   return new Promise(r=>setTimeout(()=>{const ok=undo[undo.length-1]!==antes||!av.textContent;
     const c=(volver||!ok)&&tbody.querySelector(`.row[data-uid="${uid}"] input[data-k="${k}"]`);
@@ -1044,46 +1189,318 @@ tbody.addEventListener('pointerdown',e=>{const d=e.target.dataset,a=document.act
   const uid=+e.target.closest('.row').dataset.uid,q=d.aut?'data-aut':'data-pin';apretado=true;a.blur();
   setTimeout(()=>{apretado=false;const b=tbody.querySelector(`.row[data-uid="${uid}"] [${q}]`);if(b)b.click();},0);});
 tbody.addEventListener('click',e=>{const r=e.target.closest('.row');if(!r||apretado)return;const uid=+r.dataset.uid,t=byUid.get(uid);
-  if(e.target.dataset.tg){const c=new Set(P.view.collapsed);c.has(uid)?c.delete(uid):c.add(uid);P.view.collapsed=[...c];autoguardar();render();return;}
+  if(e.target.dataset.tg){const c=new Set(P.view.collapsed);c.has(uid)?c.delete(uid):c.add(uid);P.view.collapsed=[...c];guardarVista();render();return;}
   if(e.target.dataset.aut){
     if(t.auto)cambiar(()=>{delete t.auto;},`El avance queda en ${Math.round(t.pct)} % y vuelve a cargarse a mano.`);
     else cambiar(()=>{t.auto=true;},AVISO_AUTO);return;}
   if(e.target.dataset.pin){ if(t.cons==='SNET'){ if(!t.preds.length){toast('Sin predecesoras la fecha queda fija igual. Agregá una predecesora para que dependa de ella.');return;} cambiar(()=>{t.cons='ASAP';},'La tarea ahora empieza apenas terminan sus predecesoras.'); }
     else cambiar(()=>{t.cons='SNET';t.cd=toISO(t._s);},'Fecha de comienzo fijada.');return;}
-  if(e.target.dataset.sel){seleccionar(uid,true);}});
-function seleccionar(uid,rer){if(sel===uid)return;sel=uid;document.querySelectorAll('.row.sel').forEach(r=>r.classList.remove('sel'));
+  if(e.target.dataset.nota){abrirNota(uid);return;}
+  if(e.target.dataset.sel)elegir(uid,e);});
+function seleccionar(uid,rer){if(selM.size){selM.clear();marcarM();}if(sel===uid)return;sel=uid;document.querySelectorAll('.row.sel').forEach(r=>r.classList.remove('sel'));
   const r=document.querySelector(`.row[data-uid="${uid}"]`);if(r)r.classList.add('sel'); if(document.getElementById('fmtPanel').classList.contains('on'))panelFormato();}
-document.getElementById('gbody').addEventListener('click',e=>{const y=e.offsetY;const rows=visibles(true);const t=rows[Math.floor(y/P.format.rowH)];if(t)seleccionar(t.uid);});
+document.getElementById('gbody').addEventListener('click',e=>{const y=e.offsetY;const rows=visibles(true);const t=rows[Math.floor(y/P.format.rowH)];if(t&&!arr)elegir(t.uid,e);});
+
+/* ---- Elegir varias tareas ---- */
+const selM=new Set(); // uid de las tareas elegidas cuando son dos o más; sel es la última tocada
+let nuevas=null,tocaNueva=false,enlazando=null,undoVisto=null;
+const NUEVA='Nueva tarea';
+function marcarM(){for(const r of tbody.querySelectorAll('.row'))r.classList.toggle('mul',selM.size>1&&selM.has(+r.dataset.uid));pintarFranja();}
+function elegir(uid,e){if(sel===null||!byUid.has(sel)||!(e.shiftKey||e.metaKey||e.ctrlKey)){seleccionar(uid,true);return;}
+  const a=document.activeElement;if(a&&tbody.contains(a))a.blur();
+  if(e.shiftKey){const V=visibles(true).map(t=>t.uid);let i=V.indexOf(sel),j=V.indexOf(uid);if(i<0)i=j;selM.clear();for(let k=Math.min(i,j);k<=Math.max(i,j);k++)selM.add(V[k]);}
+  else{if(!selM.size)selM.add(sel);if(selM.has(uid))selM.delete(uid);else selM.add(uid);
+    if(selM.size===1){const u=[...selM][0];seleccionar(u,true);return;}}
+  nuevas=null;marcarM();}
+// Con el teclado: Mayús + flecha arriba o abajo agranda o achica lo elegido
+let punta=null;
+document.addEventListener('keydown',e=>{if(!e.shiftKey||e.metaKey||e.ctrlKey||e.altKey||!/^Arrow(Up|Down)$/.test(e.key)||CEL||arr||sel===null||$('inicio').classList.contains('on')||document.querySelector('.modal.on'))return;
+  const a=document.activeElement,c=a&&tbody.contains(a);if(!c&&a&&a!==document.body||c&&a.classList.contains('ci')&&a.value!==a.defaultValue)return;
+  const V=visibles(true).map(t=>t.uid);if(selM.size<2||!selM.has(punta))punta=sel;const i=V.indexOf(punta)+(e.key==='ArrowDown'?1:-1);if(V.indexOf(punta)<0||i<0||i>=V.length)return;
+  e.preventDefault();e.stopImmediatePropagation();punta=V[i];if(punta===sel){if(c)a.blur();selM.clear();marcarM();}else elegir(punta,{shiftKey:true});
+  const f=tbody.children[i];if(f)f.scrollIntoView({block:'nearest'});},true);
+// Tareas elegidas, en el orden de la tabla y sin las que ya van dentro de otra elegida
+function raices(){const S=selM.size>1?selM:new Set([sel]);return P.tasks.filter(t=>{if(!S.has(t.uid))return false;for(let a=t._parent;a;a=a._parent)if(S.has(a.uid))return false;return true;});}
+const elegiUna=()=>toast('Seleccioná una tarea (clic en su Id).');
+
+/* ---- Vincular ---- */
+// Enlaza cada tarea con la siguiente (fin a comienzo). Devuelve cuántos vínculos agregó y cuántos no pudo
+function encadenar(L){let si=0,no=0;
+  for(let i=1;i<L.length;i++){const a=L[i-1],b=L[i];if(b.preds.some(p=>p.uid===a.uid))continue;
+    const np=[...b.preds,{uid:a.uid,lag:0}];if(a===b||esAncestro(a,b)||esAncestro(b,a)||creaCiclo(b,np)){no++;continue;}
+    b.preds=np;si++;}
+  return {si,no};}
+function vincularCadena(L){let c;const prueba=clone(serial());
+  snapshot();c=encadenar(L);
+  if(!c.si){undo.pop();return toast(c.no?'No se pudo vincular: alguna ya depende de la otra o es su etapa.':'Esas tareas ya estaban vinculadas.');}
+  if(!recalcular()){P=normalizar(prueba);undo.pop();recalcular();render();return toast('No se aplicó el cambio: genera una dependencia circular entre tareas.');}
+  marcar();render();
+  const fij=L.filter((b,i)=>i&&b.cons==='SNET'&&!b._sum&&toDay(b.cd)===b._s&&fechaTemprana(b)<b._s).length;
+  toast((c.si===1?'Se agregó 1 vínculo':`Se agregaron ${c.si} vínculos`)+(c.no?`. ${c.no} no se ${c.no===1?'pudo':'pudieron'} agregar`:'')+(fij?`. ${fij===1?'1 tarea conserva':fij+' tareas conservan'} su fecha fijada (punto azul)`:'')+'.');}
+function vincular(){const L=raices();if(!L.length||!L[0])return toast('Elegí la tarea que va primero (clic en su Id) y volvé a apretar Vincular.');
+  if(L.length>1)return vincularCadena(L);
+  if(selM.size>1)return toast('Las tareas elegidas están dentro de la misma etapa elegida. Elegí solo las tareas.');
+  enlazando=L[0].uid;nuevas=null;pintarFranja();}
+// Con «Vincular» y una sola tarea elegida, el clic siguiente señala la que va después
+function clicEnlace(e){if(enlazando===null||e.target.dataset.tg)return;const r=e.target.closest('.row'),g=!r&&e.target.closest('#gbody');if(!r&&!g)return;
+  e.preventDefault();e.stopPropagation();if(e.type!=='click')return;
+  const a=byUid.get(enlazando),b=r?byUid.get(+r.dataset.uid):visibles(true)[Math.floor((e.clientY-$('gbody').getBoundingClientRect().top)/P.format.rowH)];
+  if(!b)return;if(a===b)return toast('Elegí otra tarea: la que empieza cuando termina «'+a.name+'».');
+  enlazando=null;sel=b.uid;vincularCadena([a,b]);}
+for(const t of ['pointerdown','mousedown','click'])document.getElementById('grid').addEventListener(t,clicEnlace,true);
+
+/* ---- Duplicar ---- */
+function duplicar(){const R=raices();if(!R.length||!R[0])return elegiUna();
+  const T=P.tasks,ult=R[R.length-1],pos=bloque(ult)[1],mapa=new Map(),C=[];let u=nuevoUid();
+  for(const x of R){const [i,j]=bloque(x);for(const t of T.slice(i,j)){const n=JSON.parse(JSON.stringify(t,(k,v)=>k.startsWith('_')?undefined:v));
+      n.uid=u++;mapa.set(t.uid,n.uid);n.level+=ult.level-x.level;n.pct=0;delete n.bl;if(t===x)n.name+=' (copia)';C.push(n);}}
+  for(const n of C)n.preds=n.preds.map(p=>mapa.has(p.uid)?{...p,uid:mapa.get(p.uid)}:p);
+  const raizC=R.map(x=>mapa.get(x.uid));selM.clear();sel=raizC[0];if(raizC.length>1)raizC.forEach(x=>selM.add(x));
+  cambiar(()=>{T.splice(pos,0,...C);},C.length===1?'Se duplicó la tarea.':`Se duplicaron ${C.length} tareas.`);}
+
+/* ---- Pegar una lista de Excel ---- */
+const COL_PEGA={name:['nombre tarea','nombre','tarea','tareas','actividad','actividades','descripcion','task name','task','name'],dur:['duracion','duracion dias','dias','plazo','duration'],start:['comienzo','inicio','start','start date','desde','fecha inicio','fecha comienzo','fecha desde'],finish:['fin','finish','end','end date','hasta','finalizacion','fecha fin','fecha finalizacion','fecha hasta'],resp:['responsable','responsables','asignado','asignado a','asignada a','encargado','encargada','recurso','recursos'],id:['id','n','nro','numero','#','item']};
+const DUR_MAX=9999;
+// Devuelve las tareas leídas; en «omit» quedan los nombres de las columnas que no se usaron, o true si se dejó algún valor de lado
+function leerPegado(txt){const R=leerCSV(txt.replace(/\r\n?/g,'\n'),'\t').map(f=>f.map(c=>c.replace(/\s+/g,' ').trim()));
+  const semana=P.cal.habiles?P.cal.sem.filter(Boolean).length||5:7;
+  const durDe=v=>{const m=/^(\d+(?:[.,]\d{1,2})?)\s*(d|d[ií]as?(?: (?:h[aá]biles|laborables|corridos))?|sem|semanas?)?\s*(\?)?$/i.exec(v||'');if(!m)return null;const d=Math.round(+m[1].replace(',','.')*(/^s/i.test(m[2]||'')?semana:1));return d<=DUR_MAX?{d,e:!!m[3]}:null;};
+  const fecha=v=>parseDate(v.replace(/^(lun|mar|mi[eé]|jue|vie|s[aá]b|dom)\p{L}*\.?,?\s+(?=\d)/iu,'').replace(/^(\d\d?)[-\/ ](\p{L}{3,})\.?[-\/ ](\d{2}|\d{4})$/u,'$1 $2 $3').replace(/[ T]\d{1,2}:\d\d(:\d\d)?( ?[ap]\.? ?m\.?)?$/i,'').replace(/^(\d{4})[\/.](\d\d?)[\/.](\d\d?)$/,(x,y,m,d)=>`${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`));
+  const esF=v=>/[\/\-.a-z]/i.test(v)&&!durDe(v)?fecha(v):null;
+  const esValor=v=>/^(\$|€|u\$s|us\$|usd|ars)\s*[\d.,]+$/i.test(v)||!/\p{L}/u.test(v); // un importe, un porcentaje o un número: no es un nombre
+  let H=null,uno=false;const omit=new Set(),cab=R[0].map(c=>{const n=normTxt(c).replace(/\(.*\)/,'').replace(/\b(de|del|la)\b/g,' ').replace(/[.:º°]/g,'').replace(/\s+/g,' ').trim();return Object.keys(COL_PEGA).find(k=>COL_PEGA[k].includes(n));});
+  if(R.length>1&&cab.includes('name')&&!R[0].some(c=>c&&(durDe(c)||esF(c)!=null))){H=cab.map((k,i)=>cab.indexOf(k)===i?k:undefined);uno=R[0].length===1;R[0].forEach((c,i)=>{if(c&&!H[i]&&R.some((f,j)=>j&&f[i]))omit.add(c);});R.shift();}
+  const out=[];
+  for(const f of R){const o={},pon=(k,c)=>{if(k==='dur'){const d=durDe(c);if(!d||o.dur!==undefined)return false;o.dur=d.d;o.est=d.e;}
+      else if(k==='start'||k==='finish'){const d=fecha(c);if(d==null)return false;o[k]=d;}else o[k]=c;return true;};
+    if(H)f.forEach((c,i)=>{const k=H[i];if(k&&c&&k!=='id'&&!pon(k,c))omit.add(true);});
+    else{let iN=f.findIndex(c=>c&&!esValor(c)&&!durDe(c)&&esF(c)==null);if(iN<0&&f.filter(Boolean).length===1)iN=f.findIndex(Boolean);if(iN<0){omit.add(true);continue;}
+      o.name=f[iN];f.forEach((c,i)=>{if(!c||i===iN)return;const nro=/^\d{1,2}([.\-]\d{1,2}){1,2}$/.test(c),q=i>iN||!nro?esF(c):null;if(i<iN&&nro&&!i&&/^\d+([.\-])\d+\1\d\d$/.test(c)&&esF(c)!=null)omit.add(true); // antes del nombre, «1.2.10» es numeración y no una fecha
+        if(q!=null){if(o.start===undefined)o.start=q;else if(o.finish===undefined)o.finish=q;else omit.add(true);}
+        else if(i<iN){if(i)omit.add(true);} // lo que está antes del nombre suele ser la numeración
+        else if(pon('dur',c));
+        else if(o.resp===undefined&&!esValor(c)&&!/^\d+(?:[.,]\d+)?(?:\s+\p{L}|\s*(?:hs?|hrs?|horas?|min\w*|mes(?:es)?|años?)\b)/iu.test(c))o.resp=c;else omit.add(true);});}
+    if(o.name)out.push(o);}
+  out.omit=[...omit].filter(x=>x!==true);out.algo=omit.size>0;out.uno=uno;return out;}
+function pegarLista(txt,uid){const L=leerPegado(txt);if(!L.length)return false;
+  const t=byUid.get(uid)||null,T=P.tasks,usa=t&&!t._sum&&(t.name===NUEVA||t.name==='Primera tarea')&&!t.preds.length; // una tarea recién creada recibe la primera de la lista
+  const ini=usa||!t?(t?t._s:hoy()):t._sum||t._dur===0?t._s:sigLab(t._f+1);let u=nuevoUid();
+  const N=L.map((o,i)=>{const s=o.start??ini,dur=o.dur??(o.finish!=null&&o.finish>=s?contarLab(s,o.finish):1);
+    return {uid:usa&&i===0?t.uid:u++,name:o.name,level:t?(t._sum?t.level+1:t.level):1,dur,est:!!o.est,start:toISO(s),cons:'SNET',cd:toISO(s),pct:0,preds:[],resp:P.config.recursos!=='no'&&o.resp?o.resp.split(/[;,]/).map(x=>x.trim()).filter(Boolean).join(';'):''};});
+  const pos=t?t._i+(usa?0:1):T.length;
+  const ok=cambiar(()=>{T.splice(pos,usa?1:0,...N);if(t&&t._sum)P.view.collapsed=P.view.collapsed.filter(x=>x!==t.uid);});if(!ok)return true;
+  selM.clear();if(N.length>1)N.forEach(n=>selM.add(n.uid));sel=N[N.length-1].uid;nuevas={uids:N.map(n=>n.uid),excel:true};render();
+  {const f=tbody.children[filaDe.get(sel)];if(f)f.scrollIntoView({block:'nearest',inline:'nearest'});}
+  if(L.uno)toast('El primer renglón se tomó como encabezado.');else if(L.algo)toast(L.omit.length?`No se ${L.omit.length===1?'usó la columna':'usaron las columnas'} ${L.omit.slice(0,4).map(c=>'«'+c.slice(0,30)+'»').join(', ')}${L.omit.length>4?` y ${L.omit.length-4} más`:''}. Se toman nombre, duración, fechas y responsable.`:'Algunos valores no se usaron. Se toman nombre, duración, fechas y responsable.');
+  return true;}
+document.addEventListener('paste',e=>{const a=document.activeElement,c=a&&tbody.contains(a)&&a.classList.contains('ci');
+  if(CEL||arr||$('inicio').classList.contains('on')||document.querySelector('.modal.on')||(c?a.dataset.k!=='name':a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))return;
+  const txt=e.clipboardData?e.clipboardData.getData('text/plain'):'';if(!/[\n\r\t]/.test(txt.trim()))return; // un solo renglón se pega en la celda como siempre
+  e.preventDefault();const R=leerCSV(txt.replace(/\r\n?/g,'\n'),'\t'),uno=R.length===1&&R[0].filter(x=>x.trim());
+  if(c&&uno&&uno.length===1){document.execCommand('insertText',false,uno[0].replace(/\s+/g,' ').trim());return;} // una sola celda, con renglones adentro
+  const uid=c?+a.closest('.row').dataset.uid:sel;
+  const pega=()=>{if(filtro){filtro='';$('filtro').value='';}if(!pegarLista(txt,uid))toast('No se encontraron nombres de tareas en lo que copiaste.');};
+  if(c&&a.value!==a.defaultValue)aplicarPendiente(false).then(ok=>{if(ok)pega();}); // primero queda lo que se estaba escribiendo
+  else{if(c){a._descartar=true;a.blur();}pega();}});
+// Intercala las tareas nuevas entre la de arriba y la de abajo del mismo nivel
+function vecinas(){if(!nuevas)return null;const T=P.tasks,N=nuevas.uids.map(u=>byUid.get(u)).filter(Boolean);if(!N.length)return null;
+  const a=N[0],z=N[N.length-1];let ant=null,sig=T[bloque(z)[1]]||null;for(let i=a._i-1;i>=0&&T[i].level>=a.level;i--)if(T[i].level===a.level){ant=T[i];break;}
+  if(sig&&sig.level!==z.level)sig=null;return ant||sig||N.length>1?{ant,N,sig}:null;}
+// Si alguna trae una fecha anterior al fin de la que la va a preceder, enlazarlas la corre
+function muevenEnlace(v){const L=[v.ant,...v.N,v.sig].filter(Boolean);return L.some((t,i)=>i&&t._s<=L[i-1]._f&&!(t._dur===0||L[i-1]._dur===0)||i&&t._s<L[i-1]._f);}
+function enlazarNuevas(){const v=vecinas();if(!v)return;const {ant,N,sig}=v,z=N[N.length-1],era=sig&&ant&&sig.preds.find(p=>p.uid===ant.uid&&(p.type||'FC')==='FC');
+  const fechas=()=>new Map(P.tasks.filter(t=>!t._sum).map(t=>[t.uid,t._s+'/'+t._f])),antes=fechas();nuevas=null;selM.clear();let c;
+  const ok=cambiar(()=>{if(era)sig.preds=sig.preds.filter(p=>p!==era);c=encadenar([ant,...N,sig].filter(Boolean));if(era){const q=sig.preds.find(p=>p.uid===z.uid);if(q)q.lag=era.lag||0;else sig.preds.push(era);}});
+  if(ok)toast(c.si?`Quedaron enlazadas con ${ant&&sig?'la de arriba y la de abajo':ant?'la de arriba':sig?'la de abajo':'las demás'}.`+(mv=>mv?` ${mv===1?'1 tarea cambió':mv+' tareas cambiaron'} de fecha. Podés deshacerlo con Cmd+Z.`:'')([...fechas()].filter(([u,v])=>antes.get(u)!==v).length):'No se pudieron enlazar.');}
+
+/* ---- Franja ---- */
+function pintarFranja(){const f=$('franja');let h='',uids=null;const b=(k,t,ti)=>`<button data-fr="${k}"${ti?` title="${ti}" aria-label="${t.length>2?t+'. ':''}${ti}"`:''}>${t}</button>`,x=`<button class="x" data-fr="x" aria-label="Cerrar" title="Cerrar">✕</button>`;
+  if(arr);
+  else if(enlazando!==null&&byUid.has(enlazando)){uids=[enlazando];h=`<span>Hacé clic en la tarea que empieza cuando termina <b>«${esc(byUid.get(enlazando).name)}»</b></span>`+b('x','Cancelar');}
+  else if(nuevas&&nuevas.uids.every(u=>byUid.has(u))){const n=nuevas.uids.length,v=vecinas();
+    if(nuevas.excel||v){uids=nuevas.uids;h=`<span>${nuevas.excel?(n===1?'Se creó <b>1 tarea</b> desde lo que copiaste. Está suelta.':`Se crearon <b>${n} tareas</b> desde lo que copiaste. Están sueltas.`):'La tarea nueva está suelta.'}</span>`+(v&&nuevas.excel&&muevenEnlace(v)?'<span>Si las enlazás, cambian de fecha.</span>':'')+(v?b('enl',n===1?'Enlazarla con sus vecinas':'Enlazarlas con sus vecinas',muevenEnlace(v)?'Las une en cadena. Van a cambiar de fecha':'Las une en cadena, una detrás de otra'):'')+(nuevas.excel?b('undo','Deshacer'):'')+x;}}
+  else if(selM.size>1){uids=[...selM];h=`<b>${selM.size} tareas elegidas</b>`+b('vinc','Vincular en cadena')+b('dup','Duplicar')+b('out','⇤','Quitar sangría')+b('in','⇥','Aplicar sangría')+b('up','↑','Mover arriba')+b('down','↓','Mover abajo')+b('del','Borrar')+x;}
+  f.classList.toggle('on',!!h);if(!h){f.innerHTML='';return;}if(f._h!==h||!f.innerHTML){f.innerHTML=h;f._h=h;}
+  // debajo de la última fila que le corresponde, sin salirse de la vista
+  let y=0,n=-1;for(const u of uids)n=Math.max(n,filaDe.get(u)??-1);if(n>=0&&tbody.children[n])y=tbody.children[n].getBoundingClientRect().bottom;
+  const g=$('gw').getBoundingClientRect();f.style.left='48px';f.style.top=Math.max($('corner').offsetHeight+6,Math.min(y-g.top+7,g.height-f.offsetHeight-22))+'px';}
+$('franja').addEventListener('click',e=>{const k=(e.target.closest('[data-fr]')||{dataset:{}}).dataset.fr;if(!k)return;
+  ({vinc:vincular,dup:duplicar,out:()=>sangria(-1),in:()=>sangria(1),up:()=>mover(-1),down:()=>mover(1),del:borrar,enl:enlazarNuevas,undo:()=>{nuevas=null;selM.clear();deshacer();},
+    x:()=>{if(enlazando!==null)enlazando=null;else if(nuevas){nuevas=null;selM.clear();}else selM.clear();marcarM();}})[k]();});
+
+/* ---- Notas ---- */
+let notaDe=null;
+const textoNota=()=>$('notaTx').value.replace(/\v/g,'\n').replace(/\s+$/,'');
+const notaCambiada=()=>notaDe!==null&&byUid.has(notaDe)&&textoNota()!==(byUid.get(notaDe).notes||'');
+function abrirNota(uid){cerrarNota(true);const t=byUid.get(uid);if(!t)return;notaDe=uid;const n=$('nota');
+  n.innerHTML=`<h3>Notas · ${t._id} ${esc(t.name)}</h3><textarea id="notaTx" aria-label="Notas"></textarea><div><label><input type="checkbox" id="notaImp"${P.print.notas?' checked':''}> Incluir las notas al imprimir</label><button class="pri" id="notaOk">Listo</button></div>`;
+  $('notaTx').value=t.notes||'';n.classList.add('on');
+  const r=tbody.querySelector(`.row[data-uid="${uid}"]`),g=$('gw').getBoundingClientRect(),q=r?r.getBoundingClientRect():g,ab=q.bottom-g.top+6;
+  n.style.left=Math.max(12,Math.min(anchoTabla(anchoT)*0.45,g.width-n.offsetWidth-12))+'px';n.style.top=(ab+n.offsetHeight>g.height-8?Math.max(8,q.top-g.top-n.offsetHeight-6):ab)+'px';
+  $('notaTx').focus();$('notaTx').setSelectionRange(1e6,1e6);}
+function cerrarNota(guarda){if(notaDe===null)return;const t=byUid.get(notaDe),v=textoNota();notaDe=null;$('nota').classList.remove('on');
+  if(guarda&&t&&v!==(t.notes||''))cambiar(()=>{if(v)t.notes=v;else delete t.notes;});clearTimeout(tmNota);sacarBorrador();}
+$('nota').addEventListener('click',e=>{if(e.target.id==='notaOk')cerrarNota(true);});
+// Mientras se escribe, la nota va también a la copia automática, por si la ventana se cierra
+let tmNota=0,borrador=false; // borrador: la copia automática tiene una nota que todavía no se aceptó
+function sacarBorrador(){if(!borrador)return;borrador=false;if(enDemo&&!dirty)try{localStorage.removeItem(K_DEMO);}catch(e){}else autoguardar();}
+$('nota').addEventListener('input',()=>{clearTimeout(tmNota);tmNota=setTimeout(()=>{if(!notaCambiada())return sacarBorrador();borrador=true;const t=byUid.get(notaDe),n=t.notes,d=dirty,v=textoNota();if(v)t.notes=v;else delete t.notes;dirty=true;autoguardar();dirty=d;if(n)t.notes=n;else delete t.notes;},800);});
+$('nota').addEventListener('change',e=>{if(e.target.id==='notaImp'){P.print.notas=e.target.checked;marcar();}});
+$('nota').addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.isComposing){e.preventDefault();e.stopPropagation();cerrarNota(true);}});
+// Si la nota cambió, se guarda recién en el clic: guardarla redibuja la tabla, y antes se perdería lo que se apretó
+document.addEventListener('pointerdown',e=>{if(notaDe===null||$('nota').contains(e.target))return;if(!notaCambiada())return cerrarNota(true);
+  const u=notaDe,fin=()=>{if(notaDe!==u)return;const a=document.activeElement;if(a&&tbody.contains(a)&&a.classList.contains('ci'))focoPend={uid:+a.closest('.row').dataset.uid,k:a.dataset.k};cerrarNota(true);focoPend=null;};
+  const saca=()=>{for(const [t,f] of [['click',fin],['pointerup',suelta],['pointercancel',saca]])document.removeEventListener(t,f,true);},suelta=()=>setTimeout(()=>{saca();fin();},0);
+  for(const [t,f] of [['click',fin],['pointerup',suelta],['pointercancel',saca]])document.addEventListener(t,f,true);},true);
+
+/* ---- Divisor entre la tabla y el gráfico ---- */
+$('segV').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;P.view.modo=v;guardarVista();render();if(v!=='tabla')irHoy();});
+$('tcor').addEventListener('scroll',()=>{$('tbody').scrollLeft=$('cabCols').scrollLeft=$('tcor').scrollLeft;});
+$('tbody').addEventListener('scroll',()=>{$('cabCols').scrollLeft=$('tcor').scrollLeft=$('tbody').scrollLeft;}); // al pasar de celda en celda, la tabla se corre sola
+$('grid').addEventListener('wheel',e=>{if(!e.target.closest('#tbody,#corner')||anchoTabla(anchoT)>=anchoT)return;const d=e.deltaX||(e.shiftKey?e.deltaY:0);if(Math.abs(d)<=Math.abs(e.shiftKey?0:e.deltaY))return;e.preventDefault();$('tbody').scrollLeft+=d;},{passive:false});
+$('grid').addEventListener('scroll',()=>{pintarFranja();ocultarCortadas();});
+// Una fecha que asoma cortada detrás de la tabla se leería mal («30 nov» como «0 nov»): se oculta entera
+let etiquetas=null,tapadas=[];
+function ocultarCortadas(){for(const q of tapadas)q.e.style.visibility='';tapadas=[];if(modoVista()==='tabla')return;
+  if(!etiquetas)etiquetas=[...$('gbody').querySelectorAll('text.et')].map(e=>({e,x:+e.getAttribute('x'),fin:e.getAttribute('text-anchor')==='end'}));
+  const izq=$('grid').scrollLeft;for(const q of etiquetas){if(Math.abs(q.x-izq)>160)continue;const w=q.w??=q.e.getComputedTextLength(),a=q.fin?q.x-w:q.x;if(a<izq&&a+w>izq){q.e.style.visibility='hidden';tapadas.push(q);}}}
+// Si el gráfico queda más angosto que su lugar, se vuelve a dibujar para que la escala llegue al borde
+let tmLlena=0;function llenarGrafico(){clearTimeout(tmLlena);tmLlena=setTimeout(()=>{if(modoVista()==='tabla'||gesto||$('tbody').contains(document.activeElement)||anchoTabla(anchoT)+anchoG>=$('grid').clientWidth)return;render();},120);}
+addEventListener('resize',()=>{if(!CEL&&P){acomodar();llenarGrafico();}});
+{const d=$('divi'),pone=w=>{P.view.tabW=Math.round(Math.max(120,Math.min(w,anchoT,$('grid').clientWidth-110)));acomodar();};
+  d.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();d.setPointerCapture(e.pointerId);const x0=e.clientX,w0=anchoTabla(anchoT);let mv=false;
+    const m=ev=>{if(Math.abs(ev.clientX-x0)>2)mv=true;if(mv)pone(w0+ev.clientX-x0);};
+    const f=()=>{d.removeEventListener('pointermove',m);d.removeEventListener('pointerup',f);d.removeEventListener('pointercancel',f);if(mv){guardarVista();llenarGrafico();}};
+    d.addEventListener('pointermove',m);d.addEventListener('pointerup',f);d.addEventListener('pointercancel',f);});
+  d.addEventListener('dblclick',()=>{pone(anchoT);guardarVista();});
+  d.addEventListener('keydown',e=>{const k={ArrowLeft:-20,ArrowRight:20}[e.key];if(k){e.preventDefault();pone(anchoTabla(anchoT)+k);guardarVista();llenarGrafico();}});}
+
+/* ---- Arrastrar barras ----
+   Se habilita por un rato: al empezar se guarda una copia de resguardo y, al terminar, se pregunta si quedan los cambios.
+   Mientras tanto no se puede editar otra cosa, para que «volver a como estaba» no se lleve cambios ajenos al arrastre. */
+let arr=null,gesto=null; // arr: {copia,hora,undo,dirty,enDemo,demoAntes,pasos,base}
+const K_RES=K_OTRA+SES+'.r';
+function bloquear(si){document.body.classList.toggle('arrastra',si);for(const g of document.querySelectorAll('#tb .grp'))if(g.id!=='gVista')g.inert=si;$('tbody').inert=$('cabCols').inert=si;}
+async function empezarArr(){if(arr||!await aplicarPendiente(false))return;if(!P.tasks.some(t=>!t._sum))return toast('Todavía no hay tareas para arrastrar.');
+  cerrarNota(true);$('fmtPanel').classList.remove('on');selM.clear();nuevas=enlazando=null;const d=new Date(),copia=serial();
+  arr={copia:JSON.stringify(copia),hora:p2(d.getHours())+':'+p2(d.getMinutes()),undo:undo.slice(),redo:redo.slice(),dirty,enDemo,demoAntes,pasos:0,base:new Map(P.tasks.map(t=>[t.uid,{s:t._s,f:t._f,dur:t.dur,cons:t.cons,cd:t.cd}])),fin:finProyecto()[1]};
+  try{localStorage.setItem(K_RES,JSON.stringify({p:copia,fileName,dirty:true,t:Date.now(),ses:SES+'.r',res:true}));}catch(e){arr.enMemoria=true;}
+  bloquear(true);marcarM();render();pintarArr();}
+function arrastradas(){return P.tasks.filter(t=>{const b=arr.base.get(t.uid);return !t._sum&&b&&(b.dur!==t.dur||b.s!==t._s&&(b.cons!==t.cons||b.cd!==t.cd));});}
+function pintarArr(){const b=$('banArr');b.classList.toggle('on',!!arr);if(!arr){b.innerHTML='';return;}const n=arrastradas().length;
+  b.innerHTML=`<span><b>Arrastre habilitado.</b> Copia de resguardo: hoy, ${arr.hora}${arr.enMemoria?' (sin lugar en el navegador: solo mientras esta pestaña siga abierta)':''} · ${n?(n===1?'1 tarea cambiada':n+' tareas cambiadas'):'mové una barra, o tirá de su borde derecho para cambiar la duración'}</span><button id="arrU"${arr.pasos?'':' disabled'}>Deshacer</button><button id="arrT" class="pri">Terminar</button>`;}
+function deshacerArr(){if(!arr||!arr.pasos||gesto)return;arr.pasos--;deshacer();pintarArr();}
+function soltarArr(){arr=null;cortarGesto();bloquear(false);try{localStorage.removeItem(K_RES);}catch(e){}pintarArr();}
+function cortarGesto(){if(!gesto)return;gesto=null;const f=$('fant');if(f)f.remove();}
+function terminarArr(){if(!arr||gesto)return;const L=arrastradas();
+  if(!L.length){volverArr();toast('Arrastre deshabilitado. No hubo cambios.');return;}
+  bloquear(false);$('banArr').classList.remove('on'); // se deshabilita ya; la ventana pregunta qué hacer con lo cambiado
+  const f=d=>fmtDate(d),dir=new Set(L.map(t=>t.uid)),mv=P.tasks.filter(t=>!t._sum&&!dir.has(t.uid)&&arr.base.has(t.uid)&&(arr.base.get(t.uid).s!==t._s||arr.base.get(t.uid).f!==t._f)).length,fin=finProyecto()[1];
+  const fila=t=>{const b=arr.base.get(t.uid),d=b.dur!==t.dur,q=(s,z,n)=>t.dur===0?f(s):`${f(s)} al ${f(z)}${d?` (${n} ${n===1?'día':'días'})`:''}`;return `<tr><td>${t._id} · ${esc(t.name)}${t._parent&&t._parent.level>1?` <span class="hint">${esc(t._parent.name)}</span>`:''}</td><td>${q(b.s,b.f,b.dur)}</td><td>${q(t._s,t._f,t.dur)}</td></tr>`;};
+  $('arrBody').innerHTML=`El arrastre ya se deshabilitó. ${L.length===1?'Cambiaste 1 tarea':`Cambiaste ${L.length} tareas`}${mv?` y ${mv===1?'1 más se corrió':mv+' más se corrieron'} por sus vínculos`:''}:
+    <table><tr><th>Tarea</th><th>Antes</th><th>Ahora</th></tr>${L.slice(0,8).map(fila).join('')}${L.length>8?`<tr><td colspan="3">y ${L.length-8} más</td></tr>`:''}<tr><td><b>Fin del proyecto</b></td><td>${f(arr.fin)}</td><td><b>${f(fin)}</b></td></tr></table>`;
+  $('arrDlg').classList.add('on');$('arrSi').focus();}
+function seguirArr(){$('arrDlg').classList.remove('on');if(!arr)return;bloquear(true);pintarArr();}
+function guardarArr(){$('arrDlg').classList.remove('on');soltarArr();render();toast('Los cambios quedaron en el proyecto. Con Guardar (Cmd+S) pasan al archivo.');}
+function volverArr(){$('arrDlg').classList.remove('on');const a=arr,v=P.view;P=normalizar(JSON.parse(a.copia));P.view=v;undo=a.undo;redo=a.redo;undoVisto=undo;dirty=a.dirty;
+  const eraDemo=a.enDemo&&!enDemo;enDemo=a.enDemo;demoAntes=a.demoAntes;recalcular();soltarArr();
+  if(enDemo&&!dirty)try{if(eraDemo){const r=leerCopia(K_AUTO);if(r&&esMia(r))localStorage.removeItem(K_AUTO);}localStorage.removeItem(K_DEMO);}catch(e){}
+  autoguardar();render();}
+$('bArr').onclick=empezarArr;$('arrSeguir').onclick=seguirArr;$('arrSi').onclick=guardarArr;$('arrNo').onclick=()=>{volverArr();toast('El proyecto volvió a como estaba antes del arrastre.');};
+$('banArr').addEventListener('click',e=>{if(e.target.id==='arrU')deshacerArr();else if(e.target.id==='arrT')terminarArr();});
+// Qué hay debajo del puntero: el cuerpo de una barra la mueve y el borde derecho cambia su duración
+function barraEn(e){const q=$('gbody').getBoundingClientRect(),v=window.__vista,x=e.clientX-q.left,i=Math.floor((e.clientY-q.top)/P.format.rowH),t=visibles(true)[i];if(!t)return null;
+  let x0=(t._s-v.d0)*v.ppd,x1=t._dur===0?x0:(t._f+1-v.d0)*v.ppd;
+  if(t._sum)return x>=x0&&x<=x1?{t,m:'etapa'}:null;
+  if(t.dur===0)return Math.abs(x-x0)<=12?{t,m:'mover',i,x0,x1}:null;
+  const den=x1-x0>20?7:0;if(x>=x1-den&&x<=x1+8)return {t,m:'dur',i,x0,x1};
+  return x>=x0-3&&x<x1?{t,m:'mover',i,x0,x1}:null;}
+function destino(g,n){const t=g.t;
+  if(g.m==='mover'){let s=t._s+n;if(t.dur>0)s=n<0?antLab(s):sigLab(s);return {s,f:t.dur===0?s:finLab(s,t.dur),dur:t.dur};}
+  let f=t._f+n;f=n<0?antLab(f):sigLab(f);f=Math.max(f,t._s);return {s:t._s,f,dur:Math.max(1,contarLab(t._s,f))};}
+function verGesto(){const g=gesto,v=window.__vista,q=g.q,H=P.format.rowH;let f=$('fant');if(!f){f=document.createElement('div');f.id='fant';f.innerHTML='<span></span>';$('gbody').appendChild(f);}
+  const x0=(q.s-v.d0)*v.ppd-(q.dur===0?7:0),w=q.dur===0?14:Math.max(4,(q.f+1-q.s)*v.ppd);
+  Object.assign(f.style,{left:x0-2+'px',width:w+4+'px',top:g.i*H+3+'px',height:H-6+'px'});
+  f.firstChild.textContent=q.dur===0?fmtDate(q.s):g.m==='dur'?`${q.dur} ${q.dur===1?'día':'días'} · hasta ${fmtDate(q.f)}`:`${fmtDate(q.s)} al ${fmtDate(q.f)}`;
+  const G=$('grid');f.classList.toggle('izq',x0+w+230>G.scrollLeft+G.clientWidth-anchoTabla(anchoT));}
+$('gbody').addEventListener('pointerdown',e=>{if(!arr||gesto||e.button||$('arrDlg').classList.contains('on'))return;const b=barraEn(e);if(!b)return;e.preventDefault();
+  if(b.m==='etapa')return toast('Las etapas se mueven con sus tareas: arrastrá las barras de adentro.');
+  gesto={...b,x:e.clientX,cx:e.clientX,sl:$('grid').scrollLeft,id:e.pointerId,n:0,q:destino(b,0)};$('gbody').setPointerCapture(e.pointerId);verGesto();});
+function moverGesto(){const g=gesto;g.n=Math.round((g.cx-g.x+$('grid').scrollLeft-g.sl)/window.__vista.ppd);g.q=destino(g,g.n);verGesto();}
+$('gbody').addEventListener('pointermove',e=>{if(!arr)return;
+  if(!gesto){const b=barraEn(e);$('gbody').style.cursor=!b?'':b.m==='mover'?'grab':b.m==='dur'?'ew-resize':'not-allowed';return;}
+  if(e.pointerId!==gesto.id)return;gesto.cx=e.clientX;
+  const G=$('grid').getBoundingClientRect(),iz=G.left+anchoTabla(anchoT);if(e.clientX>G.right-30)$('grid').scrollLeft+=15;else if(e.clientX<iz+30)$('grid').scrollLeft-=15; // cerca del borde, el gráfico se corre
+  moverGesto();});
+$('gbody').addEventListener('pointerup',e=>{if(!gesto||e.pointerId!==gesto.id)return;const {t,m,q,n}=gesto;cortarGesto();if(!arr||!n)return;
+  if(m==='dur'){if(q.dur===t.dur)return;const u=t.uid;if(cambiar(()=>{t.dur=q.dur;})){arr.pasos++;const z=byUid.get(u);if(z._f!==q.f)toast(`Quedó del ${fmtDate(z._s)} al ${fmtDate(z._f)}: sus predecesoras definen el fin, y lo que se corrió fue el comienzo.`);}}
+  else{if(q.s===t._s)return;let es=fechaTemprana(t);if(es!==null&&t.dur>0)es=sigLab(es);const atada=es!==null&&q.s<=es; // hasta donde la dejan sus predecesoras: queda atada a ellas, sin fecha fija
+    if(atada&&t._s===es&&t.cons==='ASAP')return toast('No puede empezar antes: depende de sus predecesoras.');
+    if(cambiar(()=>{if(atada)t.cons='ASAP';else{t.cons='SNET';t.cd=toISO(q.s);}t.start=toISO(q.s);t._s=null;},atada&&q.s<es?'Se ajustó al '+fmtDate(es)+': no puede empezar antes de que terminen sus predecesoras.':null))arr.pasos++;}
+  pintarArr();});
+$('gbody').addEventListener('pointercancel',cortarGesto);
 
 // redimensionar columnas
 document.getElementById('corner').addEventListener('mousedown',e=>{const k=e.target.dataset.k;if(!k)return;e.preventDefault();
   const x0=e.clientX,w0=anchoCol(k);
   const mv=ev=>{P.view.colW[k]=Math.max(30,w0+ev.clientX-x0);render();};
-  const up=()=>{window.removeEventListener('mousemove',mv);window.removeEventListener('mouseup',up);autoguardar();};
+  const up=()=>{window.removeEventListener('mousemove',mv);window.removeEventListener('mouseup',up);guardarVista();};
   window.addEventListener('mousemove',mv);window.addEventListener('mouseup',up);});
 
 /* ================= Acciones de estructura ================= */
 function bloque(t){const T=P.tasks;let j=t._i+1;while(j<T.length&&T[j].level>t.level)j++;return [t._i,j];}
 function nuevoUid(){return P.tasks.reduce((m,t)=>Math.max(m,t.uid),0)+1;}
-function agregar(){
+function agregar(alFinal){
   const T=P.tasks; const t=sel!=null?byUid.get(sel):null;
   const base=t?t._s:hoy();
-  const n={uid:nuevoUid(),name:'Nueva tarea',level:t?(t._sum?t.level+1:t.level):1,dur:1,est:false,start:toISO(base),cons:'SNET',cd:toISO(base),pct:0,preds:[],resp:''};
-  cambiar(()=>{T.splice(t?t._i+1:T.length,0,n);if(t&&t._sum){const c=new Set(P.view.collapsed);c.delete(t.uid);P.view.collapsed=[...c];}});
-  sel=n.uid;render();focoPend={uid:n.uid,k:'name'};restaurarFoco();
+  const n={uid:nuevoUid(),name:NUEVA,level:t?(t._sum&&!alFinal?t.level+1:t.level):1,dur:1,est:false,start:toISO(base),cons:'SNET',cd:toISO(base),pct:0,preds:[],resp:''};
+  cambiar(()=>{T.splice(t?(alFinal?bloque(t)[1]:t._i+1):T.length,0,n);if(t&&t._sum&&!alFinal){const c=new Set(P.view.collapsed);c.delete(t.uid);P.view.collapsed=[...c];}});
+  sel=n.uid;selM.clear();nuevas={uids:[n.uid]};render();focoPend={uid:n.uid,k:'name'};restaurarFoco();
 }
-function borrar(){const t=byUid.get(sel);if(!t)return toast('Seleccioná una tarea (clic en su Id).');
-  const [i,j]=bloque(t);const n=j-i;
-  if(!confirm(n>1?`¿Borrar "${t.name}" y sus ${n-1} subtareas?`:`¿Borrar "${t.name}"?`))return;
-  cambiar(()=>{const del=new Set(P.tasks.slice(i,j).map(x=>x.uid));P.tasks.splice(i,n);for(const x of P.tasks)x.preds=x.preds.filter(p=>!del.has(p.uid));});
-  const T=P.tasks;sel=T[Math.min(i,T.length-1)]?.uid??null;render();}
-function sangria(dir){const t=byUid.get(sel);if(!t)return toast('Seleccioná una tarea (clic en su Id).');
-  const [i,j]=bloque(t);const T=P.tasks;
-  if(dir>0){const prev=T[i-1];if(!prev||prev.level<t.level)return toast('No se puede aplicar sangría: no hay una tarea superior que la contenga.');}
-  else if(t.level<=1)return;
-  cambiar(()=>{for(let k=i;k<j;k++){T[k].level+=dir;} for(let k=i;k<j;k++){const x=T[k];x._s=null; if(x.cons==='ASAP'&&!x.preds.length){x.cons='SNET';x.cd=x.start;}}});}
-function mover(dir){const t=byUid.get(sel);if(!t)return toast('Seleccioná una tarea (clic en su Id).');
-  const T=P.tasks;const [i,j]=bloque(t);
+// Quita las tareas de «del» (un Set de uid). Las que dependían de ellas heredan lo que las borradas tenían detrás (solo vínculos fin a comienzo).
+// Devuelve cuántas heredaron un vínculo, cuántas quedaron sin predecesora y cuántas perdieron un vínculo sin reemplazo.
+function quitarTareas(del,heredar){
+  const memo=new Map(),fc=p=>(p.type||'FC')==='FC',mas=l=>Math.max(0,l||0); // un adelanto valía contra la tarea borrada: no se hereda
+  const detras=u=>{if(memo.has(u))return memo.get(u);const r=[];memo.set(u,r);const t=byUid.get(u);
+    const pone=z=>{const y=r.find(y=>y.uid===z.uid&&y.sup===z.sup);if(!y)r.push(z);else if(z.lag>y.lag)y.lag=z.lag;}; // sin repetidos: por caminos cruzados crecerían sin límite
+    const sumar=(q,sup)=>{for(const p of q.preds)if(fc(p)){if(del.has(p.uid))for(const z of detras(p.uid))pone({...z,lag:z.lag+mas(p.lag)});else pone({uid:p.uid,lag:mas(p.lag),sup});}};
+    for(let q=t;q;q=q._parent)sumar(q,del.has(q.uid)?null:q); // los vínculos de sus resúmenes también la alcanzaban
+    if(t._sum)for(const q of P.tasks)if(q!==t&&esAncestro(t,q))sumar(q,null);
+    return r;};
+  let her=0,sin=0,per=0;
+  for(const x of P.tasks){if(del.has(x.uid)||!x.preds.some(p=>del.has(p.uid)))continue;
+    const np=x.preds.filter(p=>!del.has(p.uid)).map(p=>({...p}));let nuevo=false,pierde=false;
+    for(const p of x.preds){if(!del.has(p.uid))continue;let h=false;
+      if(heredar&&fc(p))for(const z of detras(p.uid)){const q=byUid.get(z.uid),lag=z.lag+mas(p.lag);
+        if(z.sup&&(z.sup===x||esAncestro(z.sup,x))||!q||q===x||esAncestro(q,x)||esAncestro(x,q))continue;h=true;
+        const ya=np.find(y=>y.uid===z.uid&&fc(y));if(!ya){np.push({uid:z.uid,lag});nuevo=true;}else if(lag>(ya.lag||0)){ya.lag=lag;nuevo=true;}}
+      if(!h)pierde=true;}
+    x.preds=np;
+    if(nuevo)her++;else if(!np.length){const H=hojasDe(x),libres=H.filter(y=>!y.preds.length); // conserva su fecha, y se ve como fijada
+      for(const y of libres){y.cons='SNET';y.cd=toISO(y._s);}
+      if(libres.length===H.length)sin++;else per++;}
+    if(pierde&&np.length)per++;}
+  P.tasks=P.tasks.filter(t=>!del.has(t.uid));return {her,sin,per};}
+function borrar(){const R=raices(),t=R[0];if(!t)return elegiUna();
+  const del=new Set(R.flatMap(x=>P.tasks.slice(...bloque(x)).map(y=>y.uid))),i=t._i,n=del.size;
+  if(!confirm(R.length>1?`¿Borrar las ${R.length} tareas elegidas${n>R.length?` y sus ${n-R.length} subtareas`:''}?`:n>1?`¿Borrar "${t.name}" y sus ${n-1} subtareas?`:`¿Borrar "${t.name}"?`))return;
+  const fechas=()=>new Map(P.tasks.filter(x=>!x._sum).map(x=>[x.uid,x._s+'/'+x._f])),antes=fechas();
+  let c;const ok=cambiar(()=>{c=quitarTareas(del,true);})||cambiar(()=>{c=quitarTareas(del,false);}); // si heredar dejara un ciclo que ya venía en el archivo, se borra sin heredar
+  if(ok){const f=fechas();let mv=0;for(const [u,v] of f)if(antes.has(u)&&antes.get(u)!==v)mv++;
+    const n1=(k,uno,mas)=>k?(k===1?'1 tarea '+uno:k+' tareas '+mas):'';
+    if(c.her+c.sin+c.per+mv)toast([n1(c.her,'pasó a depender de la anterior a la borrada','pasaron a depender de la anterior a la borrada'),
+      n1(c.sin,'quedó sin predecesora, con su fecha fijada','quedaron sin predecesora, con su fecha fijada'),
+      n1(c.per,'perdió un vínculo','perdieron un vínculo'),
+      n1(mv,'cambió de fecha','cambiaron de fecha')].filter(Boolean).join('. ')+'. Podés deshacerlo con Cmd+Z.');}
+  if(ok)selM.clear();const T=P.tasks;sel=T[Math.min(i,T.length-1)]?.uid??null;render();}
+function sangria(dir){const R=raices();if(!R.length)return elegiUna();const T=P.tasks,B=R.map(bloque);
+  // se resuelven en orden: la primera que entra en la etapa de arriba deja lugar a las que siguen
+  const niv=T.map(t=>t.level),mueve=new Set();
+  for(const [i,j] of B){if(dir>0?!(i>0&&niv[i-1]>=niv[i]):niv[i]<=1)continue;for(let k=i;k<j;k++){niv[k]+=dir;mueve.add(k);}}
+  if(!mueve.size){if(dir>0)toast('No se puede aplicar sangría: no hay una tarea superior que la contenga.');return;}
+  cambiar(()=>{for(const k of mueve){const x=T[k];x.level=niv[k];x._s=null;if(x.cons==='ASAP'&&!x.preds.length){x.cons='SNET';x.cd=x.start;}}});}
+function mover(dir){const R=raices();if(!R.length)return elegiUna();const T=P.tasks,t=R[0],i=t._i;let j=i;
+  for(const x of R){const [a,b]=bloque(x);if(a!==j||x.level!==t.level)return toast('Para mover varias juntas, elegí tareas seguidas y del mismo nivel.');j=b;}
   if(dir<0){let k=i-1;while(k>=0&&T[k].level>t.level)k--;if(k<0||T[k].level!==t.level)return;
     cambiar(()=>{const blk=T.splice(i,j-i);T.splice(k,0,...blk);});}
   else{if(j>=T.length||T[j].level!==t.level)return;const [a,b]=bloque(T[j]);
@@ -1115,19 +1532,25 @@ function sinVer(n){return String(n||'').replace(/\s+ver\s+\d+(\.\d+)?\s*$/i,'').
 function sufijo(v,f){return (f?' '+fechaArchivo():'')+(v?' '+verTexto(v):'');}
 function nombreGuardado(v){const f=nomOpc().fecha;return ((v||f)?sinVer(nombreBase())+sufijo(v,f):nombreBase())+'.json';}
 let verPendiente=null; // versión del guardado en curso; se confirma cuando el archivo queda escrito
-function confirmarVer(){if(verPendiente){P.ver={M:verPendiente.M,m:verPendiente.m,u:true};verPendiente=null;}}
-function datosConVer(v){const prev=P.ver;if(v)P.ver={M:v.M,m:v.m,u:true};const d=JSON.stringify(serial(),null,1);P.ver=prev;return d;}
+let histPend; // avance anotado en el guardado en curso: queda en el proyecto cuando el archivo está escrito
+function confirmarVer(){if(histPend)P.hist=histPend;histPend=undefined;if(verPendiente){P.ver={M:verPendiente.M,m:verPendiente.m,u:true};verPendiente=null;}}
+function datosConVer(v){const prev=P.ver,h=P.hist;if(v)P.ver={M:v.M,m:v.m,u:true};if(histPend)P.hist=histPend;const d=JSON.stringify(serial(),null,1);P.ver=prev;if(h)P.hist=h;else delete P.hist;return d;}
+// Al guardar se anota el avance del día en el propio archivo: es lo que dibuja el informe de evolución
+function anotarAvance(){const x=infoProyecto();if(!x||P.config.avance==='no'||x.hoyD>hoy())return P.hist;const f=toISO(x.hoyD);
+  return [...(P.hist||[]).filter(h=>h.f!==f),{f,a:Math.round(x.av*10)/10}].sort((a,b)=>a.f<b.f?-1:1).slice(-2000);}
 async function guardar(como){
+  if(arr)return toast('Terminá primero el arrastre de barras.');
   if(!await aplicarPendiente(true))return;
-  const v=verSiguiente();const nombre=nombreGuardado(v);verPendiente=v;
+  P.idp=P.idp||azar();histPend=anotarAvance();const v=verSiguiente();const nombre=nombreGuardado(v);verPendiente=v;
   let data=datosConVer(v);
   if(window.showSaveFilePicker){
     try{ let h=fileHandle;if(!h||como||v){h=await showSaveFilePicker({suggestedName:nombre,types:[{description:'Cronograma Gantt (.json)',accept:{'application/json':['.json']}}]});}
+      if(como&&fileName&&sinVer(h.name.replace(/\.json$/i,''))!==sinVer(fileName.replace(/\.(json|xml)$/i,'')))P.idp=azar(); // con otro nombre es otro proyecto: sus hitos no deben reemplazar a los del original
       fileHandle=h;P.archivo=h.name.replace(/\.(json|xml)$/i,'');data=datosConVer(v);
       const w=await h.createWritable();await w.write(data);await w.close();recienteWeb(h);
-      if(fileHandle!==h){if(demoAntes&&demoAntes.fileHandle===h){if(v)demoAntes.P.ver={M:v.M,m:v.m,u:true};demoAntes.fileName=h.name;demoAntes.dirty=false;pintarInicio();}verPendiente=null;toast('Guardado en '+h.name);return;} // se pasó a otro proyecto mientras se escribía
+      if(fileHandle!==h){if(demoAntes&&demoAntes.fileHandle===h){if(v)demoAntes.P.ver={M:v.M,m:v.m,u:true};if(histPend)demoAntes.P.hist=histPend;demoAntes.fileName=h.name;demoAntes.dirty=false;pintarInicio();}verPendiente=null;histPend=undefined;toast('Guardado en '+h.name);return;} // se pasó a otro proyecto mientras se escribía
       fileName=h.name;confirmarVer();guardado();render();toast('Guardado en '+fileName);
-    }catch(e){verPendiente=null;if(e.name!=='AbortError'){console.error(e);descargar(nombre,data,'application/json');}}
+    }catch(e){verPendiente=null;histPend=undefined;if(e.name!=='AbortError'){console.error(e);descargar(nombre,data,'application/json');}}
   } else if(esApp()){descargar(nombre,data,'application/json');} // la app de Mac confirma el nombre en __archivoGuardado
   else {descargar(nombre,data,'application/json');confirmarVer();if(!como){fileName=nombre;guardado();render();}toast('Se descargó '+(como?'como nuevo archivo':fileName)+' (este navegador no permite guardar directo; usá Chrome).');}
 }
@@ -1176,7 +1599,7 @@ function cargarTexto(txt,nombre,handle){filtro='';{const fi=document.getElementB
     const esCSV=/\.csv$/i.test(nombre)||(!/^\s*[<{]/.test(txt.replace(/^\uFEFF/,'')));
     if(/^\s*</.test(txt)||esCSV){P=normalizar(esCSV?importarCSV(txt,nombre):importarXML(txt));calPrep();derivarRestricciones();fileHandle=null;fileName='';P.archivo=nombre.replace(/\.(xml|csv)$/i,'');}
     else{P=normalizar(JSON.parse(txt));fileHandle=handle;fileName=nombre;P.archivo=nombre.replace(/\.json$/i,'');}
-    if(enDemo&&dirty)demoEdit=antes;enDemo=false;demoAntes=null;undo=[];redo=[];sel=null;recalcular();dirty=!CEL&&fileHandle===null&&!/\.json$/i.test(nombre);if(CEL)celInicio();if(enInicio)cerrarInicio();else render();autoguardar();$('zoom').value=P.view.zoom;toast('Abierto: '+nombre+(CEL||fileHandle?'':' (para guardarlo usá Guardar como…)'));return true;
+    if(enDemo&&dirty)demoEdit=antes;enDemo=false;demoAntes=null;undo=[];redo=[];sel=null;recalcular();dirty=!CEL&&fileHandle===null&&!/\.json$/i.test(nombre);if(CEL)celInicio();if(enInicio)cerrarInicio();else render();dejarOrigen();autoguardar();$('zoom').value=P.view.zoom;toast('Abierto: '+nombre+(CEL||fileHandle?'':' (para guardarlo usá Guardar como…)'));return true;
   }catch(e){console.error(e);
     ({P,fileHandle,fileName,dirty,undo,redo,sel,enDemo,demoAntes}=antes);calPrep();recalcular();if(enInicio)abrirInicio(inicioVuelve);render();
     toast('No se pudo leer el archivo: '+e.message);return false;}}
@@ -1187,7 +1610,7 @@ const XML_AUTO={id:'188743731',alias:'Avance automático',si:'Sí'};
 function exportarXML(){alDia();
   const T=P.tasks;const [a,b]=finProyecto();
   const dt=(d,h)=>toISO(d)+'T'+h;
-  const x=s=>esc(s).replace(/'/g,'&apos;');
+  const x=s=>esc(String(s??'').replace(/\v/g,'\n').replace(/[\x00-\x08\x0c\x0e-\x1f\ufffe\uffff]/g,'')).replace(/'/g,'&apos;');
   const resNames=[...new Set(T.flatMap(t=>t.resp?t.resp.split(';'):[]))];
   const resUid=new Map(resNames.map((n,i)=>[n,i+1]));
   const dur=d=>`PT${d*8}H0M0S`;
@@ -1218,6 +1641,7 @@ function exportarXML(){alDia();
     if(!t._sum&&t.pct>0){o+=`<ActualStart>${st}</ActualStart>`;if(t.pct>=100)o+=`<ActualFinish>${fi}</ActualFinish>`;}
     if(!t._sum&&t.cons==='SNET')o+=`<ConstraintType>4</ConstraintType><CalendarUID>-1</CalendarUID><ConstraintDate>${toDay(t.cd)<=s?dt(toDay(t.cd),'08:00:00'):st}</ConstraintDate>`;
     else o+=`<ConstraintType>0</ConstraintType><CalendarUID>-1</CalendarUID>`;
+    if(t.lim)o+=`<Deadline>${t.lim}T17:00:00</Deadline>`;
     if(t.notes)o+=`<Notes>${x(t.notes)}</Notes>`;
     for(const p of t.preds){const q=byUid.get(p.uid);if(!q)continue;o+=`<PredecessorLink><PredecessorUID>${q.uid}</PredecessorUID><Type>${{FF:0,FC:1,CF:2,CC:3}[p.type||'FC']}</Type><CrossProject>0</CrossProject><LinkLag>${(p.lag||0)*4800}</LinkLag><LagFormat>7</LagFormat></PredecessorLink>`;}
     if(t.auto&&!t._sum)o+=`<ExtendedAttribute><FieldID>${XML_AUTO.id}</FieldID><Value>${XML_AUTO.si}</Value></ExtendedAttribute>`;
@@ -1319,6 +1743,8 @@ function repEstado(C){const x=infoProyecto();if(!x)return repHead(C,'Estado del 
     ${at.map(z=>`<tr><td class="n">${esc(z.t.name)}</td><td class="n">${esc(z.t.resp)}</td><td>${f(z.t._f)}</td><td class="r">${z.e} %</td><td class="r">${z.t.pct} %</td><td class="r" style="color:${C.rj};font-weight:bold">−${z.e-z.t.pct} puntos</td></tr>`).join('')}</table>`:'<p class="vacio">No hay tareas atrasadas.</p>')+
     `<div class="nota">«Debería ir» es la parte de la duración de la tarea que ya transcurrió a la fecha. Se listan las tareas con 5 puntos o más de diferencia.</div>`;}
   else h+=`<p class="vacio">El seguimiento del avance está apagado (Proyecto ▸ Configuración del proyecto).</p>${blTxt?`<p>${blTxt}</p>`:''}`;
+  const lim=P.tasks.filter(pasaLimite).sort((a,b)=>toDay(a.lim)-toDay(b.lim));
+  if(lim.length)h+=repH3(C,`Pasan su fecha límite (${lim.length})`)+`<table>${repTh(C,[['Tarea'],['Responsable'],['Fecha límite'],['Fin previsto'],['Se pasa','r']])}${lim.map(t=>`<tr><td class="n">${esc(t.name)}</td><td class="n">${esc(t.resp)}</td><td>${f(toDay(t.lim))}</td><td>${f(t._f)}</td><td class="r" style="color:${C.rj};font-weight:bold">${txtPasa(t)}</td></tr>`).join('')}</table>`;
   h+=repH3(C,'Próximos hitos')+(hit.length?`<table>${repTh(C,[['Hito'],['Responsable'],['Fecha estimada'],['Línea base']])}
     ${hit.map(t=>`<tr><td class="n">◆ ${esc(t.name)}</td><td class="n">${esc(t.resp)}</td><td>${f(t._s)}</td><td>${t.bl&&t.bl.s?f(toDay(t.bl.s)):'—'}</td></tr>`).join('')}</table>`:'<p class="vacio">No hay hitos pendientes.</p>');
   if(S.length)h+=repH3(C,'Descripción del proyecto')+S.map(z=>`<p style="margin:0 0 7px;white-space:pre-wrap"><b>${esc(z.t)}.</b> ${esc(z.txt)}</p>`).join('');
@@ -1404,8 +1830,28 @@ function repHitos(C,txt){const f=d=>fmtDate(d,'ddmmaaaa'),hoyD=P.statusDate?toDa
   const n=[conAv?'Un hito está cumplido cuando su avance es 100 %.':'',conBl?`Desvío: diferencia con la línea base, en ${unDias()}.`:''].filter(Boolean).join(' ');
   return h+(n?`<div class="nota">${n}</div>`:'')+'</div>'+repFoot();}
 
+// Evolución: lo anotado en cada guardado contra lo previsto por la línea base o, si no hay, por las fechas de hoy
+function previstoAl(d){let w=0,a=0;for(const t of P.tasks){if(t._sum)continue;const b=t.bl&&t.bl.f&&P.config.avance==='base'?t.bl:null,s=b?toDay(b.s):t._s,f=b?toDay(b.f):t._f,dur=b&&b.d!=null?b.d:t.dur,p=Math.max(dur,dur===0?0:1);
+    w+=p;a+=p*(d<s?0:d>=f?1:lapso(s,d)/Math.max(1,lapso(s,f)));}
+  return w?a/w*100:0;}
+function repEvol(C){const f=d=>fmtDate(d,'ddmmaaaa'),x=infoProyecto();let h=repHead(C,'Evolución del avance','Avance real contra lo previsto')+'<div class="rbody">';
+  if(!x)return h+'<p class="vacio">El proyecto no tiene tareas.</p></div>'+repFoot();
+  if(P.config.avance==='no')return h+'<p class="vacio">El seguimiento del avance está apagado (Proyecto ▸ Configuración del proyecto).</p></div>'+repFoot();
+  const hy=toISO(x.hoyD),HI=(P.hist||[]).filter(z=>z.f<=hy),conBl=P.config.avance==='base'&&P.tasks.some(t=>!t._sum&&t.bl&&t.bl.f),R=[...(P.hist||[]).filter(z=>z.f<hy).map(z=>({d:toDay(z.f),a:z.a})),{d:x.hoyD,a:x.av}],pv=previstoAl(corteAvance()),dif=Math.round(x.av)-Math.round(pv);
+  let a=x.a,b=x.b;if(conBl)for(const t of P.tasks)if(!t._sum&&t.bl&&t.bl.f){a=Math.min(a,toDay(t.bl.s));b=Math.max(b,toDay(t.bl.f));}
+  const a0=Math.min(a,R[0].d),b0=Math.max(b,x.hoyD,a0+1),W=742,H=300,L=44,D=96,T=14,B=26,X=d=>L+(d-a0)/(b0-a0)*(W-L-D),Y=v=>T+(100-v)/100*(H-T-B),n1=v=>v.toFixed(1);
+  let g='';for(const v of [0,25,50,75,100])g+=`<line x1="${L}" x2="${W-D}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e4e2ea"/><text x="${L-7}" y="${Y(v)+4}" text-anchor="end" fill="#5d5868">${v} %</text>`;
+  const dias=b0-a0,u=dias>1300?'year':dias>430?'quarter':dias>45?'month':'week';let ult=-99;for(let d=uIni(u,a0);d<=b0;d=uSig(u,d)){if(d<a0||X(d)-ult<46)continue;ult=X(d);const y=ymd(d);g+=`<text x="${n1(X(d))}" y="${H-7}" text-anchor="middle" fill="#5d5868">${u==='year'?y.y:u==='week'?fmtDate(d,'ddmm'):MES[y.m-1]+' '+String(y.y).slice(2)}</text>`;}
+  const pas=Math.max(1,Math.floor(dias/160));let pl='';for(let d=a0;;d=Math.min(b0,d+pas)){pl+=(pl?'L':'M')+n1(X(d))+' '+n1(Y(previstoAl(d-(d===b0?0:1))));if(d>=b0)break;}
+  const xr=X(x.hoyD),yr=Y(x.av),lado=xr>W-D-90;
+  g+=`<path d="${pl}" fill="none" stroke="#7a828e" stroke-width="2" stroke-dasharray="6 5"/><path d="${R.map((z,i)=>(i?'L':'M')+n1(X(z.d))+' '+n1(Y(z.a))).join('')}" fill="none" stroke="${C.a}" stroke-width="2.5"/>${R.length<40?R.slice(0,-1).map(z=>`<circle cx="${n1(X(z.d))}" cy="${n1(Y(z.a))}" r="2.5" fill="${C.a}"/>`).join(''):''}<circle cx="${n1(xr)}" cy="${n1(yr)}" r="5" fill="${C.a}" stroke="#fff" stroke-width="2"/><text x="${n1(xr+(lado?-10:10))}" y="${n1(Math.min(H-B-6,yr+18))}" text-anchor="${lado?'end':'start'}" font-weight="bold" fill="#1d1b22">Real: ${Math.round(x.av)} %</text><text x="${W-D+7}" y="${Y(100)+4}" font-weight="bold" fill="#1d1b22">Previsto</text>`;
+  h+='<div class="kpis">'+repKpi(C,'Avance real',Math.round(x.av)+' %')+repKpi(C,'Avance previsto',Math.round(pv)+' %',conBl?'según la línea base':'según las fechas de hoy')+repKpi(C,'Diferencia',dif===0?'0':`${sg(dif)} ${Math.abs(dif)===1?'punto':'puntos'}`,dif<0?'por debajo de lo previsto':dif>0?'por encima de lo previsto':'igual a lo previsto',dif<-4?C.rj:dif>4?C.vd:null)+repKpi(C,'Días anotados',HI.length,HI.length?'desde el '+f(toDay(HI[0].f)):'todavía ninguno')+'</div>';
+  h+=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;font:11px Arial" role="img" aria-label="Avance real ${Math.round(x.av)} % y previsto ${Math.round(pv)} %">${g}</svg>`;
+  if(HI.length){const U=HI.slice(-12).reverse();h+=repH3(C,HI.length>12?'Últimos 12 días anotados':'Días anotados')+`<table>${repTh(C,[['Fecha'],['Real','r'],['Previsto','r'],['Diferencia','r']])}${U.map(z=>{const p=Math.round(previstoAl(toDay(z.f)-(P.statusDate===z.f?0:1))),q=Math.round(z.a)-p;return `<tr><td>${f(toDay(z.f))}</td><td class="r">${Math.round(z.a)} %</td><td class="r">${p} %</td><td class="r">${sg(q)} ${Math.abs(q)===1?'punto':'puntos'}</td></tr>`;}).join('')}</table>`;}
+  return h+`<div class="nota">Cada vez que guardás, Cronosimple anota el avance del día dentro del archivo del proyecto. No se puede reconstruir lo anterior a la primera anotación.${conBl?'':' Sin línea base, lo previsto sale de las fechas actuales: si las corrés, la línea también se mueve. Para comparar contra el plan original, usá Proyecto ▸ Establecer línea base.'}</div></div>`+repFoot();}
+
 function informeHTML(){alDia();const C=repColores();
-  return repK==='cambios'?repCambios(C):repK==='ruta'?repRuta(C):repK==='prox'?repProx(C,repN):repK==='hitos'?repHitos(C,repTxt.trim()):repEstado(C);}
+  return repK==='cambios'?repCambios(C):repK==='ruta'?repRuta(C):repK==='prox'?repProx(C,repN):repK==='hitos'?repHitos(C,repTxt.trim()):repK==='evol'?repEvol(C):repEstado(C);}
 function abrirInforme(k){if(k)repK=k;$('repSel').value=repK;$('repN').value=String(repN);$('repPer').style.display=repK==='prox'?'':'none';$('repFil').style.display=repK==='hitos'?'':'none';if($('repTxt').value!==repTxt)$('repTxt').value=repTxt;
   $('repBody').innerHTML=`<div class="rpage">${informeHTML()}</div>`;$('repBody').scrollTop=0;$('repDlg').classList.add('on');}
 function imprimirInforme(pdf){
@@ -1413,7 +1859,7 @@ function imprimirInforme(pdf){
   document.getElementById('print-root').innerHTML=`<div class="rpage">${informeHTML()}</div>`;
   if(pdf)toast(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.printer?'En el cuadro de impresión, abrí el menú «PDF» (abajo a la izquierda) y elegí «Guardar como PDF».':'En el cuadro de impresión, en «Destino», elegí «Guardar como PDF».');
   // El nombre del PDF sale del título del documento: se le agrega el informe y la fecha para no pisar los anteriores
-  const inf={estado:'EP',cambios:'CLB',ruta:'RCH',prox:'P'+repN,hitos:'H'}[repK]||'Informe'; // iniciales del informe (pedido de Hernán)
+  const inf={estado:'EP',cambios:'CLB',ruta:'RCH',prox:'P'+repN,hitos:'H',evol:'EA'}[repK]||'Informe'; // iniciales del informe (pedido de Hernán)
   const y=ymd(hoy()),nom=`${nombreBase()} - ${inf} - ${y.y}-${String(y.m).padStart(2,'0')}-${String(y.d).padStart(2,'0')}`.replace(/[\/:]/g,'-');
   setTimeout(()=>{document.title=nom;window.print();setTimeout(()=>{tituloVentana();},1500);},pdf?400:0);}
 
@@ -1439,26 +1885,28 @@ function dialogoHoras(){const {M,meses}=horasPorResponsable();const MES=['ene','
   document.getElementById('calDlg').classList.add('on');}
 
 /* ---- CSV (Excel) ---- */
-const CSV_COLS=[['id','Id'],['nivel','Nivel'],['name','Nombre de tarea'],['dur','Duración (días)'],['start','Comienzo'],['finish','Fin'],['pct','% completado'],['preds','Predecesoras'],['resp','Responsable'],['horas','Horas'],['holg','Holgura (días)']];
+const CSV_COLS=[['id','Id'],['nivel','Nivel'],['name','Nombre de tarea'],['dur','Duración (días)'],['start','Comienzo'],['finish','Fin'],['lim','Fecha límite'],['pct','% completado'],['preds','Predecesoras'],['resp','Responsable'],['horas','Horas'],['holg','Holgura (días)'],['notes','Notas']];
 function exportarCSV(){
   const q=v=>{v=v==null?'':String(v);return /[;"\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
   const conBL=P.tasks.some(t=>t.bl&&t.bl.s);
-  const cc=CSV_COLS.filter(c=>!oculta(c[0])); const conBL2=conBL&&P.config.avance==='base';
+  const cc=CSV_COLS.filter(c=>!oculta(c[0])&&(!['lim','notes'].includes(c[0])||P.tasks.some(t=>t[c[0]]))); const conBL2=conBL&&P.config.avance==='base';
   const head=cc.map(c=>c[1]).concat(conBL2?['Comienzo LB','Fin LB']:[]);
   const L=[head.map(q).join(';')];
   for(const t of visibles(false)){const d=t._sum?t._dur:t.dur;
-    const V={id:t._id,nivel:t.level,name:t.name,dur:d+(t.est?'?':''),start:fmtDate(t._s,'ddmmaaaa'),finish:fmtDate(t._f,'ddmmaaaa'),pct:Math.round(t._sum?t._pct:t.pct),preds:predTxt(t),resp:t.resp,horas:t._h?String(Math.round(t._h*10)/10).replace('.',','):'',holg:t._holg??''};
+    const V={id:t._id,nivel:t.level,name:t.name,dur:d+(t.est?'?':''),start:fmtDate(t._s,'ddmmaaaa'),finish:fmtDate(t._f,'ddmmaaaa'),pct:Math.round(t._sum?t._pct:t.pct),preds:predTxt(t),resp:t.resp,lim:t.lim?fmtDate(toDay(t.lim),'ddmmaaaa'):'',notes:t.notes||'',horas:t._h?String(Math.round(t._h*10)/10).replace('.',','):'',holg:t._holg??''};
     const r=cc.map(c=>V[c[0]]);
     if(conBL2)r.push(t.bl&&t.bl.s?fmtDate(toDay(t.bl.s),'ddmmaaaa'):'',t.bl&&t.bl.f?fmtDate(toDay(t.bl.f),'ddmmaaaa'):'');
     L.push(r.map(q).join(';'));}
   return '\uFEFF'+L.join('\r\n')+'\r\n';}
 function guardarCSV(){const n=nombreBase()+'.csv';descargar(n,exportarCSV(),'text/csv;charset=utf-8');toast('Exportado '+n+'. Se abre con Excel o Numbers.');}
-function leerCSV(txt){txt=txt.replace(/^\uFEFF/,'');
-  const l0=txt.split(/\r?\n/)[0]; const sep=[';','\t',','].map(s=>[s,l0.split(s).length]).sort((a,b)=>b[1]-a[1])[0][0];
+function leerCSV(txt,sepFijo){txt=txt.replace(/^\uFEFF/,'');
+  const l0=txt.split(/\r?\n/)[0]; const sep=sepFijo||[';','\t',','].map(s=>[s,l0.split(s).length]).sort((a,b)=>b[1]-a[1])[0][0];
+  // Las comillas encierran una celda solo si están en sus dos puntas: «Caño 3" acero» o «"core" de red» son texto
+  let sinCierre=false;const cerrada=i=>{if(sinCierre)return false;for(let j=i+1;j<txt.length;j++)if(txt[j]==='"'){if(txt[j+1]==='"'){j++;continue;}let k=j+1;while(txt[k]===' '&&sep!==' ')k++;return k>=txt.length||txt[k]===sep||txt[k]==='\n'||txt[k]==='\r';}sinCierre=true;return false;};
   const rows=[];let row=[],v='',inq=false;
   for(let i=0;i<txt.length;i++){const ch=txt[i];
     if(inq){if(ch==='"'){if(txt[i+1]==='"'){v+='"';i++;}else inq=false;}else v+=ch;}
-    else if(ch==='"')inq=true; else if(ch===sep){row.push(v);v='';}
+    else if(ch==='"'&&v.trim()===''&&cerrada(i)){inq=true;v='';} else if(ch===sep){row.push(v);v='';}
     else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&txt[i+1]==='\n')i++;row.push(v);rows.push(row);row=[];v='';}
     else v+=ch;}
   if(v!==''||row.length){row.push(v);rows.push(row);}
@@ -1469,7 +1917,7 @@ function importarCSV(txt,nombre){
   const col=(...nn)=>H.findIndex(h=>nn.includes(h));
   const cI=col('id','n','nro','numero'),cL=col('nivel','level','esquema'),cN=col('nombre de tarea','nombre','tarea','task name','name'),
     cD=col('duracion','duration','dias'),cS=col('comienzo','inicio','start','fecha de inicio'),cF=col('fin','finish','fecha de fin'),
-    cP=col('% completado','%','avance','% complete','porcentaje'),cR=col('predecesoras','predecessors'),cRe=col('responsable','responsables','recurso','recursos','resource names'),cH=col('horas','trabajo','work','hours');
+    cP=col('% completado','%','avance','% complete','porcentaje'),cR=col('predecesoras','predecessors'),cRe=col('responsable','responsables','recurso','recursos','resource names'),cH=col('horas','trabajo','work','hours'),cLi=col('fecha limite','deadline'),cNo=col('notas','notes');
   if(cN<0)throw new Error('falta la columna «Nombre de tarea»');
   const fecha=s=>{s=(s||'').trim();if(!s)return null;let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return toDay(`${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}`);
     m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);if(!m)return null;let y=+m[3];if(y<100)y+=2000;return toDay(`${y}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`);};
@@ -1481,6 +1929,7 @@ function importarCSV(txt,nombre){
     if(s==null)s=ult; if(isNaN(dur))dur=f!=null?Math.max(0,f-s+1):1; ult=s;
     const t={uid,name,level:lv,_esSum:false,dur,est,start:toISO(s),cons:'SNET',cd:toISO(s),pct:Math.min(100,Math.max(0,parseInt(g(cP))||0)),preds:[],resp:g(cRe),_pt:g(cR)};
     {const h=parseFloat(g(cH).replace(/\./g,'').replace(',','.'));if(h>0)t.horas=h;}
+    {const l=fecha(g(cLi));if(l!=null)t.lim=toISO(l);if(g(cNo))t.notes=g(cNo);}
     tasks.push(t); porId.set(cI>=0&&g(cI)?g(cI):String(uid),uid);});
   for(let i=0;i<tasks.length;i++){const t=tasks[i];if(t.level>(i?tasks[i-1].level+1:1))t.level=i?tasks[i-1].level+1:1;}
   for(const t of tasks){for(const part of t._pt.split(/[;,]/).map(s=>s.trim()).filter(Boolean)){
@@ -1532,6 +1981,53 @@ function generarPNG(listo){const r=exportarSVG();if(!r){toast('No hay tareas par
 function bajarPNG(n,bl){descargar(n,bl,'image/png');toast('Exportada la imagen '+n+'.');}
 function guardarPNG(){generarPNG(bajarPNG);}
 
+/* ---- Copia para compartir ----
+   Una página que no depende de Cronosimple ni de internet: solo lleva lo elegido, ya dibujado. No incluye horas, línea base ni descripción. */
+const azar=()=>[...crypto.getRandomValues(new Uint8Array(9))].map(n=>(n%36).toString(36)).join('');
+function htmlCompartir(o){alDia();const nonce=azar(),T=P.tasks,x=infoProyecto(),[a,b]=finProyecto(),W=b+1-a,pos=d=>((d-a)/W*100).toFixed(2),col=new Set(P.view.collapsed),hy=x.hoyD,f=d=>fmtDate(d);
+  const u=W>1300?'year':W>430?'quarter':W>45?'month':'week';let esc_='';for(let d=uIni(u,a),ult=-99;d<=b;d=uSig(u,d)){const q=Math.max(d,a),z=ymd(d);if(+pos(q)-ult<7)continue;ult=+pos(q);esc_+=`<i style="left:${pos(q)}%">${u==='year'?z.y:u==='week'?fmtDate(d,'ddmm'):MES[z.m-1]+' '+String(z.y).slice(2)}</i>`;}
+  const linea=hy>=a&&hy<=b?`<u style="left:${pos(hy+.5)}%"></u>`:'',tit=P.title||nombreBase();
+  const filas=T.map(t=>{const st=estilo(t),pct=Math.round(t._sum?t._pct:t.pct),c=esc(st.bar||'#4a7fd0'),r=t.resp?t.resp.split(';').join(', '):'';
+    const barra=t._dur===0&&!t._sum?`<q style="left:${pos(t._s+.5)}%;background:${c}"></q>`:`<s style="left:${pos(t._s)}%;width:${Math.max(.6,(t._f+1-t._s)/W*100).toFixed(2)}%;--c:${c}">${o.av?`<b style="width:${pct}%"></b>`:''}</s>`;
+    return `<tr data-n="${t.level}" class="${t._sum?'e':''}${t._sum&&col.has(t.uid)?' z':''}"><td class="n" style="padding-left:${8+(t.level-1)*14}px">${t._sum?`<button aria-label="Plegar o desplegar">▾</button>`:t._dur===0?'◆ ':''}${esc(t.name)}${o.no&&t.notes?`<small>${esc(t.notes)}</small>`:''}</td><td class="f">${f(t._s)}</td><td class="f">${f(t._f)}</td>${o.re?`<td class="r">${esc(r)}</td>`:''}${o.av?`<td class="p">${pct} %</td>`:''}<td class="g"><div>${linea}${barra}</div></td></tr>`;}).join('\n');
+  return `<!DOCTYPE html>
+<html lang="es-AR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'"><title>${esc(tit)}</title>
+<style>*{box-sizing:border-box}body{margin:0;font:14px/1.4 -apple-system,"Segoe UI",Arial,sans-serif;color:#1d2330;background:#fff}header{padding:16px 20px 12px;border-bottom:3px solid #4b3f72}h1{font-size:20px;margin:0 0 4px;overflow-wrap:anywhere}header p{margin:0;color:#4a5160}
+table{width:100%;border-collapse:collapse}th{position:sticky;top:0;z-index:3;background:#f0f2f5;text-align:left;font-size:12px;padding:7px 8px;border-bottom:1px solid #9aa3ad}td{padding:6px 8px;border-bottom:1px solid #eceef1;vertical-align:top}.f,.p{white-space:nowrap}.p{text-align:right}.n{overflow-wrap:anywhere;min-width:220px}.r{overflow-wrap:anywhere;max-width:160px}
+.e td{background:#eef3fa;font-weight:600}.n button{border:0;background:none;font:inherit;padding:0 5px 0 0;cursor:pointer;min-width:20px}.n small{display:block;white-space:pre-wrap;color:#4a5160;font-weight:400;font-size:12.5px;margin-top:2px}
+.g{width:46%;padding-left:0;padding-right:14px}.g div{position:relative;height:18px}th.g div{height:15px}th.g i{position:absolute;font-style:normal;font-weight:400;white-space:nowrap;border-left:1px solid #b9bec5;padding-left:3px}
+.g s{position:absolute;top:4px;height:10px;border-radius:2px;overflow:hidden;text-decoration:none}.g s::before{content:"";position:absolute;inset:0;background:var(--c);opacity:${o.av?'.4':'1'}}.g s b{position:absolute;left:0;top:0;bottom:0;background:var(--c)}.g q{position:absolute;top:4px;width:10px;height:10px;margin-left:-5px;transform:rotate(45deg);quotes:none}td.g{clip-path:inset(0 -8px)}.g u{position:absolute;top:-400px;bottom:-400px;width:2px;background:#e0a800}
+footer{padding:12px 20px 24px;color:#5a6270;font-size:12px}
+@media(max-width:700px){thead{display:none}table,tbody{display:block}tr{display:flex;flex-wrap:wrap;gap:0 12px;padding:8px 12px;border-bottom:1px solid #e3e6ea}tr.e{background:#eef3fa}td{border:0;padding:1px 0;background:none!important}.n{flex:1 0 100%;min-width:0;font-size:15px}.f{color:#4a5160;font-size:13px}.f+.f::before{content:"al "}.r{color:#4a5160;font-size:13px}.p{margin-left:auto}.g{flex:1 0 100%;padding:3px 0}.n button{min-width:36px;min-height:36px}}
+tr[hidden]{display:none!important}@media print{th{position:static}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}<\/style><\/head><body>
+<header><h1>${esc(tit)}</h1><p>${P.empresa?esc(P.empresa)+' · ':''}Del ${f(a)} al ${f(b)}${o.av?` · avance ${Math.round(x.av)} %`:''} · <b>estado al ${f(hy)}</b></p></header>
+<table><thead><tr><th>Tarea</th><th>Comienzo</th><th>Fin</th>${o.re?'<th>Responsable</th>':''}${o.av?'<th>Avance</th>':''}<th class="g"><div>${esc_}</div></th></tr></thead><tbody>
+${filas}
+</tbody></table>
+<footer>Copia de solo lectura: muestra el cronograma como estaba el ${f(hy)}.${linea?' La línea amarilla marca ese día.':''} Hecha con Cronosimple ${VERSION_APP} · Siches Labs</footer>
+<script nonce="${nonce}">(function(){var R=[].slice.call(document.querySelectorAll('tbody tr'));function v(){var c=0;R.forEach(function(r){var n=+r.dataset.n;if(c&&n>c){r.hidden=true;return}c=0;r.hidden=false;var b=r.querySelector('button'),z=r.classList.contains('z');if(b){b.textContent=z?'▸':'▾';b.setAttribute('aria-expanded',!z)}if(z)c=n})}
+document.querySelector('tbody').addEventListener('click',function(e){var b=e.target.closest('button');if(b){b.closest('tr').classList.toggle('z');v()}});v()})()<\/script><\/body><\/html>`;}
+function dialogoCompartir(){if(!P.tasks.length)return toast('Todavía no hay tareas para compartir.');const op=(id,t,on)=>`<label class="op"><input type="checkbox" id="${id}"${on?' checked':''}> ${t}</label>`;
+  $('compBody').innerHTML='Un archivo que se abre en cualquier navegador, también en el celular. Quien lo recibe lo consulta, pero no lo modifica.<div style="margin-top:10px">'+(oculta('resp')?'':op('cmRe','Responsables',true))+(oculta('pct')?'':op('cmAv','Porcentaje de avance',true))+(P.tasks.some(t=>t.notes)?op('cmNo','Notas de las tareas',false):'')+`</div><div class="caja">Lleva todas las tareas y muestra el estado al ${fmtDate(P.statusDate?toDay(P.statusDate):hoy())}. Si después cambiás el cronograma, hay que enviar otra copia.</div>`;
+  $('compDlg').classList.add('on');$('compSi').focus();}
+function crearCompartir(){const v=id=>!!($(id)||{}).checked,n=nombreBase()+' - para compartir.html';descargar(n,htmlCompartir({re:v('cmRe'),av:v('cmAv'),no:v('cmNo')}),'text/html;charset=utf-8');$('compDlg').classList.remove('on');toast('Se creó '+n+'.');}
+
+/* ---- Hitos para el calendario (.ics, RFC 5545) ---- */
+const hitosICS=()=>{alDia();return P.tasks.filter(t=>!t._sum&&t._dur===0&&!(P.config.avance!=='no'&&t.pct>=100)).sort((a,b)=>a._s-b._s);};
+function exportarICS(aviso){const z=s=>String(s).replace(/\v/g,'\n').replace(/[\x00-\x08\x0c\x0e-\x1f\x7f]/g,'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/([;,])/g,'\\$1'),d=x=>toISO(x).replace(/-/g,''),ya=new Date(),sello=ya.toISOString().replace(/[-:]|\.\d+/g,'');
+  const enc=new TextEncoder(),dobla=l=>{let o='',c=0;for(const ch of l){const n=enc.encode(ch).length;if(c+n>73){o+='\r\n ';c=1;}o+=ch;c+=n;}return o;}; // renglones de hasta 75 octetos
+  if(!P.idp){P.idp=azar();if(!enDemo){marcar();render();}} // identificador propio del proyecto: el mismo hito lleva siempre el mismo, aunque cambie el nombre del archivo
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Siches Labs//Cronosimple '+VERSION_APP+'//ES','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+  for(const t of hitosICS()){L.push('BEGIN:VEVENT',`UID:${P.idp}-${t.uid}@cronosimple`,'DTSTAMP:'+sello,'SEQUENCE:'+Math.floor(ya/6e4),'DTSTART;VALUE=DATE:'+d(t._s),'DTEND;VALUE=DATE:'+d(t._s+1),'SUMMARY:'+z('◆ '+t.name),
+      'DESCRIPTION:'+z([P.title||nombreBase(),t._parent&&t._parent.level>1?t._parent.name:'',P.config.recursos!=='no'&&t.resp?'Responsable: '+t.resp.split(';').join(', '):''].filter(Boolean).join('\n')),'TRANSP:TRANSPARENT');
+    if(aviso)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+z(t.name),'TRIGGER:-PT15H','END:VALARM'); // el evento es de día entero: 15 horas antes son las 9 del día anterior
+    L.push('END:VEVENT');}
+  return [...L,'END:VCALENDAR'].map(dobla).join('\r\n')+'\r\n';}
+function dialogoICS(){const n=hitosICS().length;$('icsSi').disabled=!n;
+  $('icsBody').innerHTML=n?`Crea un archivo con ${n===1?'el hito pendiente':`los ${n} hitos pendientes`} del proyecto, que se abre con el Calendario del iPhone o la Mac, Google Calendar u Outlook.<label class="op"><input type="checkbox" id="icAv" checked> Recordatorio un día antes, a las 9</label><div class="caja">Si después cambian las fechas, hay que crear el archivo otra vez e importarlo de nuevo.</div>`:'No hay hitos pendientes. Un hito es una tarea con duración 0: marca un momento, como una entrega o un cobro.';
+  $('icsDlg').classList.add('on');$(n?'icsSi':'icsNo').focus();}
+function crearICS(){const n=nombreBase()+' - hitos.ics';descargar(n,exportarICS($('icAv').checked),'text/calendar;charset=utf-8');$('icsDlg').classList.remove('on');toast('Se creó '+n+'.');}
+
 /* ---- Importar XML de Microsoft Project ---- */
 function importarXML(txt){
   const doc=new DOMParser().parseFromString(txt,'text/xml');
@@ -1554,6 +2050,7 @@ function importarXML(txt){
     {const w=hrs(g(e,'Work')||'');if(w>0)t.horas=Math.round(w*10)/10;}
     if(conAuto&&kids(e,'ExtendedAttribute').some(a=>g(a,'FieldID')===XML_AUTO.id&&g(a,'Value')===XML_AUTO.si))t.auto=true;
     const n=g(e,'Notes');if(n)t.notes=n;
+    const li=(g(e,'Deadline')||'').slice(0,10);if(fechaISO(li))t.lim=li;
     const bl=kids(e,'Baseline').find(b=>g(b,'Number')==='0');
     if(bl&&g(bl,'Start'))t.bl={s:g(bl,'Start').slice(0,10),f:(g(bl,'Finish')||g(bl,'Start')).slice(0,10),d:Math.round(hrs(g(bl,'Duration'))*60/mpd)};
     tasks.push(t);}
@@ -1693,6 +2190,7 @@ function dialogoImpresion(){const s=P.print;
   <div class="fr"><label>Período del Gantt</label><select id="pRango"><option value="auto"${s.rango==='auto'?' selected':''}>Todo el proyecto</option><option value="man"${s.rango==='man'?' selected':''}>Desde / hasta</option></select>
     <input type="text" id="pDesde" value="${esc(s.desde)}" placeholder="DD/MM/AAAA" style="width:100px;flex:0"> <input type="text" id="pHasta" value="${esc(s.hasta)}" placeholder="DD/MM/AAAA" style="width:100px;flex:0"></div>
   <div class="fr"><label>Primera página</label><label style="min-width:0"><input type="checkbox" id="pInfo"${s.infoPag?' checked':''}> incluir «Información del proyecto» (fechas, avance y descripción)</label></div>
+  <div class="fr"><label>Al final</label><label style="min-width:0"><input type="checkbox" id="pNotas"${s.notas?' checked':''}> incluir las notas de las tareas</label></div>
   <div class="fr"><label>Filas</label><label style="min-width:0"><input type="checkbox" id="pCol"${s.respetarContraidos?' checked':''}> ocultar las subtareas de los resúmenes contraídos</label></div>
   <div class="hint">Solo la tabla: ocupa todo el ancho y el período del Gantt no se usa. Solo el Gantt: la tabla muestra únicamente Id y nombre, sin perder las columnas elegidas para los otros modos. El Gantt se ajusta siempre al ancho de la página (no se corta en hojas a lo ancho). En Chrome, en el cuadro de impresión dejá "Márgenes: predeterminados" y "Escala: predeterminada"; para PDF elegí "Guardar como PDF".</div>`;
   document.getElementById('prDlg').classList.add('on');modoDlg();hfVista();}
@@ -1715,7 +2213,7 @@ function leerDialogo(){const s=P.print;const antes=JSON.stringify(s);const v=id=
   s.enc={l:v('eL'),c:v('eC'),r:v('eR')};s.pie={l:v('fL'),c:v('fC'),r:v('fR')};
   s.logoPos=v('pLogoPos');s.logoMm=+v('pLogoMm')||10;
   s.cols=['name',...s.cols.filter(oculta),...[...document.querySelectorAll('.pc:checked')].map(x=>x.value)].filter((k,i,a)=>a.indexOf(k)===i);s.cols=COLS.map(c=>c.k).filter(k=>s.cols.includes(k));
-  s.tablaPct=Math.max(10,Math.min(90,+v('pTw')||38));s.rango=v('pRango');s.desde=v('pDesde');s.hasta=v('pHasta');s.respetarContraidos=document.getElementById('pCol').checked;s.infoPag=document.getElementById('pInfo').checked;
+  s.tablaPct=Math.max(10,Math.min(90,+v('pTw')||38));s.rango=v('pRango');s.desde=v('pDesde');s.hasta=v('pHasta');s.respetarContraidos=document.getElementById('pCol').checked;s.infoPag=document.getElementById('pInfo').checked;s.notas=$('pNotas').checked;
   if(JSON.stringify(s)!==antes)marcar();else autoguardar();}
 document.getElementById('prBody').addEventListener('click',e=>{
   if(e.target.id==='pLogo'){leerDialogo();document.getElementById('logoIn').click();}
@@ -1724,6 +2222,15 @@ document.getElementById('logoIn').addEventListener('change',e=>{const f=e.target
 
 function tokens(s,pag,tot){const F=P.format;return esc(s).replace(/\{empresa\}/g,esc(P.empresa)).replace(/\{proyecto\}/g,esc(P.title)).replace(/\{archivo\}/g,esc(nombreBase()))
   .replace(/\{fecha\}/g,fmtDate(hoy())).replace(/\{version\}/g,'Cronosimple '+VERSION_APP).replace(/\{fecha_estado\}/g,fmtDate(P.statusDate?toDay(P.statusDate):hoy())).replace(/\{pagina\}/g,pag).replace(/\{paginas\}/g,tot).replace(/\{([^{}]*)\}/g,'$1');} // llaves sobrantes: se muestra el texto
+// Notas de las tareas que se imprimen, repartidas en páginas según su alto real
+function paginasNotas(rows,cw,alto,ff){const partes=[];
+  for(const t of rows)if(t.notes){const tit=`<b>${t._id} · ${esc(t.name)}</b>`;let p=true;
+    for(const l of t.notes.split('\n'))for(const tr of l.match(/[\s\S]{1,600}(?:\s|$)|[\s\S]{1,600}/g)||['']){partes.push(`<div class="ps" style="margin:${p?'2.4mm':0} 0 0">${p?tit:''}<div style="overflow-wrap:anywhere">${esc(tr)||'&nbsp;'}</div></div>`);p=false;}}
+  if(!partes.length)return [];
+  const cab='<h5>Notas de las tareas</h5>',m=document.createElement('div');m.className='pinfo';m.style.cssText=`position:absolute;visibility:hidden;left:0;top:0;width:${cw}mm;font-family:'${ff}';font-size:10pt`;
+  $('print-root').appendChild(m);const tope=(alto-2)*96/25.4,out=[];let ac=cab;
+  for(const x of partes){m.innerHTML=ac+x;if(m.scrollHeight>tope&&ac!==cab){out.push(ac);ac=cab+x;}else ac+=x;}
+  m.remove();out.push(ac);return out;}
 function construirImpresion(minEnc=0,minPie=0,intento=0){
   const s=P.print,F=P.format;const PT=0.3528;
   let [pw,ph]=PAPEL[s.papel]||PAPEL.A4; if(s.orient==='apaisado')[pw,ph]=[ph,pw];
@@ -1759,7 +2266,7 @@ function construirImpresion(minEnc=0,minPie=0,intento=0){
   const pags=[];for(let i=0;i<rows.length;i+=porPag)pags.push(rows.slice(i,i+porPag));
   const statusDay=P.statusDate?toDay(P.statusDate):hoy();
   const df=F.dateFmt;
-  const cellTxt=(t,k)=>{switch(k){case'id':return t._id;case'name':return esc(t.name);case'dur':return durTxt(t);case'start':return fmtDate(t._s,df);case'finish':return fmtDate(t._f,df);
+  const cellTxt=(t,k)=>{switch(k){case'id':return t._id;case'name':return esc(t.name);case'dur':return durTxt(t);case'start':return fmtDate(t._s,df);case'finish':return fmtDate(t._f,df);case'lim':return t.lim?fmtDate(toDay(t.lim),df):'';
     case'pct':return Math.round(t._pct)+'%';case'preds':return predTxt(t);
     case'resp':return esc(t.resp);case'blstart':return t.bl?fmtDate(toDay(t.bl.s),df):'';case'blfinish':return t.bl?fmtDate(toDay(t.bl.f),df):'';case'var':return desvioTxt(t);case'holg':return t._holg==null?'':String(t._holg);case'horas':return fmtH(t._h);}};
   const num=new Set(['id','dur','pct','var','holg','horas']);
@@ -1767,13 +2274,14 @@ function construirImpresion(minEnc=0,minPie=0,intento=0){
   const logo=s.logo?`<img src="${s.logo}" style="height:${s.logoMm}mm;vertical-align:middle">`:'';
   let html='';
   const xi=s.infoPag?infoProyecto():null, off=xi?1:0;
+  const pnotas=s.notas?paginasNotas(rows,cw,ch-encT-pieT,F.tabla.ff):[],total=pags.length+off+pnotas.length;
   const encHTML=(pag,tot)=>{if(!encT)return '';const encL=(s.logo&&s.logoPos==='l'?logo+' ':'')+tokens(s.enc.l,pag,tot), encR=tokens(s.enc.r,pag,tot)+(s.logo&&s.logoPos==='r'?' '+logo:'');
     return `<div class="hfz enc" style="${hfStyle};grid-template-columns:minmax(0,1fr) minmax(auto,60%) minmax(0,1fr);height:${encH}mm;margin-bottom:2mm"><div>${encL}</div><div class="c">${tokens(s.enc.c,pag,tot)}</div><div class="r">${encR}</div></div>`;};
   const pieHTML=(pag,tot)=>pieT?`<div class="hfz pie" style="${hfStyle};grid-template-columns:minmax(0,1fr) minmax(auto,60%) minmax(0,1fr);position:absolute;left:${m}mm;right:${m}mm;bottom:${m}mm;height:${pieH}mm"><div>${tokens(s.pie.l,pag,tot)}</div><div class="c">${tokens(s.pie.c,pag,tot)}</div><div class="r">${tokens(s.pie.r,pag,tot)}</div></div>`:'';
-  if(xi){const tot=pags.length+1;
+  if(xi){const tot=total;
     html+=`<div class="pwrap"><div class="page" style="width:${pw}mm;height:${ph}mm;padding:${m}mm">`+encHTML(1,tot)+
       `<div class="pinfo" style="height:${ch-encT-pieT}mm;font-family:'${F.tabla.ff}';font-size:10pt">${infoHTMLImpresion(xi)}</div>`+pieHTML(1,tot)+`</div></div>`;}
-  pags.forEach((pr,pi)=>{const pag=pi+1+off,tot=pags.length+off;
+  pags.forEach((pr,pi)=>{const pag=pi+1+off,tot=total;
     html+=`<div class="pwrap"><div class="page" style="width:${pw}mm;height:${ph}mm;padding:${m}mm">`;
     html+=encHTML(pag,tot);
     html+=`<div class="pb" style="height:${headH+pr.length*rowH+0.5}mm">`;
@@ -1791,6 +2299,7 @@ function construirImpresion(minEnc=0,minPie=0,intento=0){
     html+=`</div>`;
     html+=pieHTML(pag,tot);
     html+=`</div></div>`;});
+  pnotas.forEach((c,i)=>{const pag=pags.length+off+i+1;html+=`<div class="pwrap"><div class="page" style="width:${pw}mm;height:${ph}mm;padding:${m}mm">${encHTML(pag,total)}<div class="pinfo" style="height:${ch-encT-pieT}mm;font-family:'${F.tabla.ff}';font-size:10pt">${c}</div>${pieHTML(pag,total)}</div></div>`;});
   document.getElementById('print-root').innerHTML=html;
   // si el texto del encabezado o del pie ocupa más de lo previsto, se rehace con el alto real
   if(intento<2){const mm=px=>px*25.4/96;let me=0,mp=0;
@@ -1799,8 +2308,8 @@ function construirImpresion(minEnc=0,minPie=0,intento=0){
     if(me>encH+0.3||mp>pieH+0.3)return construirImpresion(Math.max(me,encH),Math.max(mp,pieH),intento+1);}
   const pin=document.querySelector('#print-root .pinfo');
   let corte=false;if(pin){let f=10;while(pin.scrollHeight>pin.clientHeight+1&&f>5.5){f-=0.5;pin.style.fontSize=f+'pt';}corte=pin.scrollHeight>pin.clientHeight+1;}
-  document.getElementById('pvInfo').textContent=`${{ambos:'Tabla y Gantt',tabla:'Solo tabla',gantt:'Solo Gantt'}[modo]} · ${s.papel} ${s.orient} · ${pags.length+off} página${pags.length+off>1?'s':''} · ${rows.length} filas${off?' · con página de información':''}${corte?' · Atención: la descripción no entra en una página y se corta; acortá el texto':''}`;
-  return pags.length+off;}
+  document.getElementById('pvInfo').textContent=`${{ambos:'Tabla y Gantt',tabla:'Solo tabla',gantt:'Solo Gantt'}[modo]} · ${s.papel} ${s.orient} · ${total} página${total>1?'s':''} · ${rows.length} filas${off?' · con página de información':''}${corte?' · Atención: la descripción no entra en una página y se corta; acortá el texto':''}`;
+  return total;}
 document.getElementById('prPrev').onclick=()=>{leerDialogo();document.getElementById('prDlg').classList.remove('on');document.getElementById('preview').classList.add('on');construirImpresion();};
 document.getElementById('prClose').onclick=()=>{leerDialogo();document.getElementById('prDlg').classList.remove('on');};
 document.getElementById('pvClose').onclick=()=>{document.getElementById('preview').classList.remove('on');dialogoImpresion();};
@@ -1973,15 +2482,14 @@ function crearProyecto(){
   P=normalizar(np);
   if(fer){const y=ymd(d0).y;sumarFeriados(feriadosAR(y));sumarFeriados(feriadosAR(y+1));}
   calPrep();fileHandle=null;fileName='';filtro='';{const fi=$('filtro');if(fi)fi.value='';}
-  undo=[];redo=[];sel=1;recalcular();dirty=true;enDemo=false;demoAntes=null;autoguardar();$('zoom').value=P.view.zoom;$('nuevoDlg').classList.remove('on');if($('inicio').classList.contains('on'))cerrarInicio();else render();
+  undo=[];redo=[];sel=1;recalcular();dirty=true;enDemo=false;demoAntes=null;dejarOrigen();autoguardar();$('zoom').value=P.view.zoom;$('nuevoDlg').classList.remove('on');if($('inicio').classList.contains('on'))cerrarInicio();else render();
   toast('Proyecto nuevo: '+nom+(P.tasks.length>1?'. Ajustá las tareas y duraciones':'. Escribí las tareas')+' y guardalo con Cmd+S.');}
 
 /* ================= Varios ================= */
 const TECLA_MOD=/Mac|iPhone|iPad/i.test(navigator.platform||'')?'Cmd':'Ctrl';
 document.querySelectorAll('[title*="Cmd"]').forEach(el=>{el.title=el.title.replace(/\bCmd\b/g,TECLA_MOD);});
 let toastT;function toast(m){const e=document.getElementById('toast');e.textContent=String(m).replace(/\bCmd\b/g,TECLA_MOD);e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),3800);}
-function irHoy(){const v=window.__vista;if(!v)return;const g=document.getElementById('grid');const x=(v.statusDay-v.d0)*v.ppd;g.scrollLeft=Math.max(0,x-g.clientWidth*0.45);}
-const $=id=>document.getElementById(id);
+function irHoy(){const v=window.__vista;if(!v)return;const g=document.getElementById('grid');const x=(v.statusDay-v.d0)*v.ppd;g.scrollLeft=Math.max(0,x-(g.clientWidth-anchoTabla(anchoT))*0.35);}
 $('bOpen').onclick=()=>{if(!recientes.length)abrir();};
 $('mAbr').addEventListener('click',e=>{const r=e.target.closest('[data-rec]');if(r){abrirReciente(+r.dataset.rec);return;}if(e.target.closest('#bBuscar'))abrir();});
 $('bNuevo').onclick=dialogoNuevo;
@@ -1991,11 +2499,13 @@ $('nvBody').addEventListener('change',e=>{if(e.target.name==='nvEst'){$('nvEt').
 $('nvBody').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();crearProyecto();}else if(e.key==='Escape'){e.stopPropagation();$('nuevoDlg').classList.remove('on');}});$('bSave').onclick=()=>guardar(false);$('bSaveAs').onclick=()=>guardar(true);$('bXml').onclick=guardarXML;
 $('bUndo').onclick=deshacer;$('bRedo').onclick=rehacer;$('bAdd').onclick=()=>{if(filtro){filtro='';$('filtro').value='';}agregar();};$('bDel').onclick=borrar;
 $('bIn').onclick=()=>sangria(1);$('bOut').onclick=()=>sangria(-1);$('bUp').onclick=()=>mover(-1);$('bDown').onclick=()=>mover(1);
-$('zoom').onchange=e=>{P.view.zoom=e.target.value;autoguardar();render();irHoy();};
+$('zoom').onchange=e=>{P.view.zoom=e.target.value;guardarVista();render();irHoy();};
 $('bToday').onclick=irHoy;
-$('bExpand').onclick=()=>{P.view.collapsed=[];autoguardar();render();};
-$('bCollapse').onclick=()=>{P.view.collapsed=P.tasks.filter(t=>t._sum&&t.level>1).map(t=>t.uid);autoguardar();render();};
-$('bBase').onclick=lineaBase;
+$('bExpand').onclick=()=>{P.view.collapsed=[];guardarVista();render();};
+$('bCollapse').onclick=()=>{P.view.collapsed=P.tasks.filter(t=>t._sum&&t.level>1).map(t=>t.uid);guardarVista();render();};
+$('bBase').onclick=lineaBase;$('bVin').onclick=vincular;$('bComp').onclick=dialogoCompartir;$('bIcs').onclick=dialogoICS;
+$('compNo').onclick=()=>$('compDlg').classList.remove('on');$('compSi').onclick=crearCompartir;$('icsNo').onclick=()=>$('icsDlg').classList.remove('on');$('icsSi').onclick=crearICS;
+$('bLim').onclick=()=>fmtCambio(()=>{const c=new Set(P.view.cols),on=c.has('lim');on?c.delete('lim'):c.add('lim');P.view.cols=COLS.map(x=>x.k).filter(k=>c.has(k));if(!on&&modoVista()==='grafico')P.view.modo='ambos';});
 $('bCal').onclick=()=>{document.querySelector('#calDlg .dhead').firstChild.textContent='Configuración del proyecto ';dialogoCalendario();};
 $('bHoras').onclick=dialogoHoras;
 $('mInf').addEventListener('click',e=>{const b=e.target.closest('[data-rep]');if(b){repTxt=filtro;abrirInforme(b.dataset.rep);}});
@@ -2007,7 +2517,7 @@ function revisarDia(){if(!P||corteVisto===corteAvance())return;alDia();
   if(!c||c.value===c.defaultValue){if(c)focoPend={uid:+c.closest('.row').dataset.uid,k:c.dataset.k};render();}
   if($('repDlg').classList.contains('on'))abrirInforme();
   pintarInicio();}
-addEventListener('focus',revisarDia);document.addEventListener('visibilitychange',()=>{if(!document.hidden)revisarDia();});setInterval(revisarDia,30000);
+addEventListener('focus',revisarSueltas);addEventListener('focus',revisarDia);document.addEventListener('visibilitychange',()=>{if(!document.hidden)revisarDia();});setInterval(revisarDia,30000);
 $('repTxt').addEventListener('input',e=>{repTxt=e.target.value;abrirInforme();});
 $('repClose').onclick=()=>$('repDlg').classList.remove('on');
 $('repPrint').onclick=()=>imprimirInforme(false);
@@ -2034,23 +2544,36 @@ document.addEventListener('click',e=>{if(e.target.closest('#bInf')){$('mInf').cl
   if(e.target.closest('.menu button'))document.querySelectorAll('.menu.on').forEach(m=>m.classList.remove('on'));});
 $('bCsv').onclick=guardarCSV;$('bPng').onclick=guardarPNG;
 $('filtro').addEventListener('input',e=>{filtro=e.target.value;render();});
-$('filtro').addEventListener('keydown',e=>{if(e.key==='Escape'){e.target.value='';filtro='';render();e.target.blur();}});
+$('filtro').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.target.value='';filtro='';render();e.target.blur();}});
+// Escape cierra lo que esté encima: un menú, la vista previa o la última ventana. Equivale a su botón Cerrar o Cancelar
+function cerrarConEscape(){const m=document.querySelectorAll('.menu.on');if(m.length){m.forEach(x=>x.classList.remove('on'));return true;}
+  if(notaDe!==null){cerrarNota(true);return true;}
+  if($('preview').classList.contains('on')){$('pvClose').click();return true;}
+  const v=[...document.querySelectorAll('.modal.on')].pop();if(!v)return false;
+  const a=document.activeElement;if(a&&v.contains(a)){if(a.type==='search'&&a.value)return true;a.blur();} // un buscador con texto primero se vacía; al salir de un campo se guarda lo escrito
+  $({prDlg:'prClose',infoDlg:'infoClose',verDlg:'verClose',repDlg:'repClose',calDlg:'calClose',nuevoDlg:'nvCancel',arrDlg:'arrSeguir',compDlg:'compNo',icsDlg:'icsNo'}[v.id]).click();return true;}
 document.addEventListener('keydown',e=>{const mod=e.metaKey||e.ctrlKey;
+  if(e.key==='Escape'&&!e.isComposing&&!e.defaultPrevented){if(gesto){cortarGesto();return;}if(cerrarConEscape())return;
+    if(arr){terminarArr();return;}if(enlazando!==null||nuevas||selM.size){enlazando=nuevas=null;selM.clear();marcarM();}}
+  if(arr&&mod&&['s','p','z','y','d'].includes(e.key.toLowerCase())){e.preventDefault();if(e.key.toLowerCase()==='z'&&!e.shiftKey&&!document.querySelector('.modal.on'))deshacerArr();else if(!document.querySelector('.modal.on'))toast('Terminá primero el arrastre de barras.');return;}
   if($('inicio').classList.contains('on')){ // los atajos del cronograma no actúan mientras está tapado
     if(mod&&['f','s','p','z','y'].includes(e.key.toLowerCase())){if(e.key.toLowerCase()!=='z'&&e.key.toLowerCase()!=='y'||!document.querySelector('.modal.on'))e.preventDefault();return;}
-    if(e.key==='Escape'&&$('verDlg').classList.contains('on')){$('verDlg').classList.remove('on');return;}
     if(document.querySelector('.modal.on')||e.isComposing)return;
     if(e.key==='Escape'&&inicioVuelve)cerrarInicio();
     else if(e.key==='Enter'&&(document.activeElement===document.body||document.activeElement===$('inicio'))){const b=document.querySelector('#iCuerpo .pri');if(b){e.preventDefault();b.click();}}
     return;}
   if(mod&&e.key.toLowerCase()==='f'){e.preventDefault();$('filtro').focus();$('filtro').select();return;}
+  if(mod&&e.key.toLowerCase()==='d'&&!document.querySelector('.modal.on')&&sel!==null&&!e.shiftKey){e.preventDefault();aplicarPendiente(false).then(ok=>{if(ok)duplicar();});return;}
   if(mod&&e.key.toLowerCase()==='s'){e.preventDefault();guardar(e.shiftKey);}
   else if(mod&&e.key.toLowerCase()==='p'){e.preventDefault();aplicarPendiente(false).then(ok=>{if(ok)dialogoImpresion();});}
-  else if(mod&&e.key.toLowerCase()==='z'&&!(document.activeElement&&document.activeElement.tagName==='INPUT')){e.preventDefault();e.shiftKey?rehacer():deshacer();}
-  else if(mod&&e.key.toLowerCase()==='y'&&!(document.activeElement&&document.activeElement.tagName==='INPUT')){e.preventDefault();rehacer();}});
+  else if(mod&&['z','y'].includes(e.key.toLowerCase())){const a=document.activeElement,c=a&&tbody.contains(a)&&a.classList.contains('ci');
+    // en una celda con texto a medio escribir, o en otro campo, actúa el deshacer propio del navegador
+    if(a&&(['INPUT','TEXTAREA','SELECT'].includes(a.tagName)||a.isContentEditable)&&!(c&&a.value===a.defaultValue))return;
+    e.preventDefault();if(document.querySelector('.modal.on'))return;if(c)focoPend={uid:+a.closest('.row').dataset.uid,k:a.dataset.k};
+    e.shiftKey||e.key.toLowerCase()==='y'?rehacer():deshacer();focoPend=null;}});
 // Al imprimir desde el menú del navegador, el PDF se propone con el nombre del proyecto y no con el título de la pestaña
 addEventListener('beforeprint',()=>{if(!CEL&&fileName&&document.title.startsWith(tituloCorto())){document.title=nombreBase();addEventListener('afterprint',tituloVentana,{once:true});}});
-window.addEventListener('beforeunload',e=>{if(dirty||demoProtege()){e.preventDefault();e.returnValue='';}});
+window.addEventListener('beforeunload',e=>{if(dirty||demoProtege()||notaCambiada()){e.preventDefault();e.returnValue='';}});
 
 /* ================= Pantalla de inicio ================= */
 let inicioVuelve=false,demoAntes=null,resguardoMalo=false; // inicioVuelve: se abrió desde un cronograma y Escape vuelve a él; demoAntes: proyecto que estaba abierto al pasar a la demostración
@@ -2073,11 +2596,14 @@ function pintarInicio(){const el=$('inicio');if(!el.classList.contains('on'))ret
   let h='';
   if(act)h+=b('sigue','sigue','Continuar: '+partirNombre(nom).n,[partirNombre(nom).d,act.dirty?'Tiene cambios sin guardar':'Último proyecto abierto'+(act.t>0?' · '+cuando(act.t):'')].filter(Boolean).join(' · '),true);
   if(rec.length)h+=`<h2>${act?'Otros recientes':'Recientes'}</h2><div class="i-r">${rec.map(({x,i})=>`<button class="ir" data-rec="${i}" title="${esc((x.c?x.c+'/':'')+x.n)}">${icono('demo')}<span><b>${esc(partirNombre(x.n).n)}</b><small>${esc(detalleReciente(x,x.c||(x.t?cuando(x.t):'')))}</small></span></button>`).join('')}</div><h2>Empezar</h2>`;
+  const sueltas=copiasSueltas();
+  if(sueltas.length)h+=`<h2>Quedaron sin guardar</h2><div class="i-r">${sueltas.map(({k,r})=>{const q=partirNombre(String(r.fileName||r.p.archivo||r.p.title||'Proyecto sin nombre').replace(/\.(json|xml)$/i,''));
+    return `<div class="i-s"><button class="ir" data-suelta="${esc(k)}">${icono('sigue')}<span><b>${esc(q.n)}</b><small>${esc([q.d,r.res?'Antes de arrastrar':'',cuando(r.t)].filter(Boolean).join(' · '))}</small></span></button><button class="ix" data-tirar="${esc(k)}" aria-label="Descartar la copia de ${esc(q.n)}" title="Descartar esta copia">✕</button></div>`;}).join('')}</div>${rec.length?'':'<h2>Empezar</h2>'}`;
   h+=`<div class="i-b${rec.length?' tres':''}">`+(CEL?'':b('nuevo','nuevo','Proyecto nuevo','Con etapas armadas o en blanco',!act))+
     b('abrir','abrir','Abrir un archivo',CEL?'El .json de tu cronograma':'Cronosimple, Project (XML) o Excel (CSV)',CEL&&!act)+(dc?b('demo','demo','Volver a '+(dc.fileName?partirNombre(dc.fileName).n:'la demostración'),[partirNombre(dc.fileName).d,'Tiene cambios sin guardar'].filter(Boolean).join(' · ')):b('demo','demo','Ver la demostración','Un proyecto de ejemplo para recorrer'))+'</div>';
   if(CEL)h+=`<div class="i-n">${ALCANCE_CEL}</div>`;
   $('iCuerpo').innerHTML=h+`<button class="iv" data-ini="ver">Versión ${VERSION_APP} · Siches Labs</button>`;}
-function abrirInicio(vuelve){inicioVuelve=vuelve;$('fmtPanel').classList.remove('on');$('inicio').classList.add('on');$('app').inert=$('cel').inert=true;$('inicio').scrollTop=0;pintarInicio();document.title='Cronosimple';$('inicio').focus({preventScroll:true});}
+function abrirInicio(vuelve){verVivas().then(pintarInicio);inicioVuelve=vuelve;$('fmtPanel').classList.remove('on');$('inicio').classList.add('on');$('app').inert=$('cel').inert=true;$('inicio').scrollTop=0;pintarInicio();document.title='Cronosimple';$('inicio').focus({preventScroll:true});}
 function cerrarInicio(){if(!$('inicio').classList.contains('on'))return;$('inicio').classList.remove('on');$('app').inert=$('cel').inert=false;render();setTimeout(irHoy,50);}
 function mostrarProyecto(){filtro='';$('filtro').value='';if(CEL)celInicio();calPrep();recalcular();$('zoom').value=P.view.zoom;}
 function continuar(){
@@ -2097,7 +2623,24 @@ function verDemo(){const e=enDemo?null:demoConCambios();
     demoEdit=null;
     if(!ok){proyectoEjemplo();enDemo=true;fileHandle=null;fileName='';dirty=false;undo=[];redo=[];sel=null;mostrarProyecto();}}
   cerrarInicio();}
-$('inicio').addEventListener('click',e=>{const r=e.target.closest('[data-rec]');if(r){abrirReciente(+r.dataset.rec);return;}
+// Abre una copia que quedó de otra pestaña. Si el proyecto actual tiene cambios sin guardar, pasa a ocupar su lugar en la lista
+function abrirSuelta(k){let r;try{r=JSON.parse(localStorage.getItem(k));}catch(e){}if(!r||!r.p)return pintarInicio();
+  const x=enDemo?(demoProtege()?demoAntes:null):dirty?estadoActual():null,antes={...estadoActual(),enDemo,demoAntes};
+  const intacta=!escribio&&[K_AUTO,origen&&K_OTRA+origen.ses].some(c=>c&&esOrigen(leerCopia(c))); // lo abierto ya tiene su copia, la de arranque
+  try{if(x&&!intacta){const id='a'+Date.now().toString(36);localStorage.setItem(K_OTRA+id,JSON.stringify({p:x.P,fileName:x.fileName,dirty:true,t:Date.now(),ses:id},(c,v)=>c.startsWith('_')?undefined:v));}}
+  catch(e){toast('No hay lugar para conservar el proyecto actual. Guardalo antes de abrir esta copia.');return;}
+  const demo=enDemo&&dirty?estadoActual():null;
+  try{cargarResguardo(r);fileHandle=null;undo=[];redo=[];sel=null;demoAntes=null;mostrarProyecto();}
+  catch(e){console.warn(e);({P,fileHandle,fileName,dirty,undo,redo,sel,enDemo,demoAntes}=antes);calPrep();recalcular();toast('No se pudo leer esa copia.');return;}
+  if(demo)demoEdit=demo;cerrarInicio();dejarOrigen(intacta);if(autoguardar())localStorage.removeItem(k);
+  toast('Se recuperó «'+partirNombre(fileName||P.archivo||P.title||'Proyecto').n+'». Guardalo para no perderlo.');}
+// Actualiza el inicio si cambió la lista de copias por recuperar (se cerró o se abrió otra pestaña)
+function revisarSueltas(){const L=()=>copiasSueltas().map(x=>x.k+x.r.t).join(),a=L();verVivas().then(()=>{if(L()!==a&&$('inicio').classList.contains('on'))pintarInicio();});}
+$('inicio').addEventListener('click',e=>{const su=e.target.closest('[data-suelta]'),ti=e.target.closest('[data-tirar]');
+  if(su||ti){const k=su?su.dataset.suelta:ti.dataset.tirar; // antes se vuelve a mirar si su pestaña sigue abierta
+    verVivas().then(()=>{if(!copiasSueltas().some(x=>x.k===k)){pintarInicio();return;}
+      if(su)abrirSuelta(k);else{if(confirm('¿Descartar esta copia sin guardar? No se puede recuperar.'))localStorage.removeItem(k);pintarInicio();}});return;}
+  const r=e.target.closest('[data-rec]');if(r){abrirReciente(+r.dataset.rec);return;}
   const b=e.target.closest('[data-ini]');if(!b)return;
   ({sigue:continuar,nuevo:dialogoNuevo,abrir:()=>CEL?$('fileIn').click():abrir(),demo:verDemo,ver:mostrarVersion})[b.dataset.ini]();});
 $('bInicio').onclick=$('cInicio').onclick=()=>setTimeout(()=>abrirInicio(true),0); // después de aplicar la celda que se estaba escribiendo
@@ -2120,6 +2663,8 @@ function celDetalle(t){const f=[],u=unDias;
   f.push(['Duración',t._dur===0?'Hito':t._dur+' '+u(t._dur)+(t.est?' (estimada)':'')]);
   if(t._holg!=null)f.push(['Holgura',t._holg>0?`Puede atrasarse ${t._holg} ${u(t._holg)}`:'Ninguna: si se atrasa, se atrasa el proyecto']);
   if(P.config.avance==='base'&&t.bl&&t.bl.f){const {d,c}=desvio(toDay(t.bl.f),t._f);f.push(['Línea base',`Terminaba el ${fmtDate(toDay(t.bl.f))}`+(d?` (${d>0?'se atrasó':'se adelantó'} ${Math.abs(d)} ${c?(Math.abs(d)===1?'día corrido':'días corridos'):u(d)})`:' (sin cambios)')]);}
+  if(t.lim)f.push(['Fecha límite',fmtDate(toDay(t.lim))+(pasaLimite(t)?` (se pasa ${txtPasa(t)})`:'')]);
+  if(t.notes)f.push(['Notas',t.notes]);
   return `<dl class="c-det">${f.map(x=>`<dt>${x[0]}</dt><dd>${esc(x[1])}</dd>`).join('')}</dl>`;}
 function celRender(){
   const raiz=celRaiz(),conAv=P.config.avance!=='no',h=celHoy(),[a,b]=finProyecto(),x=infoProyecto(),W=Math.max(1,b+1-a);
@@ -2163,7 +2708,7 @@ if(CEL){
   $('cTxt').addEventListener('input',e=>{filtro=e.target.value;render();});
   $('cLista').addEventListener('click',e=>{if(e.target.closest('#cVer')){mostrarVersion();return;}
     const b=e.target.closest('.t');if(!b)return;const uid=+b.dataset.uid,t=byUid.get(uid);
-    if(t._sum){const c=new Set(P.view.collapsed);c.has(uid)?c.delete(uid):c.add(uid);P.view.collapsed=[...c];autoguardar();}
+    if(t._sum){const c=new Set(P.view.collapsed);c.has(uid)?c.delete(uid):c.add(uid);P.view.collapsed=[...c];guardarVista();}
     else celAbierta=celAbierta===uid?null:uid;
     render();const n=document.querySelector(`#cLista [data-uid="${uid}"]`);if(n)n.focus({preventScroll:true});});
 }
@@ -2193,6 +2738,8 @@ if(DEPURAR){const d=document.createElement('div');d.id='dep';const err=[];docume
   upd();setInterval(upd,4000);
   render();setTimeout(irHoy,50);
   if(esApp())window.webkit.messageHandlers.archivos.postMessage({a:'lista'});else if(window.showOpenFilePicker&&window.indexedDB)recientesWebCargar();
+  if(rec&&rec.ses)origen={ses:rec.ses,t:rec.t};
+  verVivas().then(pintarInicio);setTimeout(revisarSueltas,1500); // al recargar, el navegador puede tardar en dar por cerrada la página anterior
   if(!(DEPURAR&&URL_P.get('inicio')==='no'))abrirInicio(false); // en las pruebas, &inicio=no entra directo al cronograma
 })();
 </script>
