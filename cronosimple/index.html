@@ -221,7 +221,7 @@ table.ft .r{text-align:right;padding-left:10px}
 .cel #app{display:none}
 .cel #cel{display:flex;flex-direction:column;height:100vh;height:100dvh;background:#fff;font-size:16px;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 #cel button{font-family:inherit;color:inherit}
-.c-cab{padding:10px 16px 6px;display:flex;gap:12px;align-items:center}.c-cab>div{flex:1;min-width:0}#cLupa,#cInicio{flex:0 0 48px;height:48px;border-radius:24px}.c-cab h1{font-size:19px;line-height:1.25;margin:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.c-cab p{margin:3px 0 0;font-size:14px;color:#445}
+.c-cab{padding:10px 12px 6px;display:flex;gap:10px;align-items:center}.c-cab>div{flex:1;min-width:0}#cLupa,#cInicio{flex:0 0 44px;height:44px;padding:0;border-radius:22px}#cTit.chico{font-size:16.5px}.c-cab h1{font-size:19px;line-height:1.25;margin:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.c-cab p{margin:3px 0 0;font-size:14px;color:#445}
 .c-fil{display:flex;gap:8px;padding:4px 16px 8px;overflow-x:auto;scrollbar-width:none}.c-fil::-webkit-scrollbar{display:none}
 .c-fil button{flex:0 0 auto;min-width:48px;height:48px;padding:0 13px;border-radius:24px;font-size:14px}
 .c-fil button[aria-pressed=true]{background:#1f5fbf;border-color:#1f5fbf;color:#fff!important}
@@ -683,8 +683,9 @@ function derivarRestricciones(){
 /* ---- Versión de la app (mayor.menor.parche) ----
    Mayor: función nueva importante. Menor: mejora visible chica. Parche: corrección.
    No confundir con la versión del proyecto («ver M.m» en el nombre del archivo). */
-const VERSION_APP='1.5.0';
+const VERSION_APP='1.5.1';
 const HISTORIAL_APP=[
+  ['1.5.1','24/12/2026','En el celular, los títulos largos usan una letra más chica y dejan más lugar para las tareas.'],
   ['1.5.0','24/12/2026','Pantalla de inicio: continuar con el último proyecto, abrir uno reciente, crear uno nuevo, abrir un archivo o ver la demostración. Se vuelve a ella con el botón de la casa. El nombre del proyecto, con su fecha y su versión, se ve completo sobre la tabla.'],
   ['1.4.2','24/12/2026','En el celular, la leyenda de la ruta crítica muestra los dos tonos de las barras: rojo fuerte para lo hecho y claro para lo que falta. En la computadora, Escape descarta lo escrito en una celda, Guardar con el teclado incluye lo que se está escribiendo en la tabla, un cronograma sin tareas ya no muestra «NaN» y la barra de abajo indica el mismo avance general que los informes.'],
   ['1.4.1','23/12/2026','Correcciones: el tiempo transcurrido cuenta hasta el cierre de ayer, igual que el avance automático y las tareas atrasadas; «Desvío fin» usa días hábiles si el proyecto los usa; y al importar de Project un cronograma con línea base, la barra de abajo lo indica. Además, el avance automático se actualiza si la ventana queda abierta de un día para otro y llega al 100 % recién al terminar la tarea.'],
@@ -2103,6 +2104,9 @@ $('bInicio').onclick=$('cInicio').onclick=()=>setTimeout(()=>abrirInicio(true),0
 
 /* ================= Vista de lectura para celular ================= */
 let celModo='todas',celAbierta=null;
+// Un título que pasa de dos renglones usa una letra más chica, para dejar lugar a las tareas
+function ajustarTitulo(){const e=$('cTit');e.classList.remove('chico');if(e.scrollHeight>parseFloat(getComputedStyle(e).lineHeight)*2.5)e.classList.add('chico');}
+if(CEL)addEventListener('resize',ajustarTitulo);
 function celInicio(){celModo='todas';celAbierta=null;celSel=null;$('cTxt').value='';$('cBus').classList.remove('on');$('cLupa').setAttribute('aria-expanded','false');$('cLista').scrollTop=0;}
 const celHoy=()=>P.statusDate?toDay(P.statusDate):hoy();
 function celRaiz(){const r=P.tasks.filter(t=>t.level===1);return r.length===1&&r[0]._sum?r[0]:null;}
@@ -2124,7 +2128,7 @@ function celRender(){
   celSel=celSeleccion();
   const col=new Set(P.view.collapsed),lista=visibles(true).filter(t=>t!==raiz);
   $('cTit').textContent=raiz?raiz.name:(P.title||nombreBase());document.title=$('cTit').textContent;
-  $('cVerP').textContent=partirNombre(nombreBase()).d;$('cSub').textContent=x?(conAv?`Avance ${Math.round(x.av)} % · `:'')+`Fin ${fmtDate(b)}`:'Sin tareas';
+  ajustarTitulo();$('cVerP').textContent=partirNombre(nombreBase()).d;$('cSub').textContent=x?(conAv?`Avance ${Math.round(x.av)} % · `:'')+`Fin ${fmtDate(b)}`:'Sin tareas';
   $('cLeyF').hidden=!conAv;$('cLeyF').closest('.c-ley').classList.toggle('sin',!conAv);
   for(const n of document.querySelectorAll('#cFil [data-m]')){n.setAttribute('aria-pressed',n.dataset.m===celModo);
     if(n.dataset.m==='atras'){n.style.display=conAv?'':'none';n.textContent=`Atrasadas (${atr.size})`;}}
