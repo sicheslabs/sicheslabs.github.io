@@ -233,6 +233,7 @@ html:has(body.con-informe){font-size:11px}
 .heroe .destello{display:none}
 .menu{gap:.9rem}
 }
+@media (max-width:700px){.menu li.ancho{display:none}}
 @media (max-width:520px){
 .menu li.op{display:none}
 .panel,.resultado{padding:1.15rem}
