@@ -4,8 +4,8 @@
 Se corre después de actualizar_datos.py (en la GitHub Action) para que las cifras que
 ven las personas y los buscadores en el HTML estén siempre al día, sin depender de JavaScript.
 
-Salidas: index.html, inflacion-acumulada/index.html, politica-de-privacidad.html, 404.html,
-sitemap.xml. Solo usa la biblioteca estándar. El resultado es determinista: si los datos no
+Salidas: index.html, inflacion-acumulada/index.html, inflacion-mensual/index.html,
+politica-de-privacidad.html, 404.html, sitemap.xml. Solo usa la biblioteca estándar. El resultado es determinista: si los datos no
 cambian, los archivos tampoco.
 """
 import datetime as dt
@@ -41,6 +41,20 @@ HISTORIAL_CALC = [
     ("1.0.0", "12/12/2026", "Primera versión: inflación acumulada por región y rubro del IPC, comparación "
      "con el dólar oficial y evolución anual y del período."),
 ]
+
+# Fecha en que el INDEC publica el IPC de cada mes, según su calendario de difusión:
+# https://www.indec.gob.ar/ftp/cuadros/publicaciones/calendario_1sem2027.pdf (actualizado al 06/11/2026).
+# Sumar las fechas de cada semestre cuando el INDEC lo publique. Si falta un mes, la página
+# no muestra una fecha: dice «a mediados de» y enlaza al calendario.
+CALENDARIO_IPC = {
+    (2026, 11): dt.date(2026, 12, 15),
+    (2026, 12): dt.date(2027, 1, 14),
+    (2027, 1): dt.date(2027, 2, 12),
+    (2027, 2): dt.date(2027, 3, 12),
+    (2027, 3): dt.date(2027, 4, 15),
+    (2027, 4): dt.date(2027, 5, 13),
+    (2027, 5): dt.date(2027, 6, 11),
+}
 
 # Leyenda de derechos. Lleva la versión registrada en la DNDA (2.0.0), no la vigente: no usar VERSION_CALC acá.
 LEYENDA_DNDA = ("Calculadora de inflación acumulada v2.0.0 — © 2026 Hernán Siches (Siches Labs™). Obra registrada en la DNDA "
@@ -135,7 +149,7 @@ def pagina(*, ruta, titulo, descripcion, cuerpo, actual, jsonld=None, extra_head
               json.dumps(jsonld, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") +
               "</script>")
     menu = [("/", "Inicio", "op"), ("/inflacion-acumulada/", "Inflación acumulada", ""),
-            ("/#apps", "Apps", "op"), ("/#contacto", "Contacto", "op")]
+            ("/inflacion-mensual/", "Inflación mensual", "op"), ("/#apps", "Apps", "op"), ("/#contacto", "Contacto", "op")]
     items = "".join(
         f'<li class="{c}"><a href="{h}"{" aria-current=\"page\"" if h == actual else ""}>{t}</a></li>'
         for h, t, c in menu)
@@ -186,6 +200,7 @@ def pagina(*, ruta, titulo, descripcion, cuerpo, actual, jsonld=None, extra_head
 <p>© {dt.datetime.now(AR).year} Siches Labs · Hecho en Argentina</p>
 <ul>
 <li><a href="/inflacion-acumulada/">Calculadora de inflación acumulada</a></li>
+<li><a href="/inflacion-mensual/">Inflación mensual</a></li>
 <li><a href="/politica-de-privacidad.html">Política de privacidad</a></li>
 <li><a href="mailto:{CORREO}">{CORREO}</a></li>
 </ul>
@@ -459,6 +474,7 @@ def pagina_inflacion(calc, rr):
 </div>
 <div class="tabla-caja" style="margin-top:1.25rem"><table><caption>Inflación mensual de los últimos 12 meses</caption><thead><tr><th scope="col">Mes</th><th scope="col">Mensual</th><th scope="col">Acumulada del año</th><th scope="col">Interanual</th></tr></thead><tbody>{filas_meses}</tbody></table></div>
 <p class="fuente">Fuente: INDEC, IPC nacional nivel general, base diciembre de 2016 = 100 (serie 148.3_INIVELNAL_DICI_M_26 de datos.gob.ar). Cifras calculadas con el índice; pueden diferir en una décima de las publicadas por el INDEC por redondeo. Actualizado el {actualizado.strftime("%d/%m/%Y")}.</p>
+<p style="margin-top:1rem"><a href="/inflacion-mensual/">Ver la inflación de {nombre(u)} por rubro y región</a></p>
 </div>
 </section>
 
@@ -526,6 +542,235 @@ def pagina_inflacion(calc, rr):
                   og_imagen="/recursos/img/og-inflacion-acumulada.png"), actualizado, s
 
 
+# ---------- inflación mensual ----------
+CSS_MENSUAL = """
+.dato{background:var(--violeta);color:var(--crema);border-radius:22px;padding:1.5rem;display:grid;grid-template-columns:auto 1fr;gap:.5rem 2rem;align-items:center}
+.dato .rot{color:#DCD6EE;font-weight:500}
+.dato .cifra-mes{font:700 clamp(3.25rem,11vw,5rem)/1 var(--texto);font-variant-numeric:tabular-nums;color:var(--ambar);margin-top:.25rem}
+.dato .comp{font-size:1.1rem}
+.dato .prox{color:#DCD6EE;font-size:.95rem;margin-top:.6rem}
+.dato .prox strong{color:var(--crema)}
+.dato a{color:var(--ambar)}
+.barras-mes{list-style:none;margin:0;padding:1rem .75rem .75rem;display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:2px;background:#fff;border:1px solid var(--borde);border-radius:20px;font-variant-numeric:tabular-nums;text-align:center}
+.barras-mes li{display:flex;flex-direction:column;font-size:.85rem;line-height:1.3;border-radius:8px;padding:.25rem 0}
+.barras-mes li:hover{background:var(--suave)}
+.barras-mes .zona{position:relative;height:190px;margin:1.3rem 0}
+.barras-mes .zona i{position:absolute;left:50%;width:min(24px,72%);transform:translateX(-50%);background:var(--lavanda);border-radius:4px 4px 0 0}
+.barras-mes .zona i.baja{border-radius:0 0 4px 4px}
+.barras-mes .zona b{position:absolute;left:0;right:0;font-weight:600;color:var(--tinta)}
+.barras-mes .m{color:var(--piedra)}
+.barras-mes .ult i{background:var(--violeta)}
+.barras-mes .ult .m{color:var(--tinta);font-weight:700}
+.t-rubros th[scope=row]{white-space:normal;font-weight:500;min-width:9.5rem}
+.t-rubros td:nth-child(2){font-weight:700}
+.t-rubros tr.gral th,.t-rubros tr.gral td{background:var(--suave);font-weight:700}
+.tira{display:block;position:relative;height:6px;margin-top:.35rem}
+.tira i{position:absolute;top:0;height:6px;min-width:2px;background:var(--violeta);border-radius:0 3px 3px 0}
+.tira i.baja{background:var(--verde);border-radius:3px 0 0 3px}
+.desliza{display:none;font-size:.85rem;color:var(--piedra);margin:-.5rem 0 .6rem}
+.t-hist th,.t-hist td{padding:.5rem .6rem}
+.t-hist tbody th,.t-hist thead th:first-child{position:sticky;left:0;background:#fff;z-index:1}
+.t-hist td:last-child{font-weight:700;color:var(--violeta)}
+.t-hist td.ultimo{background:var(--luz);font-weight:700}
+@media (max-width:640px){
+.dato{grid-template-columns:1fr;padding:1.25rem}
+.barras-mes{padding:.5rem .25rem;gap:1px}
+.barras-mes li{font-size:.7rem}
+.barras-mes .zona{height:150px}
+.t-rubros table{font-size:.82rem}
+.t-rubros th,.t-rubros td{padding:.5rem .25rem}
+.t-rubros th:first-child{padding-left:.7rem}
+.t-rubros td:last-child,.t-rubros th:last-child{padding-right:.7rem}
+.t-rubros thead th{font-size:.78rem}
+.t-rubros th[scope=row]{min-width:0;width:44%}
+.desliza{display:block}
+}
+"""
+
+
+def movio(x):
+    """«subieron 1,5%», «bajaron 0,3%» o «no variaron», según la cifra redondeada a un decimal."""
+    r = round(x, 1)
+    if r == 0:
+        return "no variaron"
+    return ("subieron " if r > 0 else "bajaron ") + pct(abs(x))
+
+
+def enumerar(nombres):
+    return nombres[0] if len(nombres) == 1 else ", ".join(nombres[:-1]) + " y " + nombres[-1]
+
+
+def frase_extremos(filas, plural):
+    """Frase con la mayor y la menor variación. Si hay empate en la cifra que se muestra, van todos los nombres."""
+    def grupo(valor):
+        return enumerar([f["nombre"] for f in filas if pct(f["mensual"]) == pct(valor)]), pct(valor)
+    vals = [f["mensual"] for f in filas]
+    (may, may_v), (men, men_v) = grupo(max(vals)), grupo(min(vals))
+    if may_v == men_v:
+        return f"{plural} tuvieron la misma variación en el mes: {may_v}."
+    return f"La mayor variación del mes fue la de {may} ({may_v}) y la menor, la de {men} ({men_v})."
+
+
+def pagina_mensual(rr, s, actualizado):
+    """Último dato del IPC. Una sola dirección que se actualiza todos los meses: no crear una página por mes."""
+    v = rr["series"]["NAL"]["GEN"]
+    u = s["u"]
+    assert len(v) - 1 == u, "El IPC nacional no llega al mismo mes en los dos archivos de datos"
+    var = lambda x, a, b: (x[a] / x[b] - 1) * 100
+    mensual, anterior = var(v, u, u - 1), var(v, u - 1, u - 2)
+    actual, previo = nombre(u), nombre(u - 1)
+    mes_u, mes_p = MESES[mes(u) - 1], MESES[mes(u - 1) - 1]
+    dic = idx(anio(u) - 1, 12)
+    rotulo_acum = f"Enero de {anio(u)}" if mes(u) == 1 else f"Acumulada enero a {mes_u} de {anio(u)}"
+
+    if pct(mensual) == pct(anterior):
+        comparacion = f"Igual que en {previo} ({pct(anterior)})."
+    else:
+        comparacion = f"{'Más' if mensual > anterior else 'Menos'} que en {previo}, cuando fue de {pct(anterior)}."
+
+    enlace_cal = '<a href="https://www.indec.gob.ar/indec/web/Calendario-Fecha-0" rel="noopener">calendario del INDEC</a>'
+    prox = CALENDARIO_IPC.get((anio(u + 1), mes(u + 1)))
+    if prox:
+        cuando = f"el {prox.strftime('%d/%m/%Y')}"
+    else:
+        cuando = f"a mediados de {nombre(u + 2)}"
+        print(f"Aviso: falta en CALENDARIO_IPC la fecha del IPC de {nombre(u + 1)}")
+    prox_html = f"Próximo dato: IPC de {nombre(u + 1)}, <strong>{cuando}</strong>, según el {enlace_cal}."
+    publicado = CALENDARIO_IPC.get((anio(u), mes(u)))
+    publicado_txt = f", publicado por el INDEC el {publicado.strftime('%d/%m/%Y')}" if publicado else ""
+
+    def fila(nom, serie):
+        return {"nombre": nom, "mensual": var(serie, u, u - 1), "anterior": var(serie, u - 1, u - 2),
+                "acum": var(serie, u, dic), "interanual": var(serie, u, u - 12)}
+
+    general = fila("Nivel general", v)
+    rubros = sorted((fila(r["nombre"], rr["series"]["NAL"][r["id"]]) for r in rr["rubros"] if r["id"] != "GEN"),
+                    key=lambda f: -f["mensual"])
+    regiones = sorted((fila(r["nombre"], rr["series"][r["id"]]["GEN"]) for r in rr["regiones"] if r["id"] != "NAL"),
+                      key=lambda f: -f["mensual"])
+    total = dict(general, nombre="Total nacional")
+
+    def tabla(titulo, col, filas, destacada):
+        todas = [f["mensual"] for f in filas + [destacada]]
+        lo, hi = min(0, *todas), max(0, *todas)
+        esc = 100 / ((hi - lo) or 1)
+        cuerpo = ""
+        for f in [destacada] + filas:
+            x = f["mensual"]
+            tira = (f'<span class="tira" aria-hidden="true"><i{" class=\"baja\"" if x < 0 else ""} '
+                    f'style="left:{(min(x, 0) - lo) * esc:.1f}%;width:{abs(x) * esc:.1f}%"></i></span>')
+            cuerpo += (f'<tr{" class=\"gral\"" if f is destacada else ""}><th scope="row">{e(f["nombre"])}{tira}</th>'
+                       + "".join(f"<td>{pct(f[k])}</td>" for k in ("mensual", "anterior", "acum", "interanual")) + "</tr>")
+        return (f'<div class="tabla-caja t-rubros"><table><caption>{titulo}</caption><thead><tr><th scope="col">{col}</th>'
+                f'<th scope="col">{mes_u[:3].capitalize()}</th><th scope="col">{mes_p[:3].capitalize()}</th>'
+                f'<th scope="col">En {anio(u)}</th><th scope="col">12 meses</th></tr></thead><tbody>{cuerpo}</tbody></table></div>')
+
+    # Barras: 13 meses, para comparar también con el mismo mes del año anterior
+    ult = [(i, var(v, i, i - 1)) for i in range(u - 12, u + 1)]
+    lo, hi = min(0, *(x for _, x in ult)), max(0, *(x for _, x in ult))
+    esc = 100 / ((hi - lo) or 1)
+    barras = ""
+    for i, x in ult:
+        base, alto = (min(x, 0) - lo) * esc, abs(x) * esc
+        pos = f"bottom:calc({base + alto:.1f}% + 2px)" if x >= 0 else f"top:calc({100 - base:.1f}% + 2px)"
+        barras += (f'<li{" class=\"ult\"" if i == u else ""} title="{nombre(i).capitalize()}: {pct(x)}"><span class="zona">'
+                   f'<i{" class=\"baja\"" if x < 0 else ""} style="bottom:{base:.1f}%;height:{alto:.1f}%"></i>'
+                   f'<b style="{pos}">{num(x)}</b></span>'
+                   f'<span class="m">{MESES[mes(i) - 1][:3]}<br>{anio(i) % 100:02d}</span></li>')
+
+    historia = ""
+    for a in reversed(s["anual"]):
+        celdas = ""
+        for m in range(1, 13):
+            i = idx(a["anio"], m)
+            celdas += (f'<td{" class=\"ultimo\"" if i == u else ""}>{num(var(v, i, i - 1))}</td>' if i <= u else "<td>–</td>")
+        historia += f'<tr><th scope="row">{a["anio"]}</th>{celdas}<td>{num(a["pct"])}</td></tr>'
+    parcial = s["anual"][-1]["parcial"]
+    nota_parcial = f" El total de {anio(u)} es parcial: enero a {mes_u}." if parcial and mes(u) > 1 else (
+        f" El total de {anio(u)} incluye solo enero." if parcial else "")
+
+    titulo = f"Inflación de {actual}: {pct(mensual)}, último dato del INDEC"
+    desc = (f"La inflación de {actual} fue de {pct(mensual)} mensual y {pct(s['interanual'])} interanual, según el INDEC. "
+            f"Datos por rubro y región, serie desde 2017 y fecha del próximo informe.")
+    ruta = "/inflacion-mensual/"
+    jsonld = {"@context": "https://schema.org", "@graph": [
+        {"@type": "WebPage", "@id": SITIO + ruta + "#pagina", "url": SITIO + ruta, "name": titulo, "description": desc,
+         "inLanguage": "es-AR", "dateModified": actualizado.isoformat(), "isPartOf": {"@id": SITIO + "/#sitio"},
+         "breadcrumb": {"@id": SITIO + ruta + "#migas"}, "about": {"@type": "Thing", "name": "Inflación en Argentina"}},
+        {"@type": "BreadcrumbList", "@id": SITIO + ruta + "#migas", "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Inicio", "item": SITIO + "/"},
+            {"@type": "ListItem", "position": 2, "name": "Inflación mensual", "item": SITIO + ruta}]}]}
+    cuerpo = f"""<div class="cont">
+<nav class="migas" aria-label="Ruta"><ol><li><a href="/">Inicio</a></li><li aria-current="page">Inflación mensual</li></ol></nav>
+<div class="cabecera-calc">
+<h1>Inflación mensual en Argentina</h1>
+<p>El último dato del Índice de Precios al Consumidor (IPC): {actual}{publicado_txt}.</p>
+</div>
+<section class="dato" aria-label="Último dato">
+<div><p class="rot">Inflación de {actual}</p><p class="cifra-mes">{pct(mensual)}</p></div>
+<div><p class="comp">{comparacion}</p><p class="prox">{prox_html}</p></div>
+</section>
+<dl class="cifras">
+<div class="cifra"><dt>{rotulo_acum}</dt><dd>{pct(general["acum"])}</dd></div>
+<div class="cifra"><dt>Últimos 12 meses (interanual)</dt><dd>{pct(general["interanual"])}</dd></div>
+</dl>
+<div class="acciones"><a class="boton" href="/inflacion-acumulada/">Calcular la inflación entre dos fechas</a></div>
+</div>
+
+<section class="seccion" aria-labelledby="t-meses">
+<div class="cont">
+<h2 id="t-meses">Inflación mes a mes</h2>
+<p style="margin-bottom:1rem">Variación de los precios respecto del mes anterior, en %, de {nombre(u - 12)} a {actual}.</p>
+<ul class="barras-mes">{barras}</ul>
+<p class="fuente">Fuente: INDEC, IPC nacional, nivel general.</p>
+</div>
+</section>
+
+<section class="seccion" aria-labelledby="t-rubro" style="padding-top:0">
+<div class="cont">
+<h2 id="t-rubro">Inflación de {actual} por rubro</h2>
+<p style="margin-bottom:1rem;max-width:46rem">{e(frase_extremos(rubros, "Todos los rubros"))}</p>
+{tabla("Variación de precios por rubro, total nacional", "Rubro", rubros, general)}
+<p class="fuente">Las dos primeras columnas son la variación mensual de {mes_u} y de {mes_p}. «En {anio(u)}» es la variación acumulada desde diciembre de {anio(u) - 1}; «12 meses», la interanual. Fuente: INDEC, IPC por división.</p>
+</div>
+</section>
+
+<section class="seccion" aria-labelledby="t-region" style="padding-top:0">
+<div class="cont">
+<h2 id="t-region">Inflación de {actual} por región</h2>
+<p style="margin-bottom:1rem;max-width:46rem">{e(frase_extremos(regiones, "Todas las regiones"))} GBA es el Gran Buenos Aires.</p>
+{tabla("Variación de precios por región, nivel general", "Región", regiones, total)}
+<p class="fuente">Fuente: INDEC, IPC por región. Para ver un rubro en una región, usá la <a href="/inflacion-acumulada/">calculadora</a>.</p>
+</div>
+</section>
+
+<section class="seccion" aria-labelledby="t-hist" style="padding-top:0">
+<div class="cont">
+<h2 id="t-hist">Inflación mensual desde 2017</h2>
+<p class="desliza">Deslizá la tabla hacia la izquierda para ver todos los meses.</p>
+<div class="tabla-caja t-hist" tabindex="0" role="region" aria-labelledby="t-hist"><table><caption>Variación mensual del IPC nacional, en %</caption><thead><tr><th scope="col">Año</th>{"".join(f'<th scope="col">{m[:3].capitalize()}</th>' for m in MESES)}<th scope="col">Total</th></tr></thead><tbody>{historia}</tbody></table></div>
+<p class="fuente">El total del año compara diciembre con diciembre del año anterior; no es la suma de los meses.{nota_parcial} Fuente: INDEC, IPC nacional, nivel general.</p>
+</div>
+</section>
+
+<section class="seccion" aria-labelledby="t-lectura" style="padding-top:0">
+<div class="cont angosto prosa">
+<h2 id="t-lectura">Cómo leer estas cifras</h2>
+<ul>
+<li><strong>Mensual:</strong> compara los precios de un mes con los del mes anterior. En {actual} {movio(mensual)}.</li>
+<li><strong>Acumulada del año:</strong> compara con diciembre del año anterior.</li>
+<li><strong>Interanual:</strong> compara con el mismo mes del año anterior.</li>
+</ul>
+<h2 id="t-fuentes">Fuentes y método</h2>
+<p>INDEC, <em>Índice de precios al consumidor (IPC)</em>, base diciembre de 2016 = 100: <a href="https://www.indec.gob.ar/indec/web/Nivel4-Tema-3-5-31" rel="noopener">indec.gob.ar</a> y <a href="https://datos.gob.ar/series/" rel="noopener">datos.gob.ar/series</a>. Los porcentajes se calculan con el índice y pueden diferir en una décima de los que publica el INDEC, por redondeo. Datos actualizados el {actualizado.strftime("%d/%m/%Y")}; se pueden bajar en <a href="/datos/ipc-rubros-regiones.json">formato JSON</a>.</p>
+<p>Página independiente de Siches Labs: no es oficial y no representa al INDEC ni a ningún otro organismo público.</p>
+</div>
+</section>
+"""
+    return pagina(ruta=ruta, titulo=titulo, descripcion=desc, cuerpo=cuerpo, actual=ruta, jsonld=jsonld,
+                  extra_head=f"<style>{css_min(CSS_MENSUAL)}</style>")
+
+
 # ---------- portada ----------
 def pagina_inicio(s):
     u = s["u"]
@@ -558,6 +803,7 @@ def pagina_inicio(s):
 <h3>Calculadora de inflación acumulada</h3>
 <p>Calculá cuánto subieron los precios entre dos meses con el IPC del INDEC, por región y rubro, y compará con el dólar oficial. Datos hasta {nombre(u)}.</p>
 <a class="boton" href="/inflacion-acumulada/">Usar la calculadora</a>
+<p><a href="/inflacion-mensual/">Inflación de {nombre(u)}, por rubro y región</a></p>
 </article>
 <article class="tarjeta">
 <span class="etiqueta">Próximamente en Google Play</span>
@@ -639,7 +885,8 @@ def pagina_404():
 
 
 def sitemap(fecha_datos):
-    urls = [("/", fecha_datos), ("/inflacion-acumulada/", fecha_datos), ("/cronosimple/", dt.date(2026, 12, 23)),
+    urls = [("/", fecha_datos), ("/inflacion-acumulada/", fecha_datos),
+            ("/inflacion-mensual/", fecha_datos), ("/cronosimple/", dt.date(2026, 12, 23)),
             ("/politica-de-privacidad.html", dt.date(2026, 12, 22))]
     filas = "".join(f"<url><loc>{SITIO}{p}</loc><lastmod>{f.isoformat()}</lastmod></url>" for p, f in urls)
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
@@ -650,6 +897,7 @@ def main():
     calc, rr = cargar()
     infl, actualizado, s = pagina_inflacion(calc, rr)
     escribir("inflacion-acumulada/index.html", infl)
+    escribir("inflacion-mensual/index.html", pagina_mensual(rr, s, actualizado))
     escribir("index.html", pagina_inicio(s))
     escribir("politica-de-privacidad.html", pagina_privacidad())
     escribir("404.html", pagina_404())
