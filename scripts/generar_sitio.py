@@ -47,7 +47,6 @@ HISTORIAL_CALC = [
 # Sumar las fechas de cada semestre cuando el INDEC lo publique. Si falta un mes, la página
 # no muestra una fecha: dice «a mediados de» y enlaza al calendario.
 CALENDARIO_IPC = {
-    (2026, 11): dt.date(2026, 12, 15),
     (2026, 12): dt.date(2027, 1, 14),
     (2027, 1): dt.date(2027, 2, 12),
     (2027, 2): dt.date(2027, 3, 12),
@@ -149,7 +148,7 @@ def pagina(*, ruta, titulo, descripcion, cuerpo, actual, jsonld=None, extra_head
               json.dumps(jsonld, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") +
               "</script>")
     menu = [("/", "Inicio", "op"), ("/inflacion-acumulada/", "Inflación acumulada", ""),
-            ("/inflacion-mensual/", "Inflación mensual", "op"), ("/#apps", "Apps", "op"), ("/#contacto", "Contacto", "op")]
+            ("/inflacion-mensual/", "Inflación mensual", "op ancho"), ("/#apps", "Apps", "op"), ("/#contacto", "Contacto", "op")]
     items = "".join(
         f'<li class="{c}"><a href="{h}"{" aria-current=\"page\"" if h == actual else ""}>{t}</a></li>'
         for h, t, c in menu)
@@ -555,7 +554,7 @@ CSS_MENSUAL = """
 .barras-mes li{display:flex;flex-direction:column;font-size:.85rem;line-height:1.3;border-radius:8px;padding:.25rem 0}
 .barras-mes li:hover{background:var(--suave)}
 .barras-mes .zona{position:relative;height:190px;margin:1.3rem 0}
-.barras-mes .zona i{position:absolute;left:50%;width:min(24px,72%);transform:translateX(-50%);background:var(--lavanda);border-radius:4px 4px 0 0}
+.barras-mes .zona i{position:absolute;left:50%;width:min(24px,72%);transform:translateX(-50%);background:#8F83BD;border-radius:4px 4px 0 0}
 .barras-mes .zona i.baja{border-radius:0 0 4px 4px}
 .barras-mes .zona b{position:absolute;left:0;right:0;font-weight:600;color:var(--tinta)}
 .barras-mes .m{color:var(--piedra)}
@@ -585,6 +584,13 @@ CSS_MENSUAL = """
 .t-rubros th[scope=row]{min-width:0;width:44%}
 .desliza{display:block}
 }
+@media (max-width:365px){
+.t-rubros table{font-size:.74rem}
+.t-rubros thead th{font-size:.68rem}
+.t-rubros th,.t-rubros td{padding:.45rem .15rem}
+.t-rubros th:first-child{padding-left:.5rem}
+.t-rubros td:last-child,.t-rubros th:last-child{padding-right:.5rem}
+}
 """
 
 
@@ -603,12 +609,13 @@ def enumerar(nombres):
 def frase_extremos(filas, plural):
     """Frase con la mayor y la menor variación. Si hay empate en la cifra que se muestra, van todos los nombres."""
     def grupo(valor):
-        return enumerar([f["nombre"] for f in filas if pct(f["mensual"]) == pct(valor)]), pct(valor)
+        nombres = [f"«{f['nombre']}»" for f in filas if pct(f["mensual"]) == pct(valor)]
+        return ("la de " if len(nombres) == 1 else "las de ") + enumerar(nombres), pct(valor)
     vals = [f["mensual"] for f in filas]
     (may, may_v), (men, men_v) = grupo(max(vals)), grupo(min(vals))
     if may_v == men_v:
         return f"{plural} tuvieron la misma variación en el mes: {may_v}."
-    return f"La mayor variación del mes fue la de {may} ({may_v}) y la menor, la de {men} ({men_v})."
+    return f"Mayor variación del mes: {may} ({may_v}). Menor: {men} ({men_v})."
 
 
 def pagina_mensual(rr, s, actualizado):
@@ -621,7 +628,7 @@ def pagina_mensual(rr, s, actualizado):
     actual, previo = nombre(u), nombre(u - 1)
     mes_u, mes_p = MESES[mes(u) - 1], MESES[mes(u - 1) - 1]
     dic = idx(anio(u) - 1, 12)
-    rotulo_acum = f"Enero de {anio(u)}" if mes(u) == 1 else f"Acumulada enero a {mes_u} de {anio(u)}"
+    rotulo_acum = f"Acumulada de {anio(u)} (solo enero)" if mes(u) == 1 else f"Acumulada enero a {mes_u} de {anio(u)}"
 
     if pct(mensual) == pct(anterior):
         comparacion = f"Igual que en {previo} ({pct(anterior)})."
@@ -631,13 +638,12 @@ def pagina_mensual(rr, s, actualizado):
     enlace_cal = '<a href="https://www.indec.gob.ar/indec/web/Calendario-Fecha-0" rel="noopener">calendario del INDEC</a>'
     prox = CALENDARIO_IPC.get((anio(u + 1), mes(u + 1)))
     if prox:
-        cuando = f"el {prox.strftime('%d/%m/%Y')}"
+        cuando = f"<strong>el {prox.strftime('%d/%m/%Y')}</strong>, según el {enlace_cal}"
     else:
-        cuando = f"a mediados de {nombre(u + 2)}"
-        print(f"Aviso: falta en CALENDARIO_IPC la fecha del IPC de {nombre(u + 1)}")
-    prox_html = f"Próximo dato: IPC de {nombre(u + 1)}, <strong>{cuando}</strong>, según el {enlace_cal}."
-    publicado = CALENDARIO_IPC.get((anio(u), mes(u)))
-    publicado_txt = f", publicado por el INDEC el {publicado.strftime('%d/%m/%Y')}" if publicado else ""
+        cuando = f"a mediados de {nombre(u + 2)}; la fecha exacta está en el {enlace_cal}"
+    if (anio(u + 2), mes(u + 2)) not in CALENDARIO_IPC:  # aviso visible en la Action, con tiempo para cargarlas
+        print(f"::warning::Cargar en CALENDARIO_IPC las fechas del INDEC: falta el IPC de {nombre(u + 2 if prox else u + 1)}")
+    prox_html = f"Próximo dato: IPC de {nombre(u + 1)}, {cuando}."
 
     def fila(nom, serie):
         return {"nombre": nom, "mensual": var(serie, u, u - 1), "anterior": var(serie, u - 1, u - 2),
@@ -704,7 +710,7 @@ def pagina_mensual(rr, s, actualizado):
 <nav class="migas" aria-label="Ruta"><ol><li><a href="/">Inicio</a></li><li aria-current="page">Inflación mensual</li></ol></nav>
 <div class="cabecera-calc">
 <h1>Inflación mensual en Argentina</h1>
-<p>El último dato del Índice de Precios al Consumidor (IPC): {actual}{publicado_txt}.</p>
+<p>El último dato del Índice de Precios al Consumidor (IPC): {actual}. Datos actualizados el {actualizado.strftime("%d/%m/%Y")}.</p>
 </div>
 <section class="dato" aria-label="Último dato">
 <div><p class="rot">Inflación de {actual}</p><p class="cifra-mes">{pct(mensual)}</p></div>

@@ -299,8 +299,19 @@ def main():
     if extra:
         ipc_vals = nuevos_rubros["series"]["NAL"]["GEN"]
         print(f"INDEC: {extra} mes(es) nuevo(s) que datos.gob.ar todavía no publica")
-    usd_vals, parcial = dolar(bajar(URL_USD_HIST), bcra(hoy), hoy)
-    min_vals, min_parcial = minorista(hoy)
+    try:
+        usd_vals, parcial = dolar(bajar(URL_USD_HIST), bcra(hoy), hoy)
+        min_vals, min_parcial = minorista(hoy)
+    except (SystemExit, OSError, ValueError) as err:  # si falla el dólar, el IPC nuevo se publica igual
+        if not (anterior and "dolar" in anterior and "dolar_minorista" in anterior):
+            raise
+        usd_vals, parcial = anterior["dolar"]["valores"], anterior["dolar"]["ultimo_mes_parcial"]
+        min_vals = anterior["dolar_minorista"]["valores"]
+        min_parcial = anterior["dolar_minorista"]["ultimo_mes_parcial"]
+        print(f"::warning::No se actualizó el dólar y queda el dato anterior ({err})")
+        if os.environ.get("GITHUB_OUTPUT"):  # la Action guarda el IPC y después termina con error, para avisar
+            with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+                f.write("dolar_fallo=1\n")
     datos = armar(ipc_vals, usd_vals, parcial, anterior, ahora, min_vals, min_parcial)
     rubros = armar_rubros(nuevos_rubros, leer(SALIDA_RUBROS), ahora)
     guardar(SALIDA, datos)

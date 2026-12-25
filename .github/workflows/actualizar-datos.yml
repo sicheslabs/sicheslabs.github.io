@@ -24,6 +24,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Bajar datos oficiales
+        id: datos
         run: python scripts/actualizar_datos.py
       - name: Regenerar páginas con los datos nuevos
         run: python scripts/generar_sitio.py
@@ -38,3 +39,8 @@ jobs:
           git add datos/ index.html inflacion-acumulada/ inflacion-mensual/ politica-de-privacidad.html 404.html sitemap.xml
           git commit -m "Actualiza datos de inflación y dólar"
           git push
+      - name: Avisar si falló el dólar
+        if: steps.datos.outputs.dolar_fallo == '1'
+        run: |
+          echo "::error::El IPC se guardó, pero no se pudo actualizar el dólar del BCRA"
+          exit 1
