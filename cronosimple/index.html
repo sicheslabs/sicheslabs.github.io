@@ -656,16 +656,16 @@ function cierraDia(t){if(t._dur!==0||t._sum)return false;const todas=[...t.preds
     if(ty==='CC')return q._dur===0&&!!q._cierre&&conLag(q._s,lag)===t._s;
     if(ty==='CF')return conLag(q._dur===0&&q._cierre?q._s:CAL.on?antLab(q._s-1):q._s-1,lag)===t._s;
     return alFinal(q)&&conLag(q._dur===0?q._s:q._f,lag)===t._s;});}
-function fechaTemprana(t,previa){const alFin=q=>previa?q._dur>0:alFinal(q); // previa: la regla de hasta la 1.6.0, para reconocer los XML exportados por esas versiones
+function fechaTemprana(t,previa){const alFin=q=>previa?q._dur>0:alFinal(q),cie=q=>!previa&&!!q._cierre; // previa: la regla de hasta la 1.6.0, para reconocer los XML exportados por esas versiones
   // comienzo más temprano según predecesoras (FC, CC, FF, CF)
   let es=null;
   const todas=[...t.preds]; for(let a=t._parent;a;a=a._parent)todas.push(...a.preds); // los vínculos del resumen alcanzan a sus subtareas
   for(const p of todas){const q=byUid.get(p.uid); if(!q||q._s==null)continue;
     const ty=p.type||'FC', lag=p.lag||0; let v;
-    if(ty==='CC'){v=conLag(q._dur===0&&q._cierre&&t.dur>0?sigLab(q._s+1):q._s,lag);}
+    if(ty==='CC'){v=conLag(q._dur===0&&cie(q)&&t.dur>0?sigLab(q._s+1):q._s,lag);}
     else if(ty==='FF'||ty==='CF'){
-      let ref=ty==='FF'?(q._dur===0?q._s:q._f)-(alFin(q)||t.dur===0?0:1):q._dur===0&&q._cierre?q._s:(CAL.on?antLab(q._s-1):q._s-1);
-      if(ty==='FF'&&CAL.on&&!alFin(q)&&t.dur>0)ref=antLab(ref);
+      let ref=ty==='FF'?(q._dur===0?q._s:q._f)-(previa||alFin(q)||t.dur===0?0:1):q._dur===0&&cie(q)?q._s:(CAL.on?antLab(q._s-1):q._s-1);
+      if(ty==='FF'&&CAL.on&&!previa&&!alFin(q)&&t.dur>0)ref=antLab(ref);
       let fmin=conLag(ref,lag);
       if(t.dur===0)v=fmin; else {if(CAL.on)fmin=sigLab(fmin); v=iniDesdeFin(fmin,t.dur);}}
     else{ const sig=alFin(q)&&t.dur>0; v=(q._dur===0?q._s:q._f)+(sig?1:0);
@@ -748,23 +748,27 @@ function finProyecto(){if(!P.tasks.length){const h=hoy();return [h,h];} // sin t
   let a=Infinity,b=-Infinity;for(const t of P.tasks){a=Math.min(a,t._s);b=Math.max(b,t._f);}return [a,b];}
 
 // Para datos importados: deduce qué tareas tienen fecha fijada ("no comenzar antes de")
-function derivarRestricciones(){
+// Devuelve si alguna tarea venía con la fecha que daba la regla anterior de los hitos: esa cambia al recalcular, y se avisa
+function derivarRestricciones(){let previa=false;
   estructura();
   for(const t of P.tasks){t._s=toDay(t.start);t._dur=t._sum?0:t.dur;t._f=t._sum?t._s:finDe(t);}
   for(const t of P.tasks){ if(t._sum&&t.fin){t._f=toDay(t.fin);t._dur=t._f>t._s?Math.max(1,t.dur||0):t.dur||0;} }
   for(let n=0,c=true;c&&n<400;n++){c=false;for(const t of P.tasks){const x=t._sum?cierraResumen(t):cierraDia(t);if(x!==!!t._cierre){t._cierre=x;c=true;}}}
   for(const t of P.tasks){ if(t._sum){t.cons='ASAP';t.cd=t.start;continue;}
     const es=fechaTemprana(t);
-    if(t.preds.length&&(es===t._s||es>t._s&&t._s===fechaTemprana(t,true))){t.cons='ASAP';t.cd=t.start;} else {t.cons='SNET';t.cd=t.start;} }
+    const vieja=t.preds.length>0&&es>t._s&&t._s===fechaTemprana(t,true);previa=previa||vieja;
+    if(vieja||t.preds.length&&es===t._s){t.cons='ASAP';t.cd=t.start;} else {t.cons='SNET';t.cd=t.start;} }
   for(const t of P.tasks){delete t.fin;}
+  return previa;
 }
 
 /* ================= Historial ================= */
 /* ---- Versión de la app (mayor.menor.parche) ----
    Mayor: función nueva importante. Menor: mejora visible chica. Parche: corrección.
    No confundir con la versión del proyecto («ver M.m» en el nombre del archivo). */
-const VERSION_APP='1.6.1';
+const VERSION_APP='1.6.2';
 const HISTORIAL_APP=[
+  ['1.6.2','25/12/2026','El aviso de que cambiaron fechas por la nueva regla de los hitos aparece también al continuar con un proyecto ya guardado y al abrir un XML de Project o un CSV exportados con una versión anterior.'],
   ['1.6.1','25/12/2026','Exportación a Microsoft Project corregida: las tareas conservan su duración y sus fechas, con o sin responsable, y el avance se ve en las barras. La tarea que sigue a un hito que cierra otra empieza el día hábil siguiente, como en Project; si al abrir un cronograma cambia alguna fecha por esta regla, un aviso lo indica. Holgura y ruta crítica más precisas cuando hay hitos.'],
   ['1.6.0','24/12/2026','Tabla y gráfico con divisor, para dar más lugar a uno u otro. Elegir varias tareas con Shift+clic en su Id, para vincularlas en cadena, duplicarlas, moverlas o borrarlas juntas. Botón Vincular. Pegar una lista copiada de Excel. Arrastrar barras: se habilita por un rato, con una copia de resguardo, y al terminar pregunta si se guardan los cambios. Fecha límite y notas por tarea. Aviso cuando una tarea avanza sola y la anterior no está terminada. Copia de solo lectura para compartir, hitos para el calendario e informe de evolución del avance. Correcciones: al borrar una tarea, la siguiente pasa a depender de la anterior y un aviso lo indica; un vínculo a una etapa ya no puede trabar la app; Cmd+Z deshace también con el cursor en una celda; Escape cierra todas las ventanas; y con varias pestañas abiertas, cada proyecto conserva su copia automática.'],
   ['1.5.1','24/12/2026','En el celular, los títulos largos usan una letra más chica y dejan más lugar para las tareas.'],
@@ -1608,13 +1612,13 @@ function menuAbrir(){pintarInicio();const b=$('bOpen'),m=$('mAbr');if(!b||!m)ret
   b.textContent='Abrir ▾';b.dataset.menu='mAbr';
   m.innerHTML=`<div class="gr">Recientes</div>${recientes.map((x,i)=>`<button class="rec" data-rec="${i}" title="${esc((x.c?x.c+'/':'')+x.n)}"><b>${esc(partirNombre(x.n).n)}</b><small>${esc(detalleReciente(x,x.c))}</small></button>`).join('')}<hr><button id="bBuscar">Buscar otro archivo…</button>`;}
 document.getElementById('fileIn').addEventListener('change',async e=>{const f=e.target.files[0];if(f)cargarTexto(await f.text(),f.name,null);e.target.value='';});
-function cargarTexto(txt,nombre,handle){filtro='';{const fi=document.getElementById('filtro');if(fi)fi.value='';}
+function cargarTexto(txt,nombre,handle){let regla=true;filtro='';{const fi=document.getElementById('filtro');if(fi)fi.value='';}
   const antes={...estadoActual(),enDemo,demoAntes},enInicio=$('inicio').classList.contains('on');
   try{
     const esCSV=/\.csv$/i.test(nombre)||(!/^\s*[<{]/.test(txt.replace(/^\uFEFF/,'')));
-    if(/^\s*</.test(txt)||esCSV){P=normalizar(esCSV?importarCSV(txt,nombre):importarXML(txt));calPrep();derivarRestricciones();fileHandle=null;fileName='';P.archivo=nombre.replace(/\.(xml|csv)$/i,'');}
+    if(/^\s*</.test(txt)||esCSV){P=normalizar(esCSV?importarCSV(txt,nombre):importarXML(txt));calPrep();regla=derivarRestricciones();fileHandle=null;fileName='';P.archivo=nombre.replace(/\.(xml|csv)$/i,'');}
     else{P=normalizar(JSON.parse(txt));fileHandle=handle;fileName=nombre;P.archivo=nombre.replace(/\.json$/i,'');}
-    if(enDemo&&dirty)demoEdit=antes;enDemo=false;demoAntes=null;undo=[];redo=[];sel=null;if(esCSV||/^\s*</.test(txt)){recalcular();movidas=0;}else recalcularAbierto();dirty=!CEL&&fileHandle===null&&!/\.json$/i.test(nombre);if(CEL)celInicio();if(enInicio)cerrarInicio();else render();dejarOrigen();autoguardar();$('zoom').value=P.view.zoom;toast('Abierto: '+nombre+(movidas?'.'+avisoMovidas():CEL||fileHandle?'':' (para guardarlo usá Guardar como…)'));return true;
+    if(enDemo&&dirty)demoEdit=antes;enDemo=false;demoAntes=null;undo=[];redo=[];sel=null;recalcularAbierto();const av=regla?avisoMovidas():'';P._mov=0;dirty=!CEL&&fileHandle===null&&!/\.json$/i.test(nombre);if(CEL)celInicio();if(enInicio)cerrarInicio();else render();dejarOrigen();autoguardar();$('zoom').value=P.view.zoom;toast('Abierto: '+nombre+(av?'.'+av:CEL||fileHandle?'':' (para guardarlo usá Guardar como…)'));return true;
   }catch(e){console.error(e);
     ({P,fileHandle,fileName,dirty,undo,redo,sel,enDemo,demoAntes}=antes);calPrep();recalcular();if(enInicio)abrirInicio(inicioVuelve);render();
     toast('No se pudo leer el archivo: '+e.message);return false;}}
@@ -2528,7 +2532,7 @@ function crearProyecto(){
 /* ================= Varios ================= */
 const TECLA_MOD=/Mac|iPhone|iPad/i.test(navigator.platform||'')?'Cmd':'Ctrl';
 document.querySelectorAll('[title*="Cmd"]').forEach(el=>{el.title=el.title.replace(/\bCmd\b/g,TECLA_MOD);});
-let toastT;function toast(m){const e=document.getElementById('toast');e.textContent=String(m).replace(/\bCmd\b/g,TECLA_MOD);e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),3800);}
+let toastT;function toast(m){const e=document.getElementById('toast');e.textContent=String(m).replace(/\bCmd\b/g,TECLA_MOD);e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),Math.max(3800,m.length*65));} // los avisos largos quedan más tiempo
 function irHoy(){const v=window.__vista;if(!v)return;const g=document.getElementById('grid');const x=(v.statusDay-v.d0)*v.ppd;g.scrollLeft=Math.max(0,x-(g.clientWidth-anchoTabla(anchoT))*0.35);}
 $('bOpen').onclick=()=>{if(!recientes.length)abrir();};
 $('mAbr').addEventListener('click',e=>{const r=e.target.closest('[data-rec]');if(r){abrirReciente(+r.dataset.rec);return;}if(e.target.closest('#bBuscar'))abrir();});
@@ -2646,16 +2650,18 @@ function pintarInicio(){const el=$('inicio');if(!el.classList.contains('on'))ret
 function abrirInicio(vuelve){verVivas().then(pintarInicio);inicioVuelve=vuelve;$('fmtPanel').classList.remove('on');$('inicio').classList.add('on');$('app').inert=$('cel').inert=true;$('inicio').scrollTop=0;pintarInicio();document.title='Cronosimple';$('inicio').focus({preventScroll:true});}
 function cerrarInicio(){if(!$('inicio').classList.contains('on'))return;$('inicio').classList.remove('on');$('app').inert=$('cel').inert=false;render();setTimeout(irHoy,50);}
 // Las fechas se guardan ya calculadas: si al abrir dan distinto, es porque cambió la forma de calcular
-let movidas=0;
-function recalcularAbierto(){const g=P.tasks.map(t=>t.start),ok=recalcular();movidas=P.tasks.some(t=>!t._sum&&t._dur===0)?P.tasks.filter((t,i)=>!t._sum&&t.start!==g[i]).length:0;return ok;}
-const avisoMovidas=()=>movidas?` ${movidas===1?'1 tarea cambió':movidas+' tareas cambiaron'} de fecha: ahora lo que sigue a un hito se calcula como en Project.`:'';
+// La cuenta (P._mov) acompaña al proyecto hasta que se avisa: se puede pasar antes por la demostración
+function recalcularAbierto(){const g=P.tasks.map(t=>t.start),ok=recalcular(),n=P.tasks.some(t=>!t._sum&&t._dur===0)?P.tasks.filter((t,i)=>!t._sum&&t.start!==g[i]).length:0;P._mov=n||P._mov||0;return ok;}
+const avisoMovidas=()=>P._mov?` ${P._mov===1?'1 tarea cambió':P._mov+' tareas cambiaron'} de fecha: ahora lo que sigue a un hito se calcula como en Project.`:'';
 function mostrarProyecto(){filtro='';$('filtro').value='';if(CEL)celInicio();calPrep();recalcularAbierto();$('zoom').value=P.view.zoom;}
 function continuar(){
   if(enDemo){if(dirty)demoEdit=estadoActual();
     const r=demoAntes?null:leerResguardo();
     if(demoAntes){({P,fileName,fileHandle,dirty,undo,redo,sel}=demoAntes);enDemo=false;mostrarProyecto();}
     else if(r){cargarResguardo(r);fileHandle=null;undo=[];redo=[];sel=null;mostrarProyecto();}}
-  demoAntes=null;cerrarInicio();if(dirty&&!inicioVuelve)toast('Se recuperó tu último trabajo'+(fileName?' ('+fileName+')':'')+'. Guardalo para no perderlo.'+avisoMovidas());movidas=0;}
+  demoAntes=null;cerrarInicio();const av=avisoMovidas();P._mov=0;
+  if(dirty&&!inicioVuelve)toast('Se recuperó tu último trabajo'+(fileName?' ('+fileName+')':'')+'. Guardalo para no perderlo.'+av);
+  else if(av)toast((fileName?'«'+partirNombre(fileName).n+'».':'Proyecto abierto.')+av);}
 // El proyecto abierto queda entero en memoria (con su archivo y su historial de deshacer) para volver con «Continuar»
 function demoConCambios(){if(demoEdit)return demoEdit;
   try{const r=JSON.parse(localStorage.getItem(K_DEMO)||'null');if(r&&r.p&&Array.isArray(r.p.tasks))return{P:normalizar(r.p),fileName:String(r.fileName||''),fileHandle:null,dirty:true,undo:[],redo:[],sel:null};}catch(e){console.warn(e);}
@@ -2677,7 +2683,7 @@ function abrirSuelta(k){let r;try{r=JSON.parse(localStorage.getItem(k));}catch(e
   try{cargarResguardo(r);fileHandle=null;undo=[];redo=[];sel=null;demoAntes=null;mostrarProyecto();}
   catch(e){console.warn(e);({P,fileHandle,fileName,dirty,undo,redo,sel,enDemo,demoAntes}=antes);calPrep();recalcular();toast('No se pudo leer esa copia.');return;}
   if(demo)demoEdit=demo;cerrarInicio();dejarOrigen(intacta);if(autoguardar())localStorage.removeItem(k);
-  toast('Se recuperó «'+partirNombre(fileName||P.archivo||P.title||'Proyecto').n+'». Guardalo para no perderlo.'+avisoMovidas());movidas=0;}
+  toast('Se recuperó «'+partirNombre(fileName||P.archivo||P.title||'Proyecto').n+'». Guardalo para no perderlo.'+avisoMovidas());P._mov=0;}
 // Actualiza el inicio si cambió la lista de copias por recuperar (se cerró o se abrió otra pestaña)
 function revisarSueltas(){const L=()=>copiasSueltas().map(x=>x.k+x.r.t).join(),a=L();verVivas().then(()=>{if(L()!==a&&$('inicio').classList.contains('on'))pintarInicio();});}
 $('inicio').addEventListener('click',e=>{const su=e.target.closest('[data-suelta]'),ti=e.target.closest('[data-tirar]');
