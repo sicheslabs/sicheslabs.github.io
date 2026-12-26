@@ -413,7 +413,7 @@ def pagina_inflacion(calc, rr):
         "dolar_minorista": {"valores": calc["dolar_minorista"]["valores"],
                             "ultimo_mes_parcial": calc["dolar_minorista"].get("ultimo_mes_parcial", False)},
         "regiones": rr["regiones"], "rubros": rr["rubros"],
-        "actualizado": calc["actualizado"],
+        "actualizado": rr["actualizado"],  # la fecha de los datos del INDEC, la misma que muestra la página
     }
     if IDIOMA is not ES:
         for lista in ("regiones", "rubros"):  # «es» es el nombre que va al panel de visitas
@@ -570,7 +570,7 @@ def pagina_inflacion(calc, rr):
 <div id="calc-ok">
 <div class="resultado solo-monto">
 <span class="chico">{tr("necesitarías")}</span>
-<output id="res-monto" class="grande" for="monto m1 y1 m2 y2 region rubro">{moneda()} {num(nec_def, 2)}</output>
+<output id="res-monto" class="grande" for="monto m1 y1 m2 y2 region rubro">{moneda()}&nbsp;{num(nec_def, 2)}</output>
 <div class="linea"><span class="chico">{tr("Inflación acumulada")}</span><span id="res-pct" class="pct">{pct(s["anio_actual"], 2)}</span></div>
 <p id="res-periodo" class="nota">{tr("De principios de enero de {anio} a fines de {mes} · Nivel general · Nacional · IPC del INDEC", anio=ya, mes=nombre(u))}</p>
 </div>
@@ -632,7 +632,7 @@ def pagina_inflacion(calc, rr):
 <div class="tabla-caja"><table><caption>{tr("Inflación anual en Argentina (diciembre contra diciembre)")}</caption><thead><tr><th scope="col">{tr("Año")}</th><th scope="col">{tr("Inflación")}</th></tr></thead><tbody>{filas_anual}</tbody></table></div>
 <div class="tabla-caja"><table><caption>{tr("Inflación acumulada hasta {mes}", mes=nombre(u))}</caption><thead><tr><th scope="col">{tr("Período")}</th><th scope="col">{tr("Acumulada")}</th></tr></thead><tbody>{filas_desde}</tbody></table></div>
 </div>
-<div class="tabla-caja" style="margin-top:1.25rem"><table><caption>{tr("Inflación mensual de los últimos 12 meses")}</caption><thead><tr><th scope="col">{tr("Mes")}</th><th scope="col">{tr("Mensual")}</th><th scope="col">{tr("Acumulada del año")}</th><th scope="col">{tr("Interanual")}</th></tr></thead><tbody>{filas_meses}</tbody></table></div>
+<div class="tabla-caja t-12" style="margin-top:1.25rem"><table><caption>{tr("Inflación mensual de los últimos 12 meses")}</caption><thead><tr><th scope="col">{tr("Mes")}</th><th scope="col">{tr("Mensual")}</th><th scope="col">{tr("Acumulada del año")}</th><th scope="col">{tr("Interanual")}</th></tr></thead><tbody>{filas_meses}</tbody></table></div>
 <p class="fuente">{tr("Fuente: INDEC, IPC nacional nivel general, base diciembre de 2016 = 100 (serie 148.3_INIVELNAL_DICI_M_26 de datos.gob.ar). Cifras calculadas con el índice; pueden diferir en una décima de las publicadas por el INDEC por redondeo. Actualizado el {fecha}.", fecha=fecha(actualizado))}</p>
 <p style="margin-top:1rem"><a href="{ruta('mensual')}">{tr("Ver la inflación de {mes} por rubro y región", mes=nombre(u))}</a></p>
 </div>

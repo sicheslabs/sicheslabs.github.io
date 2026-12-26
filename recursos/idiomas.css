@@ -20,5 +20,9 @@
 }
 @media (max-width:385px) and (min-width:360px){.calc select{font-size:.9rem;padding:0 1.25rem 0 .45rem;background-position:right .45rem center}}
 @media (max-width:365px){.calc .monto input,.calc .monto span{font-size:1rem}}
-@media (max-width:350px){.inf-tarjeta b{font-size:1rem}}
+@media (max-width:350px){
+.inf-tarjeta b{font-size:1rem}
+.inf-tarjeta b.largo{font-size:.82rem}
+.inf-tarjeta b.muy-largo{font-size:.7rem;letter-spacing:-.035em}
+}
 @media (max-width:359px){.calc select{font-size:.84rem;padding:0 1.1rem 0 .4rem;background-position:right .3rem center}}

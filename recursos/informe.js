@@ -33,18 +33,21 @@
     return n;
   }
   function grafico(filas, iMax, iMin) {
-    var W = 680, L = 52, R = 16, n = filas.length, aw = W - L - R;
+    var W = 680, R = 16, n = filas.length;
+    // El margen izquierdo depende de la cifra más larga del eje («15.000%»), para que no se corte.
+    var acs = filas.map(function (f) { return f.acum; });
+    var ea = escala(Math.min(0, Math.min.apply(null, acs)), Math.max(0, Math.max.apply(null, acs)), 3);
+    var eje = function (v) { return C.nf(v, ea.paso % 1 ? 1 : 0) + "%"; };
+    var L = Math.max(52, Math.ceil(Math.max(eje(ea.tope).length, eje(ea.bot).length) * 7.4) + 10), aw = W - L - R;
     var A0 = 22, AH = 150, B0 = A0 + AH + 44, BH = 64, H = B0 + BH + 26;
     var svg = el("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": T("Inflación acumulada y mensual del período") });
     var bw = aw / n, X = function (i) { return L + (i + 0.5) * bw; };
     // Acumulada
-    var acs = filas.map(function (f) { return f.acum; });
-    var ea = escala(Math.min(0, Math.min.apply(null, acs)), Math.max(0, Math.max.apply(null, acs)), 3);
     var YA = function (v) { return A0 + (ea.tope - v) / (ea.tope - ea.bot) * AH; };
     svg.appendChild(el("text", { x: 0, y: 10, "class": "g-tit" }, T("Inflación acumulada desde el inicio del período, en %")));
     for (var v = ea.bot; v <= ea.tope + ea.paso / 2; v += ea.paso) {
       svg.appendChild(el("line", { x1: L, x2: W - R, y1: YA(v), y2: YA(v), "class": Math.abs(v) < 1e-9 ? "g-cero" : "g-guia" }));
-      svg.appendChild(el("text", { x: L - 8, y: YA(v) + 4, "text-anchor": "end", "class": "g-eje" }, C.nf(v, ea.paso % 1 ? 1 : 0) + "%"));
+      svg.appendChild(el("text", { x: L - 8, y: YA(v) + 4, "text-anchor": "end", "class": "g-eje" }, eje(v)));
     }
     svg.appendChild(el("path", { d: C.curva(filas.map(function (f, i) { return [X(i), YA(f.acum)]; })), "class": "g-linea" }));
     if (n <= 36) filas.forEach(function (f, i) { svg.appendChild(el("circle", { cx: X(i).toFixed(1), cy: YA(f.acum).toFixed(1), r: 2.6, "class": "g-punto" })); });
@@ -69,8 +72,9 @@
     var cada = Math.max(1, Math.ceil(n / 8));
     filas.forEach(function (f, i) {
       if (i % cada === 0 || i === n - 1) {
-        if (i !== n - 1 && n - 1 - i < cada * 0.6) return;
-        svg.appendChild(el("text", { x: X(i), y: H - 6, "text-anchor": "middle", "class": "g-eje" }, f.corto));
+        if (i !== n - 1 && n - 1 - i < cada) return;
+        // La última fecha no se pasa del borde derecho.
+        svg.appendChild(el("text", { x: Math.min(X(i), W - f.corto.length * 3.7), y: H - 6, "text-anchor": "middle", "class": "g-eje" }, f.corto));
       }
     });
     return svg;
@@ -141,7 +145,7 @@
     if (gano && e.propio > 0) {
       var mx = Math.max(e.propio, act);
       h += '<section class="inf-sec"><h3>' + esc(T("Tu valor frente a la inflación")) + "</h3>" +
-        '<div class="inf-barras">' +
+        '<div class="inf-barras' + (Math.max(C.plata(e.propio, 0).length, C.plata(act, 0).length) > 10 ? " largas" : "") + '">' +
         '<div class="inf-fila"><span>' + esc(T("Valor a fines del período")) + '</span><span class="tubo"><i class="gris" style="width:' + (e.propio / mx * 100).toFixed(1) + '%"></i></span><b>' + esc(C.plata(e.propio, 0)) + "</b></div>" +
         '<div class="inf-fila"><span>' + esc(T("Para que rinda igual")) + '</span><span class="tubo"><i style="width:' + (act / mx * 100).toFixed(1) + '%"></i></span><b>' + esc(C.plata(act, 0)) + "</b></div>" +
         "</div></section>";

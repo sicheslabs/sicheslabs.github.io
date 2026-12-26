@@ -12,7 +12,7 @@
   };
   var MES = ID.meses || ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
   var MES_C = ID.meses_cortos || ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-  var LOC = ID.formato || "es-AR", $S = (ID.moneda || "$") + " ";
+  var LOC = ID.formato || "es-AR", $S = (ID.moneda || "$") + "\u00a0"; // espacio que no se corta: el signo queda junto al número
   var NS = "http://www.w3.org/2000/svg";
   var $ = function (id) { return document.getElementById(id); };
 
@@ -136,6 +136,16 @@
   var usd = function () { return (estado.tipo === "minorista" ? D.dolar_minorista : D.dolar).valores; };
   var nomDolar = function () { return estado.tipo === "minorista" ? T("Dólar oficial minorista") : T("Dólar oficial mayorista"); };
 
+  // Un monto muy largo se achica hasta entrar en un solo renglón.
+  function ajustarMonto() {
+    var m = $("res-monto");
+    m.style.fontSize = "";
+    if (m.clientWidth && m.scrollWidth > m.clientWidth)
+      m.style.fontSize = Math.floor(parseFloat(getComputedStyle(m).fontSize) * m.clientWidth / m.scrollWidth * 10) / 10 + "px";
+  }
+  window.addEventListener("resize", ajustarMonto);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajustarMonto);
+
   // ---------- Cálculo principal ----------
   function calcular() {
     serieActual(function (V) {
@@ -155,6 +165,7 @@
 
       var r = V[i2] / V[i1 - 1], p = (r - 1) * 100, nec = estado.monto * r;
       $("res-monto").textContent = plata(nec, 2);
+      ajustarMonto();
       $("res-pct").textContent = pct(p, 2);
       var periodo = T("De principios de {desde} a fines de {hasta} · {rubro} · {region} · IPC del INDEC",
         { desde: nombre(i1), hasta: nombre(i2), rubro: nomRubro(), region: nomRegion() });
@@ -181,7 +192,7 @@
         var parcial = j2 === U.length - 1 && (estado.tipo === "minorista" ? D.dolar_minorista : D.dolar).ultimo_mes_parcial;
         $("usd-det").textContent = T("Dólar promedio: {d0} en {m0} y {d1} en {m1}{curso}. Tu monto equivalía a US$ {u0}; el monto actualizado equivale a US$ {u1}.", {
           d0: plata(d0, 2), m0: nombre(i1 - 1), d1: plata(d1, 2), m1: nombre(j2), curso: parcial ? " " + T("(mes en curso)") : "",
-          u0: nf(estado.monto / d0, 2), u1: nf(nec / d1, 2) });
+          u0: nf(estado.monto / d0, 2), u1: nf(nec / d1, 2) }).replace(/\$ /g, "$\u00a0");
       }
       // Modo «¿Le ganó a la inflación?»
       var g = estado.propioOn;
@@ -320,9 +331,9 @@
       svg.appendChild(el("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: Math.abs(v) < 1e-9 ? "#B9B0D9" : "#ECE9F2", "stroke-width": 1 }));
       svg.appendChild(el("text", { x: L - 8, y: Y(v) + 4, "text-anchor": "end" }, nf(v, paso % 1 ? 1 : 0) + "%"));
     }
-    var cada = Math.max(1, Math.ceil(n / 10));
+    var cada = Math.max(1, Math.ceil(n / (estado.vista === "anual" ? 10 : 8)));
     filas.forEach(function (f, i) {
-      if ((i % cada === 0 && n - 1 - i >= cada / 2) || i === n - 1) svg.appendChild(el("text", { x: X(i), y: H - 8, "text-anchor": "middle" }, f.et));
+      if ((i % cada === 0 && n - 1 - i >= cada) || i === n - 1) svg.appendChild(el("text", { x: Math.min(X(i), W - f.et.length * 4.7), y: H - 8, "text-anchor": "middle" }, f.et));
     });
     var claves = estado.dolar ? [["ipc", "#4B3F72"], ["usd", "#2A9D8F"]] : [["ipc", "#4B3F72"]];
     if (estado.grafico === "barras") {

@@ -86,7 +86,7 @@ select:hover{border-color:var(--lavanda)}
 .aviso{padding:.9rem 1rem;border-radius:14px;background:#FDECEC;color:#8A1C1C;font-weight:500;font-size:.95rem}
 .resultado{background:var(--violeta);color:var(--crema);border-radius:22px;padding:1.5rem;display:flex;flex-direction:column;gap:.35rem}
 .resultado .chico{color:#DCD6EE;font-size:.95rem;font-weight:500}
-.resultado .grande{font:700 clamp(2rem,4.2vw,2.75rem)/1.1 var(--texto);font-variant-numeric:tabular-nums;letter-spacing:-.01em;word-break:break-word}
+.resultado .grande{font:700 clamp(2rem,4.2vw,2.75rem)/1.1 var(--texto);font-variant-numeric:tabular-nums;letter-spacing:-.01em;white-space:nowrap}
 .resultado .linea{display:flex;align-items:baseline;gap:.75rem;margin-top:.75rem;padding-top:.85rem;border-top:1px solid #6A5E94}
 .resultado .pct{margin-left:auto;font:700 1.6rem var(--texto);font-variant-numeric:tabular-nums;color:var(--ambar)}
 .resultado .nota{color:#CFC8E6;font-size:.85rem;margin-top:.35rem}
@@ -124,6 +124,7 @@ caption{text-align:left;padding:.85rem 1rem .25rem;font-weight:600;color:var(--t
 th,td{padding:.55rem 1rem;border-bottom:1px solid #F0EDF5;text-align:right;white-space:nowrap}
 th:first-child,td:first-child{text-align:left}
 thead th{position:sticky;top:0;background:#fff;color:#4F4A60;font-size:.85rem;font-weight:600;border-bottom:1px solid var(--borde)}
+#evo-tabla thead th{white-space:normal}
 td.ipc{color:var(--violeta);font-weight:700}
 td.usd{color:var(--verde-texto);font-weight:700}
 .dos{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-top:1.25rem;align-items:start}
@@ -184,6 +185,8 @@ body.con-informe{overflow:hidden}
 .inf-fila .tubo i.gris{background:#9C97AA}
 .inf-fila .tubo i.verde{background:var(--verde)}
 .inf-fila b{text-align:right;font-variant-numeric:tabular-nums}
+.inf-fila b{white-space:nowrap}
+.inf-barras.largas .inf-fila{grid-template-columns:11rem 1fr 11rem}
 .inf-chico{font-size:.82rem;color:var(--piedra)}
 .inf-graf svg{display:block;width:100%;height:auto}
 .inf-graf text{font-family:var(--texto);font-size:12px;fill:#5E5873}
@@ -209,6 +212,8 @@ body.con-informe{overflow:hidden}
 #inf-cuerpo{padding:1rem 1.1rem .5rem}
 .inf-tarjetas{grid-template-columns:repeat(2,minmax(0,1fr))}
 .inf-fila{grid-template-columns:7.5rem 1fr 5.2rem;font-size:.8rem}
+.inf-barras.largas .inf-fila{grid-template-columns:1fr auto;row-gap:.2rem}
+.inf-barras.largas .tubo{grid-row:2;grid-column:1/-1}
 }
 @media print{
 @page{size:A4;margin:12mm}
@@ -218,12 +223,16 @@ body.con-informe{overflow:visible;background:#fff}
 .inf-barra{display:none}
 html:has(body.con-informe){font-size:11px}
 .hoja{max-width:none;margin:0;box-shadow:none}
-.inf-graf svg{width:auto;max-width:100%;height:58mm;margin:0 auto}
+.inf-graf svg{width:auto;max-width:100%;height:48mm;margin:0 auto}
 .inf-sec{margin-top:.8rem}
 .hoja,.hoja *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .inf-tarjetas{grid-template-columns:repeat(4,minmax(0,1fr))}
 .inf-fila{grid-template-columns:11rem 1fr 6.5rem}
+.inf-barras.largas .inf-fila{grid-template-columns:11rem 1fr 11rem}
+.inf-barras.largas .tubo{grid-row:auto;grid-column:auto}
 .inf-sec{break-inside:avoid}
+.inf-metodo{break-inside:auto}
+.inf-pie{padding:.4rem 1rem 0}
 .inf-enlace a{color:var(--violeta);text-decoration:none}
 }
 .oculto{display:none!important}
@@ -239,7 +248,12 @@ html:has(body.con-informe){font-size:11px}
 .panel,.resultado{padding:1.15rem}
 .fila-comp{grid-template-columns:6.2rem 1fr 4.8rem;font-size:.85rem}
 th,td{padding:.5rem .7rem}
+.t-12 th,.t-12 td{padding:.5rem .45rem;font-size:.82rem}
+.t-12 thead th,.t-12 tbody th,#evo-tabla tbody th{white-space:normal}
+#evo-tabla th,#evo-tabla td{padding:.5rem}
+.t-12 thead th{vertical-align:bottom}
 }
+@media (max-width:350px){.t-12 th,.t-12 td{padding:.45rem .25rem;font-size:.74rem}}
 /* Calculadora en el celular: datos y resultado juntos en la primera pantalla; la explicación larga baja (order) */
 @media (max-width:640px){
 .barra .cont{min-height:52px}
