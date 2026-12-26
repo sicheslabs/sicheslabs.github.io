@@ -533,14 +533,14 @@ def pagina_inflacion(calc, rr):
 <div class="campo solo-gano oculto"><label for="concepto">{tr("¿Qué querés comparar?")}</label><select id="concepto">{opciones(conceptos(), "sueldo")}</select></div>
 <div class="campo">
 <label for="monto" id="monto-rotulo">{tr("Para comprar algo que costaba")}</label>
-<div class="monto"><span aria-hidden="true">$</span><input id="monto" name="monto" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" value="{num(ejemplo_monto, 0)}"><button type="button" class="listo">{tr("Listo")}</button></div>
+<div class="monto"><span aria-hidden="true">{moneda()}</span><input id="monto" name="monto" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" value="{num(ejemplo_monto, 0)}"><button type="button" class="listo">{tr("Listo")}</button></div>
 </div>
 <div class="campo"><span class="rotulo" id="r-desde">{tr("a principios de")}</span>
 <div class="par">
 <select id="m1" aria-label="{tr("Mes inicial")}">{opciones(meses_sel, 1)}</select>
 <select id="y1" aria-label="{tr("Año inicial")}">{opciones(anios_sel, ya)}</select>
 </div></div>
-<div class="campo solo-gano oculto"><label for="propio" id="propio-rotulo">{tr("y es")}</label><div class="monto"><span aria-hidden="true">$</span><input id="propio" name="propio" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="{tr("Escribí el valor actual")}"><button type="button" class="listo">{tr("Listo")}</button></div></div>
+<div class="campo solo-gano oculto"><label for="propio" id="propio-rotulo">{tr("y es")}</label><div class="monto"><span aria-hidden="true">{moneda()}</span><input id="propio" name="propio" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="{tr("Escribí el valor actual")}"><button type="button" class="listo">{tr("Listo")}</button></div></div>
 <div class="campo"><span class="rotulo" id="r-hasta">{tr("a fines de")}</span>
 <div class="par">
 <select id="m2" aria-label="{tr("Mes final")}">{opciones(meses_sel, ma)}</select>
@@ -557,7 +557,7 @@ def pagina_inflacion(calc, rr):
 <div id="calc-ok">
 <div class="resultado solo-monto">
 <span class="chico">{tr("necesitarías")}</span>
-<output id="res-monto" class="grande" for="monto m1 y1 m2 y2 region rubro">$ {num(nec_def, 2)}</output>
+<output id="res-monto" class="grande" for="monto m1 y1 m2 y2 region rubro">{moneda()} {num(nec_def, 2)}</output>
 <div class="linea"><span class="chico">{tr("Inflación acumulada")}</span><span id="res-pct" class="pct">{pct(s["anio_actual"], 2)}</span></div>
 <p id="res-periodo" class="nota">{tr("De principios de enero de {anio} a fines de {mes} · Nivel general · Nacional · IPC del INDEC", anio=ya, mes=nombre(u))}</p>
 </div>
