@@ -946,7 +946,7 @@ def pagina_mensual(rr, s, actualizado):
 # ---------- portada ----------
 def pagina_inicio(s):
     u = s["u"]
-    titulo = tr("Siches Labs · Apps simples y útiles, hechas en Argentina")
+    titulo = tr("Siches Labs · Apps simples y útiles")
     desc = tr("Siches Labs crea aplicaciones simples y útiles para Android y la web. Probá gratis la calculadora "
               "de inflación acumulada con datos oficiales del INDEC.")
     # Lo que todavía está solo en español (Cronosimple y la app de Android) se avisa en las otras versiones
@@ -966,7 +966,7 @@ def pagina_inicio(s):
     cuerpo = f"""<section class="heroe">
 <div class="cont">
 <div>
-<h1>{tr("Apps simples y útiles, hechas en Argentina")}</h1>
+<h1>{tr("Apps simples y útiles")}</h1>
 <p>{tr("En Siches Labs creamos herramientas claras para resolver cosas de todos los días, con datos oficiales y sin vueltas. Gratis y sin registrarte.")}</p>
 <div class="acciones"><a class="boton" href="{ruta('acumulada')}">{tr("Calcular la inflación acumulada")}</a><a class="boton sec" href="#apps">{tr("Ver nuestras apps")}</a></div>
 </div>
