@@ -1,0 +1,24 @@
+/* Selector de idioma. Solo va en las páginas que tienen traducción. */
+.barra nav{margin-left:auto}
+.idiomas{display:flex;gap:2px;margin:0;padding:0;list-style:none}
+.idiomas a{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border-radius:10px;color:var(--crema);text-decoration:none;font-weight:600;font-size:.9rem}
+.idiomas a:hover{color:var(--ambar)}
+.idiomas a[aria-current]{color:var(--ambar);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.35em}
+.aviso-idioma{background:var(--luz);border-radius:14px;padding:.9rem 1.1rem;color:var(--noche)}
+.seccion>.cont>h2+.aviso-idioma{margin:-.25rem 0 1.25rem}
+/* Montos largos del informe («AR$ 1,282,501.93»): más chicos, para que no se corten en dos renglones. */
+.inf-tarjeta b.largo{font-size:1.05rem;letter-spacing:-.02em}
+.inf-tarjeta b.muy-largo{font-size:.85rem;letter-spacing:-.02em}
+/* En el celular no entran la marca, el menú y el selector: queda la calculadora y, más angosto, solo el selector. */
+@media (max-width:640px){.barra .menu li.op{display:none}}
+@media (max-width:520px){.barra .menu{display:none}}
+@media (max-width:385px){
+.inf-tarjeta{padding:.6rem .5rem}
+.inf-tarjeta b{font-size:1.1rem}
+.inf-tarjeta b.largo{font-size:.95rem}
+.inf-tarjeta b.muy-largo{font-size:.78rem}
+}
+@media (max-width:385px) and (min-width:360px){.calc select{font-size:.9rem;padding:0 1.25rem 0 .45rem;background-position:right .45rem center}}
+@media (max-width:365px){.calc .monto input,.calc .monto span{font-size:1rem}}
+@media (max-width:350px){.inf-tarjeta b{font-size:1rem}}
+@media (max-width:359px){.calc select{font-size:.84rem;padding:0 1.1rem 0 .4rem;background-position:right .3rem center}}
