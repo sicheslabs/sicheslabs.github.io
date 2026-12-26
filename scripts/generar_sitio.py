@@ -385,6 +385,14 @@ def opciones(lista, sel):
                    for v, t in lista)
 
 
+def rotulo_anual(a):
+    if not a["parcial"]:
+        return a["anio"]
+    if mes(a["fin"]) == 1:
+        return tr("{anio} (solo enero)", anio=a["anio"])
+    return tr("{anio} (enero a {mes})", anio=a["anio"], mes=meses()[mes(a["fin"]) - 1])
+
+
 def pagina_inflacion(calc, rr):
     v = calc["ipc"]["valores"]
     s = estadisticas(v)
@@ -412,14 +420,19 @@ def pagina_inflacion(calc, rr):
             datos_js[lista] = [dict(r, nombre=nombre_dato(r), es=r["nombre"]) for r in rr[lista]]
         datos_js["idioma"] = {"formato": IDIOMA["formato"], "moneda": moneda(), "meses": meses(),
                               "meses_cortos": [m[:3] for m in meses()], "textos": {c: tr(c) for c in claves_js()}}
-    rango_anual = tr("enero a {mes} de {anio}", mes=mes_ult, anio=ya) if ma < 12 else str(ya)
+    rango_anual = nombre(u) if ma == 1 else tr("enero a {mes} de {anio}", mes=mes_ult, anio=ya) if ma < 12 else str(ya)
     if ma == 1:
         frase_anio = tr("La inflación de enero de {anio} fue de {x}", anio=ya, x=pct(s["anio_actual"]))
     else:
         frase_anio = tr("La inflación acumulada de {periodo} fue de {x}", periodo=rango_anual, x=pct(s["anio_actual"]))
 
+    baja = round(s["mensual"], 1) < 0
+    frase_cifras = tr(
+        "{frase}, según el Índice de Precios al Consumidor (IPC) nacional del INDEC. En {mes} los precios bajaron {x} respecto del mes anterior; en los últimos 12 meses, la variación fue de {y}." if baja else
+        "{frase}, según el Índice de Precios al Consumidor (IPC) nacional del INDEC. En {mes} los precios subieron {x} respecto del mes anterior y {y} en los últimos 12 meses.",
+        frase=frase_anio, mes=nombre(u), x=pct(abs(s["mensual"])), y=pct(s["interanual"]))
     filas_anual = "".join(
-        f'<tr><th scope="row">{tr("{anio} (enero a {mes})", anio=a["anio"], mes=meses()[mes(a["fin"]) - 1]) if a["parcial"] else a["anio"]}</th>'
+        f'<tr><th scope="row">{rotulo_anual(a)}</th>'
         f'<td class="ipc">{pct(a["pct"])}</td></tr>' for a in s["anual"])
     filas_desde = "".join(
         f'<tr><th scope="row">{tr("Desde enero de {anio}", anio=a["anio"])}</th><td class="ipc">{pct(a["desde"])}</td></tr>'
@@ -596,7 +609,7 @@ def pagina_inflacion(calc, rr):
 <button type="button" id="evo-dolar" class="interruptor" aria-pressed="false">{tr('<span class="txt">Mostrar también el dólar</span><span class="pista" aria-hidden="true"></span>')}</button>
 <div class="segmentos solo-dolar oculto" role="group" aria-label="{tr("Tipo de dólar del gráfico")}"><button type="button" data-tipo="mayorista" aria-pressed="true">{tr("Mayorista")}</button><button type="button" data-tipo="minorista" aria-pressed="false">{tr("Minorista")}</button></div>
 </div>
-<div class="leyenda"><span><i style="background:#4B3F72"></i>Inflación</span><span class="solo-dolar oculto"><i style="background:#2A9D8F"></i><span id="ley-usd-txt">{tr("Dólar oficial mayorista")}</span></span></div>
+<div class="leyenda"><span><i style="background:#4B3F72"></i>{tr("Inflación")}</span><span class="solo-dolar oculto"><i style="background:#2A9D8F"></i><span id="ley-usd-txt">{tr("Dólar oficial mayorista")}</span></span></div>
 <div class="dos">
 <div class="grafico"><div id="evo-graf" style="aspect-ratio:640/340"></div></div>
 <div class="tabla-caja" id="evo-tabla" style="max-height:24rem"></div>
@@ -608,7 +621,7 @@ def pagina_inflacion(calc, rr):
 <section class="seccion" aria-labelledby="t-cifras" style="background:#fff;border-top:1px solid #E2DEEA;border-bottom:1px solid #E2DEEA">
 <div class="cont">
 <h2 id="t-cifras">{tr("Inflación acumulada {anio}: los últimos datos del INDEC", anio=ya)}</h2>
-<p style="margin-top:.75rem;max-width:46rem">{tr("{frase}, según el Índice de Precios al Consumidor (IPC) nacional del INDEC. En {mes} los precios subieron {x} respecto del mes anterior y {y} en los últimos 12 meses.", frase=frase_anio, mes=nombre(u), x=pct(s["mensual"]), y=pct(s["interanual"]))}</p>
+<p style="margin-top:.75rem;max-width:46rem">{frase_cifras}</p>
 <dl class="cifras">
 <div class="cifra"><dt>{tr("Acumulada {periodo}", periodo=rango_anual)}</dt><dd>{pct(s["anio_actual"])}</dd></div>
 <div class="cifra"><dt>{tr("Interanual a {mes}", mes=nombre(u))}</dt><dd>{pct(s["interanual"])}</dd></div>
@@ -659,7 +672,7 @@ def pagina_inflacion(calc, rr):
 <p>{tr("<strong>Inflación acumulada es una herramienta independiente de Siches Labs.</strong> No es oficial y no representa al INDEC, al BCRA ni a ningún otro organismo público; usa los datos públicos que esos organismos publican.")}</p>
 <p class="version" id="version">{tr("Versión {version} · Datos del INDEC hasta {mes}, actualizados el {fecha}.", version=VERSION_CALC, mes=nombre(u), fecha=fecha(actualizado))}</p>
 <details class="historial"><summary>{tr("Historial de versiones")}</summary><ul>{historial_html}</ul></details>
-<p class="legal">{leyenda_html}</p>
+<p class="legal" lang="es-AR">{leyenda_html}</p>
 </div>
 </section>
 
@@ -676,7 +689,7 @@ def pagina_inflacion(calc, rr):
 <p id="inf-fechas"></p>
 </header>
 <div id="inf-cuerpo"></div>
-<footer class="inf-pie">Siches Labs · sicheslabs.com · Calculadora versión {VERSION_CALC}<span class="inf-legal">{leyenda_html}</span></footer>
+<footer class="inf-pie">Siches Labs · sicheslabs.com · {tr("Calculadora versión {version}", version=VERSION_CALC)}<span class="inf-legal" lang="es-AR">{leyenda_html}</span></footer>
 </article>
 </div>
 """

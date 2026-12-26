@@ -248,12 +248,12 @@
         var e = Math.min(idx(y, 12), ult), b = idx(y - 1, 12);
         var parcial = e < idx(y, 12);
         filas.push({
-          et: String(y) + (parcial ? "*" : ""), largo: parcial ? T("{anio} (enero a {mes})", { anio: y, mes: MES[mes(e) - 1] }) : String(y),
+          et: String(y) + (parcial ? "*" : ""), largo: parcial && mes(e) === 1 ? T("{anio} (solo enero)", { anio: y }) : parcial ? T("{anio} (enero a {mes})", { anio: y, mes: MES[mes(e) - 1] }) : String(y),
           ipc: (V[e] / V[b] - 1) * 100, usd: (U[Math.min(e, U.length - 1)] / U[b] - 1) * 100
         });
       }
       titulo = T("Inflación anual 2017-{anio}", { anio: anio(ult) });
-      sub = T("Diciembre contra diciembre, en %.") + " " + (mes(ult) < 12 ? T("* {anio}: de enero a {mes}.", { anio: anio(ult), mes: MES[mes(ult) - 1] }) + " " : "") + nomRubro() + " · " + nomRegion() + ".";
+      sub = T("Diciembre contra diciembre, en %.") + " " + (mes(ult) === 1 ? T("* {anio}: solo enero.", { anio: anio(ult) }) + " " : mes(ult) < 12 ? T("* {anio}: de enero a {mes}.", { anio: anio(ult), mes: MES[mes(ult) - 1] }) + " " : "") + nomRubro() + " · " + nomRegion() + ".";
     } else {
       for (var i = i1; i <= i2; i++) {
         var j = Math.min(i, U.length - 1);

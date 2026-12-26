@@ -134,7 +134,7 @@
 
     // Indicadores
     h += '<div class="inf-tarjetas">' + tarjetas.map(function (t) {
-      return '<div class="inf-tarjeta"><span>' + esc(t[0]) + "</span><b>" + esc(t[1]) + "</b><small>" + esc(t[2]) + "</small></div>";
+      return '<div class="inf-tarjeta"><span>' + esc(t[0]) + "</span><b" + (t[1].length > 16 ? ' class="muy-largo"' : t[1].length > 12 ? ' class="largo"' : "") + ">" + esc(t[1]) + "</b><small>" + esc(t[2]) + "</small></div>";
     }).join("") + "</div>";
 
     // Valor propio
