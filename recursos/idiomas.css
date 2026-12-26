@@ -1,0 +1,10 @@
+/* Selector de idioma. Solo va en las páginas que tienen traducción. */
+.barra nav{margin-left:auto}
+.idiomas{display:flex;gap:2px;margin:0;padding:0;list-style:none}
+.idiomas a{display:flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border-radius:10px;color:var(--crema);text-decoration:none;font-weight:600;font-size:.9rem}
+.idiomas a:hover{color:var(--ambar)}
+.idiomas a[aria-current]{color:var(--ambar);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.35em}
+.aviso-idioma{background:var(--luz);border-radius:14px;padding:.9rem 1.1rem;color:var(--noche)}
+.seccion>.cont>h2+.aviso-idioma{margin:-.25rem 0 1.25rem}
+@media (max-width:960px){.barra .menu .larga{display:none}}
+@media (max-width:640px){.barra .menu{display:none}}

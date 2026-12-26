@@ -6,6 +6,7 @@
   "use strict";
   var C = window.sichesCalc;
   if (!C) return;
+  var T = C.T; // textos: ver «Idiomas» en calculadora.js
   var $ = function (id) { return document.getElementById(id); };
   var NS = "http://www.w3.org/2000/svg";
   var capa = $("informe"), abierto = false, foco = null;
@@ -13,7 +14,10 @@
     return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;" }[c]; });
   };
   var dd = function (n) { return (n < 10 ? "0" : "") + n; };
-  var fechaAR = function (d) { return dd(d.getDate()) + "/" + dd(d.getMonth() + 1) + "/" + d.getFullYear(); };
+  var fechaAR = function (d) {
+    if (C.ID.formato === "en-US") return d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+    return dd(d.getDate()) + "/" + dd(d.getMonth() + 1) + "/" + d.getFullYear();
+  };
   var signo = function (x, d) { return (x < 0 ? "−" : "") + C.pct(Math.abs(x), d); };
 
   // ---------- Gráfico: acumulada (línea) y mensual (barras) ----------
@@ -31,13 +35,13 @@
   function grafico(filas, iMax, iMin) {
     var W = 680, L = 52, R = 16, n = filas.length, aw = W - L - R;
     var A0 = 22, AH = 150, B0 = A0 + AH + 44, BH = 64, H = B0 + BH + 26;
-    var svg = el("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Inflación acumulada y mensual del período" });
+    var svg = el("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": T("Inflación acumulada y mensual del período") });
     var bw = aw / n, X = function (i) { return L + (i + 0.5) * bw; };
     // Acumulada
     var acs = filas.map(function (f) { return f.acum; });
     var ea = escala(Math.min(0, Math.min.apply(null, acs)), Math.max(0, Math.max.apply(null, acs)), 3);
     var YA = function (v) { return A0 + (ea.tope - v) / (ea.tope - ea.bot) * AH; };
-    svg.appendChild(el("text", { x: 0, y: 10, "class": "g-tit" }, "Inflación acumulada desde el inicio del período, en %"));
+    svg.appendChild(el("text", { x: 0, y: 10, "class": "g-tit" }, T("Inflación acumulada desde el inicio del período, en %")));
     for (var v = ea.bot; v <= ea.tope + ea.paso / 2; v += ea.paso) {
       svg.appendChild(el("line", { x1: L, x2: W - R, y1: YA(v), y2: YA(v), "class": Math.abs(v) < 1e-9 ? "g-cero" : "g-guia" }));
       svg.appendChild(el("text", { x: L - 8, y: YA(v) + 4, "text-anchor": "end", "class": "g-eje" }, C.nf(v, ea.paso % 1 ? 1 : 0) + "%"));
@@ -51,7 +55,7 @@
     var ms = filas.map(function (f) { return f.mensual; });
     var eb = escala(Math.min(0, Math.min.apply(null, ms)), Math.max(0, Math.max.apply(null, ms)), 2);
     var YB = function (v) { return B0 + (eb.tope - v) / (eb.tope - eb.bot) * BH; };
-    svg.appendChild(el("text", { x: 0, y: B0 - 22, "class": "g-tit" }, "Inflación mensual, en %"));
+    svg.appendChild(el("text", { x: 0, y: B0 - 22, "class": "g-tit" }, T("Inflación mensual, en %")));
     svg.appendChild(el("line", { x1: L, x2: W - R, y1: YB(0), y2: YB(0), "class": "g-cero" }));
     svg.appendChild(el("text", { x: L - 8, y: YB(eb.tope) + 4, "text-anchor": "end", "class": "g-eje" }, C.nf(eb.tope, eb.paso % 1 ? 1 : 0) + "%"));
     filas.forEach(function (f, i) {
@@ -79,11 +83,11 @@
     if (!V || i1 < 1 || i2 < i1 || i2 > V.length - 1 || !(e.monto > 0)) return false;
     var r = V[i2] / V[i1 - 1], acum = (r - 1) * 100, act = e.monto * r, n = i2 - i1 + 1;
     var prom = (Math.pow(r, 1 / n) - 1) * 100, poder = (1 - 1 / r) * 100;
-    var periodo = "de principios de " + C.nombre(i1) + " a fines de " + C.nombre(i2);
     var ult = V.length - 1, hoy = new Date();
     var act_txt = D.actualizado ? fechaAR(new Date(D.actualizado)) : "";
-    $("inf-fechas").textContent = "Emitido el " + fechaAR(hoy) + " · Datos del INDEC hasta " + C.nombre(ult) +
-      (act_txt ? " (actualizados el " + act_txt + ")" : "");
+    $("inf-fechas").textContent = act_txt
+      ? T("Emitido el {hoy} · Datos del INDEC hasta {mes} (actualizados el {fecha})", { hoy: fechaAR(hoy), mes: C.nombre(ult), fecha: act_txt })
+      : T("Emitido el {hoy} · Datos del INDEC hasta {mes}", { hoy: fechaAR(hoy), mes: C.nombre(ult) });
 
     var filas = [], iMax = 0, iMin = 0;
     for (var i = i1; i <= i2; i++) {
@@ -94,34 +98,37 @@
     }
 
     var h = "";
-    h += '<p class="inf-meta">' + esc("Período: " + periodo + " · Rubro: " + C.nomRubro() + " · Región: " + C.nomRegion()) + "</p>";
+    h += '<p class="inf-meta">' + esc(T("Período: de principios de {desde} a fines de {hasta} · Rubro: {rubro} · Región: {region}",
+      { desde: C.nombre(i1), hasta: C.nombre(i2), rubro: C.nomRubro(), region: C.nomRegion() })) + "</p>";
 
-    var suben = acum >= 0 ? "subieron " + C.pct(acum, 1) : "bajaron " + C.pct(-acum, 1);
-    var rubroTxt = e.rubro === "GEN" ? "los precios" : "los precios de " + C.nomRubro().toLowerCase();
-    var regionTxt = e.region === "NAL" ? "en el total del país" : "en la región " + C.nomRegion();
-    var gano = e.propioOn, tarjetas;
+    var gano = e.propioOn, tarjetas, meses = n === 1 ? T("en un mes") : T("en {n} meses", { n: n }), fin = T("a fines de {mes}", { mes: C.nombre(i2) });
     if (!gano) {
       // Conclusión
-      h += '<div class="inf-conclusion"><p class="fuerte">' + esc("Entre principios de " + C.nombre(i1) + " y fines de " + C.nombre(i2) + ", " +
-        rubroTxt + " " + regionTxt + " " + suben + ".") + "</p><p>" +
-        esc("Lo que costaba $ " + C.nf(e.monto, 2) + " al principio cuesta $ " + C.nf(act, 2) + " al final. " +
-          (poder >= 0 ? "Con el mismo monto en pesos se compra un " + C.pct(poder, 1) + " menos."
-                      : "Con el mismo monto en pesos se compra un " + C.pct(-poder, 1) + " más.")) + "</p></div>";
+      var x = { desde: C.nombre(i1), hasta: C.nombre(i2), x: C.pct(Math.abs(acum), 1),
+        precios: e.rubro === "GEN" ? T("los precios") : T("los precios de {rubro}", { rubro: C.nomRubro().toLowerCase() }),
+        region: e.region === "NAL" ? T("en el total del país") : T("en la región {region}", { region: C.nomRegion() }),
+        ini: C.plata(e.monto, 2), fin: C.plata(act, 2), poder: C.pct(Math.abs(poder), 1) };
+      h += '<div class="inf-conclusion"><p class="fuerte">' + esc(acum >= 0
+          ? T("Entre principios de {desde} y fines de {hasta}, {precios} {region} subieron {x}.", x)
+          : T("Entre principios de {desde} y fines de {hasta}, {precios} {region} bajaron {x}.", x)) + "</p><p>" +
+        esc(T("Lo que costaba {ini} al principio cuesta {fin} al final.", x) + " " +
+          (poder >= 0 ? T("Con el mismo monto en pesos se compra un {poder} menos.", x)
+                      : T("Con el mismo monto en pesos se compra un {poder} más.", x))) + "</p></div>";
       tarjetas = [
-        ["Monto actualizado", "$ " + C.nf(act, 2), "a fines de " + C.nombre(i2)],
-        ["Inflación acumulada", signo(acum, 1), n === 1 ? "en un mes" : "en " + n + " meses"],
-        ["Promedio mensual", signo(prom, 1), "suba pareja equivalente"],
-        ["Poder de compra", (poder > 0 ? "−" : poder < 0 ? "+" : "") + C.pct(Math.abs(poder), 1), "del mismo monto en pesos"]
+        [T("Monto actualizado"), C.plata(act, 2), fin],
+        [T("Inflación acumulada"), signo(acum, 1), meses],
+        [T("Promedio mensual"), signo(prom, 1), T("suba pareja equivalente")],
+        [T("Poder de compra"), (poder > 0 ? "−" : poder < 0 ? "+" : "") + C.pct(Math.abs(poder), 1), T("del mismo monto en pesos")]
       ];
     } else {
       var fp = C.frasePropio(e.monto, e.propio, r);
       h += '<div class="inf-conclusion"><p class="fuerte">' + esc(fp.titulo + ".") + "</p><p>" +
-        esc((fp.larga || fp.sub) + " " + fp.det.replace(/^Poder de compra: [^ ]+ /, "")) + "</p></div>";
+        esc((fp.larga || fp.sub) + " " + (fp.dif || fp.det)) + "</p></div>";
       tarjetas = [
-        ["Variación del valor", e.propio > 0 ? (fp.nom >= 0 ? "+" : "−") + C.pct(Math.abs(fp.nom), 1) : "—", "$ " + C.nf(e.monto, 0) + " → $ " + C.nf(e.propio, 0)],
-        ["Inflación del período", signo(acum, 1), n === 1 ? "en un mes" : "en " + n + " meses"],
-        ["Poder de compra", e.propio > 0 ? (fp.real >= 0 ? "+" : "−") + C.pct(Math.abs(fp.real), 1) : "—", "descontada la inflación"],
-        ["Para que rinda igual", "$ " + C.nf(act, 0), "a fines de " + C.nombre(i2)]
+        [T("Variación del valor"), e.propio > 0 ? (fp.nom >= 0 ? "+" : "−") + C.pct(Math.abs(fp.nom), 1) : "—", C.plata(e.monto, 0) + " → " + C.plata(e.propio, 0)],
+        [T("Inflación del período"), signo(acum, 1), meses],
+        [T("Poder de compra"), e.propio > 0 ? (fp.real >= 0 ? "+" : "−") + C.pct(Math.abs(fp.real), 1) : "—", T("descontada la inflación")],
+        [T("Para que rinda igual"), C.plata(act, 0), fin]
       ];
     }
 
@@ -133,21 +140,21 @@
     // Valor propio
     if (gano && e.propio > 0) {
       var mx = Math.max(e.propio, act);
-      h += '<section class="inf-sec"><h3>Tu valor frente a la inflación</h3>' +
+      h += '<section class="inf-sec"><h3>' + esc(T("Tu valor frente a la inflación")) + "</h3>" +
         '<div class="inf-barras">' +
-        '<div class="inf-fila"><span>Valor a fines del período</span><span class="tubo"><i class="gris" style="width:' + (e.propio / mx * 100).toFixed(1) + '%"></i></span><b>$ ' + esc(C.nf(e.propio, 0)) + "</b></div>" +
-        '<div class="inf-fila"><span>Para que rinda igual</span><span class="tubo"><i style="width:' + (act / mx * 100).toFixed(1) + '%"></i></span><b>$ ' + esc(C.nf(act, 0)) + "</b></div>" +
+        '<div class="inf-fila"><span>' + esc(T("Valor a fines del período")) + '</span><span class="tubo"><i class="gris" style="width:' + (e.propio / mx * 100).toFixed(1) + '%"></i></span><b>' + esc(C.plata(e.propio, 0)) + "</b></div>" +
+        '<div class="inf-fila"><span>' + esc(T("Para que rinda igual")) + '</span><span class="tubo"><i style="width:' + (act / mx * 100).toFixed(1) + '%"></i></span><b>' + esc(C.plata(act, 0)) + "</b></div>" +
         "</div></section>";
     }
 
     // Evolución
-    h += '<section class="inf-sec"><h3>Evolución del período</h3>';
+    h += '<section class="inf-sec"><h3>' + esc(T("Evolución del período")) + "</h3>";
     if (n >= 2) {
-      h += "<p>" + esc("La suba mensual fue de " + signo(filas[iMin].mensual, 1) + " en " + filas[iMin].largo + " a " +
-        signo(filas[iMax].mensual, 1) + " en " + filas[iMax].largo + "; en promedio, " + signo(prom, 1) + " por mes.") + "</p>" +
+      h += "<p>" + esc(T("La suba mensual fue de {min} en {mesMin} a {max} en {mesMax}; en promedio, {prom} por mes.", { min: signo(filas[iMin].mensual, 1),
+        mesMin: filas[iMin].largo, max: signo(filas[iMax].mensual, 1), mesMax: filas[iMax].largo, prom: signo(prom, 1) })) + "</p>" +
         '<div class="inf-graf" id="inf-graf"></div>';
     } else {
-      h += "<p>" + esc("El período es de un solo mes: en " + C.nombre(i1) + " la variación fue de " + signo(acum, 1) + ".") + "</p>";
+      h += "<p>" + esc(T("El período es de un solo mes: en {mes} la variación fue de {x}.", { mes: C.nombre(i1), x: signo(acum, 1) })) + "</p>";
     }
     h += "</section>";
 
@@ -157,33 +164,39 @@
       var U = C.usd(), j2 = Math.min(i2, U.length - 1), d0 = U[i1 - 1], d1 = U[j2], up = (d1 / d0 - 1) * 100;
       var parcial = j2 === U.length - 1 && C.usdParcial();
       var mxp = Math.max(Math.abs(acum), Math.abs(up), 1);
+      var mino = e.tipo === "minorista";
       var frase = Math.abs(up - acum) <= 0.5
-        ? "El dólar oficial " + e.tipo + " subió prácticamente lo mismo que los precios."
-        : up < acum ? "El dólar oficial " + e.tipo + " subió menos que los precios: medidas en dólares, las cosas se encarecieron."
-                    : "El dólar oficial " + e.tipo + " subió más que los precios: medidas en dólares, las cosas se abarataron.";
-      h += '<section class="inf-sec"><h3>Comparación con el dólar oficial</h3><div class="inf-barras">' +
-        '<div class="inf-fila"><span>Precios</span><span class="tubo"><i style="width:' + Math.max(2, Math.abs(acum) / mxp * 100).toFixed(1) + '%"></i></span><b>' + esc(signo(acum, 1)) + "</b></div>" +
-        '<div class="inf-fila"><span>Dólar ' + esc(e.tipo) + '</span><span class="tubo"><i class="verde" style="width:' + Math.max(2, Math.abs(up) / mxp * 100).toFixed(1) + '%"></i></span><b>' + esc(signo(up, 1)) + "</b></div>" +
-        "</div><p>" + esc(frase) + '</p><p class="inf-chico">' + esc("Dólar promedio de $ " + C.nf(d0, 2) + " en " + C.nombre(i1 - 1) + " y de $ " + C.nf(d1, 2) + " en " + C.nombre(j2) +
-          (parcial ? " (mes en curso, con los días publicados hasta hoy)" : "") + ". El monto inicial equivalía a US$ " + C.nf(e.monto / d0, 2) +
-          " y el actualizado equivale a US$ " + C.nf(act / d1, 2) + ".") + "</p></section>";
-      fuenteUsd = e.tipo === "minorista"
-        ? "BCRA, tipo de cambio minorista, promedio vendedor de las entidades financieras (Comunicación B 9791), promedio mensual calculado por Siches Labs."
-        : "BCRA, tipo de cambio de referencia, Comunicación A 3500 (mayorista), promedio mensual calculado por Siches Labs.";
+        ? (mino ? T("El dólar oficial minorista subió prácticamente lo mismo que los precios.") : T("El dólar oficial mayorista subió prácticamente lo mismo que los precios."))
+        : up < acum
+          ? (mino ? T("El dólar oficial minorista subió menos que los precios: medidas en dólares, las cosas se encarecieron.")
+                  : T("El dólar oficial mayorista subió menos que los precios: medidas en dólares, las cosas se encarecieron."))
+          : (mino ? T("El dólar oficial minorista subió más que los precios: medidas en dólares, las cosas se abarataron.")
+                  : T("El dólar oficial mayorista subió más que los precios: medidas en dólares, las cosas se abarataron."));
+      h += '<section class="inf-sec"><h3>' + esc(T("Comparación con el dólar oficial")) + '</h3><div class="inf-barras">' +
+        '<div class="inf-fila"><span>' + esc(T("Precios")) + '</span><span class="tubo"><i style="width:' + Math.max(2, Math.abs(acum) / mxp * 100).toFixed(1) + '%"></i></span><b>' + esc(signo(acum, 1)) + "</b></div>" +
+        '<div class="inf-fila"><span>' + esc(mino ? T("Dólar minorista") : T("Dólar mayorista")) + '</span><span class="tubo"><i class="verde" style="width:' + Math.max(2, Math.abs(up) / mxp * 100).toFixed(1) + '%"></i></span><b>' + esc(signo(up, 1)) + "</b></div>" +
+        "</div><p>" + esc(frase) + '</p><p class="inf-chico">' +
+        esc(T("Dólar promedio de {d0} en {m0} y de {d1} en {m1}{curso}. El monto inicial equivalía a US$ {u0} y el actualizado equivale a US$ {u1}.", {
+          d0: C.plata(d0, 2), m0: C.nombre(i1 - 1), d1: C.plata(d1, 2), m1: C.nombre(j2),
+          curso: parcial ? " " + T("(mes en curso, con los días publicados hasta hoy)") : "",
+          u0: C.nf(e.monto / d0, 2), u1: C.nf(act / d1, 2) })) + "</p></section>";
+      fuenteUsd = mino
+        ? T("BCRA, tipo de cambio minorista, promedio vendedor de las entidades financieras (Comunicación B 9791), promedio mensual calculado por Siches Labs.")
+        : T("BCRA, tipo de cambio de referencia, Comunicación A 3500 (mayorista), promedio mensual calculado por Siches Labs.");
     }
 
     // Método, fuentes y aclaraciones
-    h += '<section class="inf-sec inf-metodo"><h3>Método y fuentes</h3><ul>' +
-      "<li>" + esc("Inflación acumulada = IPC de " + C.nombre(i2) + " ÷ IPC de " + C.nombre(i1 - 1) + " − 1 = " +
-        C.nf(V[i2], 2) + " ÷ " + C.nf(V[i1 - 1], 2) + " − 1 = " + C.pct(acum, 2) + ". Se usa el mes anterior al inicial porque el cálculo arranca a principios del primer mes.") + "</li>" +
-      "<li>" + esc("INDEC, Índice de precios al consumidor (IPC), base diciembre de 2016 = 100, " + C.nomRubro().toLowerCase() + ", " +
-        (e.region === "NAL" ? "total nacional" : "región " + C.nomRegion()) + ", vía la API de series de tiempo de datos.gob.ar. indec.gob.ar") + "</li>" +
+    h += '<section class="inf-sec inf-metodo"><h3>' + esc(T("Método y fuentes")) + "</h3><ul>" +
+      "<li>" + esc(T("Inflación acumulada = IPC de {hasta} ÷ IPC de {previo} − 1 = {v2} ÷ {v1} − 1 = {x}. Se usa el mes anterior al inicial porque el cálculo arranca a principios del primer mes.",
+        { hasta: C.nombre(i2), previo: C.nombre(i1 - 1), v2: C.nf(V[i2], 2), v1: C.nf(V[i1 - 1], 2), x: C.pct(acum, 2) })) + "</li>" +
+      "<li>" + esc(T("INDEC, Índice de precios al consumidor (IPC), base diciembre de 2016 = 100, {rubro}, {region}, vía la API de series de tiempo de datos.gob.ar.", {
+        rubro: C.nomRubro().toLowerCase(), region: e.region === "NAL" ? T("total nacional") : T("región {region}", { region: C.nomRegion() }) }) + " indec.gob.ar") + "</li>" +
       (fuenteUsd ? "<li>" + esc(fuenteUsd + " bcra.gob.ar") + "</li>" : "") +
-      "<li>Es una medición con el IPC del INDEC. No es asesoramiento financiero, contable, impositivo ni legal, y no reemplaza el índice que fije un contrato o una norma. El IPC mide una canasta promedio de los hogares: la suba de cada persona depende de lo que consume. Las cifras pueden diferir en una décima de las publicadas por el INDEC por redondeo.</li>" +
-      "<li>Inflación acumulada es una herramienta independiente de Siches Labs. No es oficial y no representa al INDEC, al BCRA ni a ningún otro organismo público.</li>" +
-      "<li>Fuentes originales: https://www.indec.gob.ar/indec/web/Nivel4-Tema-3-5-31 · https://datos.gob.ar/series/ · https://www.bcra.gob.ar/estadisticas-indicadores/</li>" +
+      "<li>" + esc(T("Es una medición con el IPC del INDEC. No es asesoramiento financiero, contable, impositivo ni legal, y no reemplaza el índice que fije un contrato o una norma. El IPC mide una canasta promedio de los hogares: la suba de cada persona depende de lo que consume. Las cifras pueden diferir en una décima de las publicadas por el INDEC por redondeo.")) + "</li>" +
+      "<li>" + esc(T("Inflación acumulada es una herramienta independiente de Siches Labs. No es oficial y no representa al INDEC, al BCRA ni a ningún otro organismo público.")) + "</li>" +
+      "<li>" + esc(T("Fuentes originales:")) + " https://www.indec.gob.ar/indec/web/Nivel4-Tema-3-5-31 · https://datos.gob.ar/series/ · https://www.bcra.gob.ar/estadisticas-indicadores/</li>" +
       "</ul>" +
-      '<p class="inf-enlace">Rehacer este cálculo: <a href="' + esc(enlace()) + '">' + esc(enlace().replace(/^https?:\/\//, "")) + "</a></p></section>";
+      '<p class="inf-enlace">' + esc(T("Rehacer este cálculo:")) + ' <a href="' + esc(enlace()) + '">' + esc(enlace().replace(/^https?:\/\//, "")) + "</a></p></section>";
 
     $("inf-cuerpo").innerHTML = h.replace(/\$ /g, "$\u00a0");
     if (n >= 2) $("inf-graf").appendChild(grafico(filas, iMax, iMin));
@@ -203,7 +216,7 @@
       capa.scrollTop = 0;
       abierto = true;
       if (!desdeHistoria && location.hash !== "#informe") history.pushState({ informe: 1 }, "", location.pathname + location.search + "#informe");
-      document.title = "Informe de inflación · Siches Labs";
+      document.title = T("Informe de inflación") + " · Siches Labs";
       $("inf-volver").focus();
       C.medir("calculadora-informe", "Calculadora: abrió el informe");
     });
@@ -230,9 +243,9 @@
   });
   $("inf-compartir").addEventListener("click", function () {
     var b = this, url = enlace() + "#informe";
-    var listo = function () { b.textContent = "Enlace copiado"; setTimeout(function () { b.textContent = "Copiar enlace"; }, 2500); };
+    var listo = function () { b.textContent = T("Enlace copiado"); setTimeout(function () { b.textContent = T("Copiar enlace"); }, 2500); };
     C.medir("calculadora-compartir", "Calculadora: copió o compartió el enlace", true);
-    if (navigator.share && matchMedia("(pointer:coarse)").matches) navigator.share({ title: "Informe de inflación", url: url }).catch(function () {});
+    if (navigator.share && matchMedia("(pointer:coarse)").matches) navigator.share({ title: T("Informe de inflación"), url: url }).catch(function () {});
     else if (navigator.clipboard) navigator.clipboard.writeText(url).then(listo, function () {});
   });
   document.addEventListener("keydown", function (ev) { if (abierto && ev.key === "Escape") volver(); });

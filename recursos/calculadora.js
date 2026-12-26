@@ -4,8 +4,15 @@
 (function () {
   "use strict";
   var D = JSON.parse(document.getElementById("datos-calc").textContent);
-  var MES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
-  var MES_C = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  // Idiomas: el texto en español es la clave. En /en/ y /pt-br/ la página trae D.idioma con las traducciones
+  // (salen de scripts/idiomas/). Todo texto visible va entero dentro de T(), con los datos entre llaves.
+  var ID = D.idioma || {}, TX = ID.textos || {};
+  var T = function (t, v) {
+    return (TX[t] || t).replace(/\{(\w+)\}/g, function (m, k) { return v && v[k] != null ? v[k] : m; });
+  };
+  var MES = ID.meses || ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  var MES_C = ID.meses_cortos || ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  var LOC = ID.formato || "es-AR", $S = (ID.moneda || "$") + " ";
   var NS = "http://www.w3.org/2000/svg";
   var $ = function (id) { return document.getElementById(id); };
 
@@ -14,14 +21,15 @@
   var idx = function (y, m) { return y * 12 + (m - 1) - BASE; };
   var anio = function (i) { return Math.floor((i + BASE) / 12); };
   var mes = function (i) { return ((i + BASE) % 12) + 1; };
-  var nombre = function (i) { return MES[mes(i) - 1] + " de " + anio(i); };
-  var corto = function (i) { return MES_C[mes(i) - 1] + " " + String(anio(i)).slice(2); };
+  var nombre = function (i) { return T("{mes} de {anio}", { mes: MES[mes(i) - 1], anio: anio(i) }); };
+  var corto = function (i) { return T("{mes} {aa}", { mes: MES_C[mes(i) - 1], aa: String(anio(i)).slice(2) }); };
 
   var nf = function (x, d) {
-    var s = Math.abs(x).toLocaleString("es-AR", { minimumFractionDigits: d, maximumFractionDigits: d });
+    var s = Math.abs(x).toLocaleString(LOC, { minimumFractionDigits: d, maximumFractionDigits: d });
     return (x < 0 && s.replace(/[0,.]/g, "") !== "" ? "−" : "") + s;
   };
   var pct = function (x, d) { return nf(x, d) + "%"; };
+  var plata = function (x, d) { return $S + nf(x, d); };
 
   var series = { "NAL|GEN": D.ipc };
   var estado = {
@@ -30,7 +38,7 @@
     propioOn: false, propio: 0, concepto: "sueldo"
   };
   // propioOn = modo «¿Le ganó a la inflación?»: monto = valor al inicio, propio = valor al final.
-  var CONCEPTOS = { sueldo: "tu sueldo", alquiler: "tu alquiler", jubilacion: "tu jubilación", precio: "el precio", cuota: "la cuota", valor: "el valor" };
+  var CONCEPTOS = { sueldo: T("tu sueldo"), alquiler: T("tu alquiler"), jubilacion: T("tu jubilación"), precio: T("el precio"), cuota: T("la cuota"), valor: T("el valor") };
   var mayus = function (t) { return t.charAt(0).toUpperCase() + t.slice(1); };
 
   // Estado inicial desde la dirección (permite compartir un cálculo).
@@ -59,6 +67,8 @@
     enviados[nombre] = 1;
     window.sichesMedir(nombre, titulo);
   };
+  // En el panel los nombres van siempre en español, sea cual sea el idioma de la página.
+  var enPanel = function (lista, id) { var x = lista.filter(function (r) { return r.id === id; })[0]; return x.es || x.nombre; };
   function medirCalculo() {
     if (!usoPropio) return;
     clearTimeout(espera);
@@ -68,8 +78,8 @@
       ultimaFirma = firma;
       calculos++;
       medir("calculadora-calculo", "Calculadora: cálculo realizado", true);
-      medir("calculadora-region-" + estado.region, "Calculadora: región " + nomRegion());
-      medir("calculadora-rubro-" + estado.rubro, "Calculadora: rubro " + nomRubro());
+      medir("calculadora-region-" + estado.region, "Calculadora: región " + enPanel(D.regiones, estado.region));
+      medir("calculadora-rubro-" + estado.rubro, "Calculadora: rubro " + enPanel(D.rubros, estado.rubro));
       if (estado.dolar) medir("calculadora-dolar-" + estado.tipo, "Calculadora: comparó con el dólar " + estado.tipo);
       if (estado.propioOn && estado.propio > 0) medir("calculadora-valor-propio", "Calculadora: comparó un valor propio con la inflación");
     }, 2500);
@@ -92,6 +102,8 @@
       p.delete("dolar");
     }
     history.replaceState(null, "", location.pathname + "?" + p.toString() + location.hash);
+    // Al cambiar de idioma se conserva el cálculo.
+    document.querySelectorAll(".idiomas a").forEach(function (a) { a.search = location.search; });
   }
 
   var cargando = null;
@@ -122,18 +134,18 @@
   var nomRegion = function () { return D.regiones.filter(function (r) { return r.id === estado.region; })[0].nombre; };
   var nomRubro = function () { return D.rubros.filter(function (r) { return r.id === estado.rubro; })[0].nombre; };
   var usd = function () { return (estado.tipo === "minorista" ? D.dolar_minorista : D.dolar).valores; };
-  var nomDolar = function () { return estado.tipo === "minorista" ? "Dólar oficial minorista" : "Dólar oficial mayorista"; };
+  var nomDolar = function () { return estado.tipo === "minorista" ? T("Dólar oficial minorista") : T("Dólar oficial mayorista"); };
 
   // ---------- Cálculo principal ----------
   function calcular() {
     serieActual(function (V) {
       var i1 = idx(estado.y1, estado.m1), i2 = idx(estado.y2, estado.m2);
       var err = "";
-      if (!V) err = "No se pudieron cargar los datos de esa región o rubro. Revisá la conexión y probá de nuevo.";
-      else if (i2 > V.length - 1) err = "El último dato del INDEC es de " + nombre(V.length - 1) + ". Elegí un mes final hasta esa fecha.";
-      else if (i1 < 1) err = "Los datos empiezan en enero de 2017.";
-      else if (i2 < i1) err = "El mes final tiene que ser igual o posterior al inicial.";
-      else if (!(estado.monto > 0)) err = "Ingresá un monto mayor que cero.";
+      if (!V) err = T("No se pudieron cargar los datos de esa región o rubro. Revisá la conexión y probá de nuevo.");
+      else if (i2 > V.length - 1) err = T("El último dato del INDEC es de {mes}. Elegí un mes final hasta esa fecha.", { mes: nombre(V.length - 1) });
+      else if (i1 < 1) err = T("Los datos empiezan en enero de 2017.");
+      else if (i2 < i1) err = T("El mes final tiene que ser igual o posterior al inicial.");
+      else if (!(estado.monto > 0)) err = T("Ingresá un monto mayor que cero.");
       $("calc-error").textContent = err;
       $("calc-error").classList.toggle("oculto", !err);
       $("calc-ok").classList.toggle("oculto", !!err);
@@ -142,10 +154,11 @@
       medirCalculo();
 
       var r = V[i2] / V[i1 - 1], p = (r - 1) * 100, nec = estado.monto * r;
-      $("res-monto").textContent = "$ " + nf(nec, 2);
+      $("res-monto").textContent = plata(nec, 2);
       $("res-pct").textContent = pct(p, 2);
-      $("res-periodo").textContent = "De principios de " + nombre(i1) + " a fines de " + nombre(i2) +
-        " · " + nomRubro() + " · " + nomRegion() + " · IPC del INDEC";
+      var periodo = T("De principios de {desde} a fines de {hasta} · {rubro} · {region} · IPC del INDEC",
+        { desde: nombre(i1), hasta: nombre(i2), rubro: nomRubro(), region: nomRegion() });
+      $("res-periodo").textContent = periodo;
 
       // Comparación con el dólar
       $("dolar-caja").classList.toggle("oculto", !estado.dolar);
@@ -161,14 +174,14 @@
         $("bar-usd").style.width = Math.max(2, Math.abs(up) / mx * 100).toFixed(1) + "%";
         $("pct-ipc").textContent = pct(p, 2);
         $("pct-usd").textContent = pct(up, 2);
-        $("nom-usd").textContent = estado.tipo === "minorista" ? "Dólar minorista" : "Dólar mayorista";
+        $("nom-usd").textContent = estado.tipo === "minorista" ? T("Dólar minorista") : T("Dólar mayorista");
         $("usd-frase").textContent = up < p
-          ? "El dólar oficial subió menos que los precios: medidas en dólares, las cosas se encarecieron."
-          : "El dólar oficial subió más que los precios: medidas en dólares, las cosas se abarataron.";
+          ? T("El dólar oficial subió menos que los precios: medidas en dólares, las cosas se encarecieron.")
+          : T("El dólar oficial subió más que los precios: medidas en dólares, las cosas se abarataron.");
         var parcial = j2 === U.length - 1 && (estado.tipo === "minorista" ? D.dolar_minorista : D.dolar).ultimo_mes_parcial;
-        $("usd-det").textContent = "Dólar promedio: $ " + nf(d0, 2) + " en " + nombre(i1 - 1) + " y $ " + nf(d1, 2) + " en " + nombre(j2) +
-          (parcial ? " (mes en curso)" : "") + ". Tu monto equivalía a US$ " + nf(estado.monto / d0, 2) +
-          "; el monto actualizado equivale a US$ " + nf(nec / d1, 2) + ".";
+        $("usd-det").textContent = T("Dólar promedio: {d0} en {m0} y {d1} en {m1}{curso}. Tu monto equivalía a US$ {u0}; el monto actualizado equivale a US$ {u1}.", {
+          d0: plata(d0, 2), m0: nombre(i1 - 1), d1: plata(d1, 2), m1: nombre(j2), curso: parcial ? " " + T("(mes en curso)") : "",
+          u0: nf(estado.monto / d0, 2), u1: nf(nec / d1, 2) });
       }
       // Modo «¿Le ganó a la inflación?»
       var g = estado.propioOn;
@@ -177,14 +190,14 @@
       document.querySelectorAll("[data-modo]").forEach(function (b) { b.setAttribute("aria-pressed", String((b.dataset.modo === "gano") === g)); });
       if (g) $("dolar-caja").classList.add("oculto");
       var c = CONCEPTOS[estado.concepto];
-      $("monto-rotulo").textContent = g ? mayus(c) + " era" : "Para comprar algo que costaba";
+      $("monto-rotulo").textContent = g ? T("{Valor} era", { Valor: mayus(c) }) : T("Para comprar algo que costaba");
       if (g) {
         var fp = frasePropio(estado.monto, estado.propio, r);
         $("gano-res").className = "gano solo-gano" + (fp.estado === "gano" ? " gano-si" : fp.estado === "perdio" ? " gano-no" : "");
         $("gano-sub").textContent = fp.sub.replace(/\$ /g, "$\u00a0");
         $("gano-titulo").textContent = fp.titulo.replace(/\$ /g, "$\u00a0");
         $("gano-det").textContent = fp.det.replace(/\$ /g, "$\u00a0");
-        $("gano-periodo").textContent = "De principios de " + nombre(i1) + " a fines de " + nombre(i2) + " · " + nomRubro() + " · " + nomRegion() + " · IPC del INDEC";
+        $("gano-periodo").textContent = periodo;
       }
       evolucion(V, i1, i2);
     });
@@ -193,30 +206,38 @@
   // Compara un valor propio (inicial = monto, final = propio) con la inflación del período (r = IPC final / IPC inicial).
   function frasePropio(ini, fin, r) {
     var c = CONCEPTOS[estado.concepto], C = mayus(c), p = (r - 1) * 100, nec = ini * r;
-    var precios = "los precios " + (p >= 0 ? "subieron " + pct(p, 1) : "bajaron " + pct(-p, 1));
-    if (!(fin > 0)) return { estado: "vacio", titulo: "Escribí cuánto es " + c + " ahora",
-      sub: "En el período " + precios + ".", det: "Para no perder frente a la inflación tendría que ser $ " + nf(nec, 2) + ".", larga: "" };
+    var precios = p >= 0 ? T("los precios subieron {x}", { x: pct(p, 1) }) : T("los precios bajaron {x}", { x: pct(-p, 1) });
+    if (!(fin > 0)) return { estado: "vacio", titulo: T("Escribí cuánto es {valor} ahora", { valor: c }),
+      sub: T("En el período {precios}.", { precios: precios }),
+      det: T("Para no perder frente a la inflación tendría que ser {nec}.", { nec: plata(nec, 2) }), larga: "" };
     var nom = (fin / ini - 1) * 100, real = (fin / ini / r - 1) * 100;
-    var sube = nom >= 0 ? "subió " + pct(nom, 1) : "bajó " + pct(-nom, 1);
-    var sub = C + " " + sube + "; " + precios + ".";
-    var base = C + " pasó de $ " + nf(ini, 2) + " a $ " + nf(fin, 2) + " (" + (nom >= 0 ? "+" : "−") + pct(Math.abs(nom), 1) + ") y " + precios + ".";
-    var ingreso = estado.concepto === "sueldo" || estado.concepto === "jubilacion";
-    var dif = fin - nec, detDif = ingreso
-      ? "Para que rinda lo mismo que al principio tendría que ser $ " + nf(nec, 2) + ": " + (dif >= 0 ? "es $ " + nf(dif, 2) + " más." : "le faltan $ " + nf(-dif, 2) + ".")
-      : "Si hubiera subido igual que la inflación sería $ " + nf(nec, 2) + " ($ " + nf(Math.abs(dif), 2) + (dif >= 0 ? " menos que ahora)." : " más que ahora).");
+    var d = { Valor: C, precios: precios, x: pct(Math.abs(nom), 1), ini: plata(ini, 2), fin: plata(fin, 2), nec: plata(nec, 2),
+      nom: (nom >= 0 ? "+" : "−") + pct(Math.abs(nom), 1), dif: plata(Math.abs(fin - nec), 2), real: pct(Math.abs(real), 1),
+      poder: (real >= 0 ? "+" : "−") + pct(Math.abs(real), 1), mes: nombre(idx(estado.y1, estado.m1)) };
+    var sub = nom >= 0 ? T("{Valor} subió {x}; {precios}.", d) : T("{Valor} bajó {x}; {precios}.", d);
+    var base = T("{Valor} pasó de {ini} a {fin} ({nom}) y {precios}.", d) + " ";
+    var ingreso = estado.concepto === "sueldo" || estado.concepto === "jubilacion", mas = fin - nec >= 0;
+    var dif = ingreso
+      ? (mas ? T("Para que rinda lo mismo que al principio tendría que ser {nec}: es {dif} más.", d)
+             : T("Para que rinda lo mismo que al principio tendría que ser {nec}: le faltan {dif}.", d))
+      : (mas ? T("Si hubiera subido igual que la inflación sería {nec} ({dif} menos que ahora).", d)
+             : T("Si hubiera subido igual que la inflación sería {nec} ({dif} más que ahora).", d));
     // Sueldo y jubilación: «rinde X% más / menos» (poder de compra). Pagos y precios: «por encima / por debajo», sin juzgar si es bueno o malo.
-    var en = " que en " + nombre(idx(estado.y1, estado.m1));
-    var poderTxt = "Poder de compra: " + (real >= 0 ? "+" : "−") + pct(Math.abs(real), 1) + ". ";
-    if (ingreso) detDif = poderTxt + detDif;
-    if (Math.abs(real) <= 0.5) return { estado: "igual", real: real, nom: nom, nec: nec, sub: sub, det: detDif,
-      titulo: ingreso ? C + " rinde lo mismo" + en : "Subió lo mismo que la inflación",
-      larga: base + " Subió prácticamente lo mismo que los precios." };
-    if (real > 0) return { estado: ingreso ? "gano" : "neutro", real: real, nom: nom, nec: nec, sub: sub, det: detDif,
-      titulo: ingreso ? C + " rinde " + pct(real, 1) + " más" + en : "Quedó " + pct(real, 1) + " por encima de la inflación",
-      larga: base + (ingreso ? " Rinde " + pct(real, 1) + " más que al principio del período." : " Quedó por encima de la inflación por " + pct(real, 1) + " en términos reales.") };
-    return { estado: ingreso ? "perdio" : "neutro", real: real, nom: nom, nec: nec, sub: sub, det: detDif,
-      titulo: ingreso ? C + " rinde " + pct(-real, 1) + " menos" + en : "Quedó " + pct(-real, 1) + " por debajo de la inflación",
-      larga: base + (ingreso ? " Rinde " + pct(-real, 1) + " menos que al principio del período." : " Quedó por debajo de la inflación por " + pct(-real, 1) + " en términos reales.") };
+    var res = { real: real, nom: nom, nec: nec, sub: sub, dif: dif, det: (ingreso ? T("Poder de compra: {poder}.", d) + " " : "") + dif };
+    if (Math.abs(real) <= 0.5) {
+      res.estado = "igual";
+      res.titulo = ingreso ? T("{Valor} rinde lo mismo que en {mes}", d) : T("Subió lo mismo que la inflación");
+      res.larga = base + T("Subió prácticamente lo mismo que los precios.");
+    } else if (real > 0) {
+      res.estado = ingreso ? "gano" : "neutro";
+      res.titulo = ingreso ? T("{Valor} rinde {real} más que en {mes}", d) : T("Quedó {real} por encima de la inflación", d);
+      res.larga = base + (ingreso ? T("Rinde {real} más que al principio del período.", d) : T("Quedó por encima de la inflación por {real} en términos reales.", d));
+    } else {
+      res.estado = ingreso ? "perdio" : "neutro";
+      res.titulo = ingreso ? T("{Valor} rinde {real} menos que en {mes}", d) : T("Quedó {real} por debajo de la inflación", d);
+      res.larga = base + (ingreso ? T("Rinde {real} menos que al principio del período.", d) : T("Quedó por debajo de la inflación por {real} en términos reales.", d));
+    }
+    return res;
   }
 
   // ---------- Evolución ----------
@@ -227,19 +248,19 @@
         var e = Math.min(idx(y, 12), ult), b = idx(y - 1, 12);
         var parcial = e < idx(y, 12);
         filas.push({
-          et: String(y) + (parcial ? "*" : ""), largo: parcial ? y + " (enero a " + MES[mes(e) - 1] + ")" : String(y),
+          et: String(y) + (parcial ? "*" : ""), largo: parcial ? T("{anio} (enero a {mes})", { anio: y, mes: MES[mes(e) - 1] }) : String(y),
           ipc: (V[e] / V[b] - 1) * 100, usd: (U[Math.min(e, U.length - 1)] / U[b] - 1) * 100
         });
       }
-      titulo = "Inflación anual " + 2017 + "-" + anio(ult);
-      sub = "Diciembre contra diciembre, en %. " + (mes(ult) < 12 ? "* " + anio(ult) + ": de enero a " + MES[mes(ult) - 1] + ". " : "") + nomRubro() + " · " + nomRegion() + ".";
+      titulo = T("Inflación anual 2017-{anio}", { anio: anio(ult) });
+      sub = T("Diciembre contra diciembre, en %.") + " " + (mes(ult) < 12 ? T("* {anio}: de enero a {mes}.", { anio: anio(ult), mes: MES[mes(ult) - 1] }) + " " : "") + nomRubro() + " · " + nomRegion() + ".";
     } else {
       for (var i = i1; i <= i2; i++) {
         var j = Math.min(i, U.length - 1);
         filas.push({ et: corto(i), largo: nombre(i), ipc: (V[i] / V[i - 1] - 1) * 100, usd: (U[j] / U[j - 1] - 1) * 100 });
       }
-      titulo = "Inflación mes a mes de tu período";
-      sub = "Variación de cada mes respecto del anterior, en %, de " + nombre(i1) + " a " + nombre(i2) + ". " + nomRubro() + " · " + nomRegion() + ".";
+      titulo = T("Inflación mes a mes de tu período");
+      sub = T("Variación de cada mes respecto del anterior, en %, de {desde} a {hasta}.", { desde: nombre(i1), hasta: nombre(i2) }) + " " + nomRubro() + " · " + nomRegion() + ".";
     }
     $("evo-titulo").textContent = titulo;
     $("evo-sub").textContent = sub;
@@ -330,7 +351,7 @@
 
   function tabla(filas) {
     var h = "<table><caption class=\"sr\">" + $("evo-titulo").textContent + "</caption><thead><tr><th scope=\"col\">" +
-      (estado.vista === "anual" ? "Año" : "Mes") + "</th><th scope=\"col\">Inflación</th>" +
+      (estado.vista === "anual" ? T("Año") : T("Mes")) + "</th><th scope=\"col\">" + T("Inflación") + "</th>" +
       (estado.dolar ? "<th scope=\"col\">" + nomDolar() + "</th>" : "") + "</tr></thead><tbody>";
     filas.forEach(function (f) {
       h += "<tr><th scope=\"row\">" + f.largo + "</th><td class=\"ipc\">" + pct(f.ipc, 1) + "</td>" +
@@ -386,7 +407,7 @@
   $("btn-compartir").addEventListener("click", function () {
     var url = location.href, b = this;
     medir("calculadora-compartir", "Calculadora: copió o compartió el enlace", true);
-    var listo = function () { b.textContent = "Enlace copiado"; setTimeout(function () { b.textContent = "Copiar enlace"; }, 2500); };
+    var listo = function () { b.textContent = T("Enlace copiado"); setTimeout(function () { b.textContent = T("Copiar enlace"); }, 2500); };
     if (navigator.share && matchMedia("(pointer:coarse)").matches) {
       navigator.share({ title: document.title, url: url }).catch(function () {});
     } else if (navigator.clipboard) {
@@ -442,7 +463,7 @@
   // Lo que necesita el informe (recursos/informe.js).
   window.sichesCalc = {
     D: D, estado: estado, serieActual: serieActual, idx: idx, anio: anio, mes: mes, nombre: nombre, corto: corto,
-    nf: nf, pct: pct, curva: curva, MES: MES, usd: usd, nomRegion: nomRegion, nomRubro: nomRubro, frasePropio: frasePropio, medir: medir,
+    T: T, ID: ID, plata: plata, nf: nf, pct: pct, curva: curva, MES: MES, usd: usd, nomRegion: nomRegion, nomRubro: nomRubro, frasePropio: frasePropio, medir: medir,
     usdParcial: function () { return (estado.tipo === "minorista" ? D.dolar_minorista : D.dolar).ultimo_mes_parcial; }
   };
 
