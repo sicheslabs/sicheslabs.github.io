@@ -1052,7 +1052,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'web.privacidad':'Política de privacidad',
 
     // Historial de versiones
-    'historial.1.7.1':"Si no se puede guardar la copia automática, el cambio de idioma no se hace y los cambios se conservan. Un CSV en días hábiles se abre en días hábiles, con las mismas fechas.",
+    'historial.1.7.1':"Si no se puede guardar la copia automática, el cambio de idioma no se hace y los cambios se conservan. Un CSV en días hábiles se abre en días hábiles, con las mismas fechas. En una tableta, el ancho de las columnas se cambia con el dedo.",
     'historial.1.7.0':"Cronosimple en portugués de Brasil e inglés de EE. UU., además del castellano: se elige en Configuración del proyecto o en la pantalla de inicio (ES · EN · PT), con fechas, números, siglas de vínculo, informes y CSV de cada idioma. Los cronogramas guardados no cambian.",
     'historial.1.6.2':'El aviso de que cambiaron fechas por la nueva regla de los hitos aparece también al continuar con un proyecto ya guardado y al abrir un XML de Project o un CSV exportados con una versión anterior.',
     'historial.1.6.1':'Exportación a Microsoft Project corregida: las tareas conservan su duración y sus fechas, con o sin responsable, y el avance se ve en las barras. La tarea que sigue a un hito que cierra otra empieza el día hábil siguiente, como en Project; si al abrir un cronograma cambia alguna fecha por esta regla, un aviso lo indica. Holgura y ruta crítica más precisas cuando hay hitos.',
@@ -2101,7 +2101,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'web.privacidad':"Política de privacidade",
 
     // historial
-    'historial.1.7.1':"Se não for possível salvar a cópia automática, o idioma não é trocado e as alterações são mantidas. Um CSV em dias úteis abre em dias úteis, com as mesmas datas.",
+    'historial.1.7.1':"Se não for possível salvar a cópia automática, o idioma não é trocado e as alterações são mantidas. Um CSV em dias úteis abre em dias úteis, com as mesmas datas. Em um tablet, a largura das colunas pode ser alterada com o dedo.",
     'historial.1.7.0':"Cronosimple em português do Brasil e inglês dos EUA, além do espanhol: escolha nas Configurações do projeto ou na tela inicial (ES · EN · PT), com datas, números, siglas de vínculo, relatórios e CSV de cada idioma. Os cronogramas salvos não mudam.",
     'historial.1.6.2':"O aviso de que datas mudaram pela nova regra dos marcos aparece também ao continuar um projeto já salvo e ao abrir um XML do Project ou um CSV exportados com uma versão anterior.",
     'historial.1.6.1':"Exportação para o Microsoft Project corrigida: as tarefas mantêm sua duração e suas datas, com ou sem responsável, e o progresso aparece nas barras. A tarefa que vem depois de um marco que encerra outra começa no dia útil seguinte, como no Project; se ao abrir um cronograma alguma data mudar por essa regra, um aviso informa. Folga e caminho crítico mais precisos quando há marcos.",
@@ -3150,7 +3150,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'web.privacidad':"Privacy policy",
 
     // historial
-    'historial.1.7.1':"If the automatic backup can’t be saved, the language isn’t changed and your changes are kept. A CSV in working days opens in working days, with the same dates.",
+    'historial.1.7.1':"If the automatic backup can’t be saved, the language isn’t changed and your changes are kept. A CSV in working days opens in working days, with the same dates. On a tablet, column widths can be changed with your finger.",
     'historial.1.7.0':"Cronosimple in Brazilian Portuguese and US English, in addition to Spanish: choose it in Project settings or on the start screen (ES · EN · PT), with each language’s dates, numbers, link types, reports and CSV. Saved schedules stay the same.",
     'historial.1.6.2':"The notice that dates changed because of the new milestone rule also appears when you continue a saved project and when you open a Project XML or CSV exported with an earlier version.",
     'historial.1.6.1':"Export to Microsoft Project fixed: tasks keep their duration and dates, with or without an owner, and progress shows on the bars. The task that follows a milestone closing another one starts on the next working day, as in Project; if opening a schedule changes any date because of this rule, a notice says so. More accurate slack and critical path when there are milestones.",
@@ -3268,7 +3268,8 @@ button.act{background:#fdecea;border-color:#d62728;color:#a11a1a}
 #scaleHead{border-bottom:1px solid #9aa3ad}
 .row,.hrow{display:grid;grid-template-columns:var(--cols)}
 .hrow>div{font-weight:600;font-size:12px;padding:0 5px;display:flex;align-items:flex-end;padding-bottom:5px;border-right:1px solid var(--line);position:relative;overflow:hidden;white-space:nowrap}
-.rz{position:absolute;right:-3px;top:0;bottom:0;width:7px;cursor:col-resize;z-index:2}
+.rz{position:absolute;right:-3px;top:0;bottom:0;width:7px;cursor:col-resize;z-index:2;touch-action:none}
+@media (pointer:coarse){.rz{right:-10px;width:22px}}
 .row{height:var(--rh);border-bottom:1px solid #eceef1;font-family:var(--tf);font-size:var(--ts)}
 .row>div{border-right:1px solid #eceef1;display:flex;align-items:center;overflow:hidden;white-space:nowrap;min-width:0}
 .row.sel{outline:2px solid #e0a800;outline-offset:-2px}
@@ -4641,11 +4642,12 @@ $('gbody').addEventListener('pointerup',e=>{if(!gesto||e.pointerId!==gesto.id)re
 $('gbody').addEventListener('pointercancel',cortarGesto);
 
 // redimensionar columnas
-document.getElementById('corner').addEventListener('mousedown',e=>{const k=e.target.dataset.k;if(!k)return;e.preventDefault();
-  const x0=e.clientX,w0=anchoCol(k);
-  const mv=ev=>{P.view.colW[k]=Math.max(30,w0+ev.clientX-x0);render();};
-  const up=()=>{window.removeEventListener('mousemove',mv);window.removeEventListener('mouseup',up);guardarVista();};
-  window.addEventListener('mousemove',mv);window.addEventListener('mouseup',up);});
+document.getElementById('corner').addEventListener('pointerdown',e=>{const k=e.target.dataset.k;if(!k||e.button)return;e.preventDefault();
+  const x0=e.clientX,w0=anchoCol(k),c=e.currentTarget,id=e.pointerId;
+  try{c.setPointerCapture(id);}catch(_){} // en #corner y no en el borde: render() vuelve a crear los encabezados
+  const mv=ev=>{if(ev.pointerId!==id)return;P.view.colW[k]=Math.max(30,w0+ev.clientX-x0);render();};
+  const up=ev=>{if(ev.pointerId!==id)return;for(const [t,f] of [['pointermove',mv],['pointerup',up],['pointercancel',up]])c.removeEventListener(t,f);guardarVista();};
+  c.addEventListener('pointermove',mv);c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);});
 
 /* ================= Acciones de estructura ================= */
 function bloque(t){const T=P.tasks;let j=t._i+1;while(j<T.length&&T[j].level>t.level)j++;return [t._i,j];}
