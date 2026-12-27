@@ -1089,7 +1089,7 @@ def pagina_404():
 
 def sitemap(fecha_datos):
     urls = [("/", fecha_datos), ("/inflacion-acumulada/", fecha_datos),
-            ("/inflacion-mensual/", fecha_datos), ("/cronosimple/", dt.date(2026, 12, 23)),
+            ("/inflacion-mensual/", fecha_datos), ("/cronosimple/", dt.date(2026, 12, 26)),
             ("/politica-de-privacidad.html", dt.date(2026, 12, 22))]
     for c in IDIOMAS[1:]:
         urls += [(CATALOGOS[c]["rutas"][k], fecha_datos) for k in ("inicio", "acumulada", "mensual")]
