@@ -56,7 +56,6 @@
   "BIENES": "Bens e serviços diversos"
  },
  "textos": {
-  "Nacional (total país)": "Nacional (todo o país)",
   "{mes} de {anio}": "{mes} de {anio}",
   "{mes} {aa}": "{mes} {aa}",
   "tu sueldo": "seu salário",
@@ -197,6 +196,7 @@
   "Porque el IPC nacional del INDEC empieza en diciembre de 2016. Antes de esa fecha no hay una serie nacional oficial comparable.": "Porque o IPC nacional do INDEC começa em dezembro de 2016. Antes dessa data, não há uma série nacional oficial comparável.",
   "¿Sirve para actualizar un alquiler, un sueldo o una deuda?": "Serve para reajustar um aluguel, um salário ou uma dívida?",
   "Sirve como referencia de cuánto subieron los precios. Muchos contratos se ajustan por otros índices, como el Índice para Contratos de Locación (ICL) o el Coeficiente de Estabilización de Referencia (CER) del BCRA, así que revisá qué dice tu contrato antes de usar este resultado.": "Serve como referência de quanto os preços subiram. Na Argentina, muitos contratos são reajustados por outros índices do Banco Central (BCRA), como o índice para contratos de aluguel (ICL) ou o coeficiente de estabilização de referência (CER), então verifique o que diz seu contrato antes de usar este resultado.",
+  "Los números de los gráficos se leen mejor en el celular, y el informe espera a que cargues el valor de ahora. Los cálculos no cambian.": "Os números dos gráficos ficaram mais fáceis de ler no celular, e o relatório espera você informar o valor atual. Os cálculos não mudam.",
   "La calculadora y el informe también están en inglés y en portugués de Brasil. Los cálculos no cambian.": "A calculadora e o relatório agora também estão em inglês e em português do Brasil. Os cálculos não mudam.",
   "Botón «Listo» en los montos para cerrar el teclado del celular y ver el resultado; también se cierra al tocar afuera o deslizar.": "Botão “OK” nos valores para fechar o teclado do celular e ver o resultado; ele também fecha ao tocar fora ou rolar a tela.",
   "En el celular, los datos y el resultado se ven juntos, sin deslizar; la explicación pasa debajo de la calculadora.": "No celular, os dados e o resultado aparecem juntos, sem rolar a tela; a explicação fica abaixo da calculadora.",
@@ -227,7 +227,7 @@
   "Mes inicial": "Mês inicial",
   "Año inicial": "Ano inicial",
   "y es": "e é",
-  "Escribí el valor actual": "Digite o valor atual",
+  "Valor actual": "Valor atual",
   "a fines de": "no fim de",
   "Mes final": "Mês final",
   "Año final": "Ano final",

@@ -32,19 +32,22 @@
     if (txt != null) n.textContent = txt;
     return n;
   }
-  function grafico(filas, iMax, iMin) {
-    var W = 680, R = 16, n = filas.length;
+  function grafico(filas, iMax, iMin, W) {
+    var R = 16, n = filas.length;
     // El margen izquierdo depende de la cifra más larga del eje («15.000%»), para que no se corte.
     var acs = filas.map(function (f) { return f.acum; });
     var ea = escala(Math.min(0, Math.min.apply(null, acs)), Math.max(0, Math.max.apply(null, acs)), 3);
     var eje = function (v) { return C.nf(v, ea.paso % 1 ? 1 : 0) + "%"; };
     var L = Math.max(52, Math.ceil(Math.max(eje(ea.tope).length, eje(ea.bot).length) * 7.4) + 10), aw = W - L - R;
-    var A0 = 22, AH = 150, B0 = A0 + AH + 44, BH = 64, H = B0 + BH + 26;
+    // En el celular el título va en dos renglones si no entra, y siempre deja lugar para la cifra final.
+    var chico = W < 680, tit = T("Inflación acumulada desde el inicio del período, en %"), renglones = [tit];
+    if (tit.length * 6 > W) { var medio = tit.lastIndexOf(" ", Math.floor(W / 6)); renglones = [tit.slice(0, medio), tit.slice(medio + 1)]; }
+    var A0 = chico ? 24 + renglones.length * 14 : 22, AH = 150, B0 = A0 + AH + 44, BH = 64, H = B0 + BH + 26;
     var svg = el("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": T("Inflación acumulada y mensual del período") });
     var bw = aw / n, X = function (i) { return L + (i + 0.5) * bw; };
     // Acumulada
     var YA = function (v) { return A0 + (ea.tope - v) / (ea.tope - ea.bot) * AH; };
-    svg.appendChild(el("text", { x: 0, y: 10, "class": "g-tit" }, T("Inflación acumulada desde el inicio del período, en %")));
+    renglones.forEach(function (t, k) { svg.appendChild(el("text", { x: 0, y: 10 + k * 14, "class": "g-tit" }, t)); });
     for (var v = ea.bot; v <= ea.tope + ea.paso / 2; v += ea.paso) {
       svg.appendChild(el("line", { x1: L, x2: W - R, y1: YA(v), y2: YA(v), "class": Math.abs(v) < 1e-9 ? "g-cero" : "g-guia" }));
       svg.appendChild(el("text", { x: L - 8, y: YA(v) + 4, "text-anchor": "end", "class": "g-eje" }, eje(v)));
@@ -67,9 +70,9 @@
         height: Math.max(1, Math.abs(y1 - y0)).toFixed(1), "class": dest ? "g-barra dest" : "g-barra" });
       r.appendChild(el("title", {}, f.largo + ": " + C.pct(f.mensual, 1)));
       svg.appendChild(r);
-      if (dest) svg.appendChild(el("text", { x: X(i), y: Math.min(y0, y1) - 4, "text-anchor": "middle", "class": "g-dest" }, signo(f.mensual, 1)));
+      if (dest) svg.appendChild(el("text", { x: Math.max(X(i), chico ? L + signo(f.mensual, 1).length * 3.4 : 0), y: Math.min(y0, y1) - 4, "text-anchor": "middle", "class": "g-dest" }, signo(f.mensual, 1)));
     });
-    var cada = Math.max(1, Math.ceil(n / 8));
+    var cada = Math.max(1, Math.ceil(n / Math.min(8, Math.floor(aw / 58))));
     filas.forEach(function (f, i) {
       if (i % cada === 0 || i === n - 1) {
         if (i !== n - 1 && n - 1 - i < cada) return;
@@ -84,7 +87,7 @@
   function armar(V) {
     var e = C.estado, D = C.D;
     var i1 = C.idx(e.y1, e.m1), i2 = C.idx(e.y2, e.m2);
-    if (!V || i1 < 1 || i2 < i1 || i2 > V.length - 1 || !(e.monto > 0)) return false;
+    if (!V || i1 < 1 || i2 < i1 || i2 > V.length - 1 || !(e.monto > 0) || (e.propioOn && !(e.propio > 0))) return false;
     var r = V[i2] / V[i1 - 1], acum = (r - 1) * 100, act = e.monto * r, n = i2 - i1 + 1;
     var prom = (Math.pow(r, 1 / n) - 1) * 100, poder = (1 - 1 / r) * 100;
     var ult = V.length - 1, hoy = new Date();
@@ -203,9 +206,28 @@
       '<p class="inf-enlace">' + esc(T("Rehacer este cálculo:")) + ' <a href="' + esc(enlace()) + '">' + esc(enlace().replace(/^https?:\/\//, "")) + "</a></p></section>";
 
     $("inf-cuerpo").innerHTML = h.replace(/\$ /g, "$\u00a0");
-    if (n >= 2) $("inf-graf").appendChild(grafico(filas, iMax, iMin));
+    dibujo = n >= 2 ? function (ancho) { return grafico(filas, iMax, iMin, ancho); } : null;
     return true;
   }
+
+  // En el celular el gráfico se arma al ancho real, para que los números no se achiquen con el dibujo.
+  // Al imprimir o guardar el PDF va siempre el ancho de hoja (clase en-papel).
+  var dibujo = null, anchoDibujo = 0;
+  function dibujar() {
+    var caja = $("inf-graf");
+    if (!caja || !dibujo || caja.clientWidth === anchoDibujo) return;
+    anchoDibujo = caja.clientWidth;
+    var hoja = dibujo(680), chico = anchoDibujo > 0 && anchoDibujo < 680;
+    caja.replaceChildren(hoja);
+    if (!chico) return;
+    hoja.setAttribute("class", "en-papel");
+    var pantalla = dibujo(Math.max(260, anchoDibujo));
+    pantalla.setAttribute("class", "en-pantalla");
+    caja.appendChild(pantalla);
+  }
+  window.addEventListener("resize", function () { if (abierto && !matchMedia("print").matches) dibujar(); });
+
+  window.addEventListener("afterprint", function () { if (abierto) dibujar(); });
 
   function enlace() { return location.origin + location.pathname + location.search; }
 
@@ -216,6 +238,8 @@
       if (capa.parentNode !== document.body) document.body.appendChild(capa);
       foco = document.activeElement;
       capa.classList.remove("oculto");
+      anchoDibujo = 0;
+      dibujar();
       document.body.classList.add("con-informe");
       capa.scrollTop = 0;
       abierto = true;
