@@ -44,8 +44,9 @@ CONTADOR = "sicheslabs"
 # el informe); menor = mejora visible chica; parche = corrección sin cambio de funciones. Actualizar
 # los datos NO cambia la versión: la fecha de los datos se muestra aparte. Al subir la versión,
 # agregar una línea arriba en HISTORIAL_CALC (lo más nuevo primero).
-VERSION_CALC = "2.2.0"
+VERSION_CALC = "2.2.1"
 HISTORIAL_CALC = [
+    ("2.2.1", "26/12/2026", "Los números de los gráficos se leen mejor en el celular, y el informe espera a que cargues el valor de ahora. Los cálculos no cambian."),
     ("2.2.0", "26/12/2026", "La calculadora y el informe también están en inglés y en portugués de Brasil. Los cálculos no cambian."),
     ("2.1.1", "23/12/2026", "Botón «Listo» en los montos para cerrar el teclado del celular y ver el resultado; también se cierra al tocar afuera o deslizar."),
     ("2.1.0", "23/12/2026", "En el celular, los datos y el resultado se ven juntos, sin deslizar; la explicación pasa debajo de la calculadora."),
@@ -406,7 +407,7 @@ def pagina_inflacion(calc, rr):
     comp = s["ultimo_completo"]
     meses_sel = [(i + 1, m.capitalize()) for i, m in enumerate(meses())]
     anios_sel = [(y, y) for y in range(2017, ya + 1)]
-    regiones = [(r["id"], tr("Nacional (total país)") if r["id"] == "NAL" else nombre_dato(r)) for r in rr["regiones"]]
+    regiones = [(r["id"], nombre_dato(r)) for r in rr["regiones"]]
     rubros = [(r["id"], nombre_dato(r)) for r in rr["rubros"]]
     datos_js = {
         "ipc": {"desde": calc["ipc"]["desde"], "valores": v},
@@ -554,7 +555,7 @@ def pagina_inflacion(calc, rr):
 <select id="m1" aria-label="{tr("Mes inicial")}">{opciones(meses_sel, 1)}</select>
 <select id="y1" aria-label="{tr("Año inicial")}">{opciones(anios_sel, ya)}</select>
 </div></div>
-<div class="campo solo-gano oculto"><label for="propio" id="propio-rotulo">{tr("y es")}</label><div class="monto"><span aria-hidden="true">{moneda()}</span><input id="propio" name="propio" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="{tr("Escribí el valor actual")}"><button type="button" class="listo">{tr("Listo")}</button></div></div>
+<div class="campo solo-gano oculto"><label for="propio" id="propio-rotulo">{tr("y es")}</label><div class="monto"><span aria-hidden="true">{moneda()}</span><input id="propio" name="propio" type="text" inputmode="numeric" enterkeyhint="done" autocomplete="off" placeholder="{tr("Valor actual")}"><button type="button" class="listo">{tr("Listo")}</button></div></div>
 <div class="campo"><span class="rotulo" id="r-hasta">{tr("a fines de")}</span>
 <div class="par">
 <select id="m2" aria-label="{tr("Mes final")}">{opciones(meses_sel, ma)}</select>
@@ -612,7 +613,7 @@ def pagina_inflacion(calc, rr):
 </div>
 <div class="leyenda"><span><i style="background:#4B3F72"></i>{tr("Inflación")}</span><span class="solo-dolar oculto"><i style="background:#2A9D8F"></i><span id="ley-usd-txt">{tr("Dólar oficial mayorista")}</span></span></div>
 <div class="dos">
-<div class="grafico"><div id="evo-graf" style="aspect-ratio:640/340"></div></div>
+<div class="grafico"><div id="evo-graf"></div></div>
 <div class="tabla-caja" id="evo-tabla" style="max-height:24rem"></div>
 </div>
 <p class="fuente">{tr("Fuente: INDEC, Índice de Precios al Consumidor (IPC), y BCRA, tipo de cambio oficial, vía datos.gob.ar y api.bcra.gob.ar.")}</p>

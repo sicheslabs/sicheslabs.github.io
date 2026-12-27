@@ -9,8 +9,8 @@
 /* Montos largos del informe («AR$ 1,282,501.93»): más chicos, para que no se corten en dos renglones. */
 .inf-tarjeta b.largo{font-size:1.05rem;letter-spacing:-.02em}
 .inf-tarjeta b.muy-largo{font-size:.85rem;letter-spacing:-.02em}
-/* En el celular no entran la marca, el menú y el selector: queda la calculadora y, más angosto, solo el selector. */
-@media (max-width:640px){.barra .menu li.op{display:none}}
+/* En el celular y en el plegable abierto no entran la marca, el menú y el selector: queda la calculadora y, más angosto, solo el selector. */
+@media (max-width:860px){.barra .menu li.op{display:none}}
 @media (max-width:520px){.barra .menu{display:none}}
 @media (max-width:385px){
 .inf-tarjeta{padding:.6rem .5rem}

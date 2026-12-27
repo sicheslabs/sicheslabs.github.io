@@ -159,6 +159,8 @@
       $("calc-error").textContent = err;
       $("calc-error").classList.toggle("oculto", !err);
       $("calc-ok").classList.toggle("oculto", !!err);
+      // Sin el valor de ahora no hay nada que comparar: el informe saldría vacío.
+      $("btn-informe").disabled = estado.propioOn && !(estado.propio > 0);
       guardarUrl();
       if (err) { $("evo-graf").innerHTML = ""; $("evo-tabla").innerHTML = ""; return; }
       medirCalculo();
@@ -312,10 +314,22 @@
     return d;
   }
 
+  // En pantallas angostas el gráfico se arma al ancho real, para que los números no se achiquen con el dibujo.
+  var filasGraf = null, anchoGraf = 0;
+  function anchoLibre(cont) {
+    var c = getComputedStyle(cont);
+    return Math.floor(cont.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight));
+  }
+  window.addEventListener("resize", function () {
+    if (filasGraf && $("evo-graf").firstChild && anchoLibre($("evo-graf")) !== anchoGraf) dibujar(filasGraf);
+  });
   function dibujar(filas) {
     var cont = $("evo-graf");
     cont.innerHTML = "";
-    var W = 640, H = 340, L = 58, R = 24, T = 14, B = 34;
+    filasGraf = filas;
+    anchoGraf = anchoLibre(cont);
+    var chico = anchoGraf > 0 && anchoGraf < 560;
+    var W = chico ? Math.max(240, anchoGraf) : 640, H = chico ? 260 : 340, L = chico ? 46 : 58, R = chico ? 12 : 24, T = 14, B = chico ? 28 : 34;
     var vals = [];
     filas.forEach(function (f) { vals.push(f.ipc); if (estado.dolar) vals.push(f.usd); });
     var mx = Math.max.apply(null, vals.concat([0])), mn = Math.min.apply(null, vals.concat([0]));
@@ -327,13 +341,16 @@
     var X = function (i) { return L + (n === 1 ? aw / 2 : (estado.grafico === "barras" ? (i + 0.5) * aw / n : i * aw / (n - 1))); };
     var Y = function (v) { return T + (top - v) / (top - bot) * ah; };
     var svg = el("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-labelledby": "evo-titulo" });
+    if (chico) svg.setAttribute("class", "chico");
     for (var v = bot; v <= top + paso / 2; v += paso) {
       svg.appendChild(el("line", { x1: L, x2: W - R, y1: Y(v), y2: Y(v), stroke: Math.abs(v) < 1e-9 ? "#B9B0D9" : "#ECE9F2", "stroke-width": 1 }));
       svg.appendChild(el("text", { x: L - 8, y: Y(v) + 4, "text-anchor": "end" }, nf(v, paso % 1 ? 1 : 0) + "%"));
     }
-    var cada = Math.max(1, Math.ceil(n / (estado.vista === "anual" ? 10 : 8)));
+    var maxEt = estado.vista === "anual" ? 10 : 8;
+    if (chico) maxEt = Math.min(maxEt, Math.max(2, Math.floor(aw / (filas[n - 1].et.length * 6.6 + 14))));
+    var cada = Math.max(1, Math.ceil(n / maxEt));
     filas.forEach(function (f, i) {
-      if ((i % cada === 0 && n - 1 - i >= cada) || i === n - 1) svg.appendChild(el("text", { x: Math.min(X(i), W - f.et.length * 4.7), y: H - 8, "text-anchor": "middle" }, f.et));
+      if ((i % cada === 0 && n - 1 - i >= cada) || i === n - 1) svg.appendChild(el("text", { x: Math.min(X(i), W - f.et.length * (chico ? 3.6 : 4.7)), y: H - 8, "text-anchor": "middle" }, f.et));
     });
     var claves = estado.dolar ? [["ipc", "#4B3F72"], ["usd", "#2A9D8F"]] : [["ipc", "#4B3F72"]];
     if (estado.grafico === "barras") {

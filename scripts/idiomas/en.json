@@ -56,7 +56,6 @@
   "BIENES": "Miscellaneous goods and services"
  },
  "textos": {
-  "Nacional (total país)": "National (whole country)",
   "{mes} de {anio}": "{mes} {anio}",
   "{mes} {aa}": "{mes} ’{aa}",
   "tu sueldo": "your salary",
@@ -197,6 +196,7 @@
   "Porque el IPC nacional del INDEC empieza en diciembre de 2016. Antes de esa fecha no hay una serie nacional oficial comparable.": "Because INDEC’s national CPI starts in December 2016. There is no comparable official national series before that date.",
   "¿Sirve para actualizar un alquiler, un sueldo o una deuda?": "Can I use it to adjust a rent, a salary or a debt?",
   "Sirve como referencia de cuánto subieron los precios. Muchos contratos se ajustan por otros índices, como el Índice para Contratos de Locación (ICL) o el Coeficiente de Estabilización de Referencia (CER) del BCRA, así que revisá qué dice tu contrato antes de usar este resultado.": "It is a reference for how much prices rose. Many contracts in Argentina are adjusted using other indexes published by the central bank (BCRA), such as the rental contract index (ICL) or the reference stabilization coefficient (CER), so check what your contract says before using this result.",
+  "Los números de los gráficos se leen mejor en el celular, y el informe espera a que cargues el valor de ahora. Los cálculos no cambian.": "Chart numbers are easier to read on phones, and the report waits until you enter the current value. The calculations do not change.",
   "La calculadora y el informe también están en inglés y en portugués de Brasil. Los cálculos no cambian.": "The calculator and the report are now also available in English and Brazilian Portuguese. The calculations have not changed.",
   "Botón «Listo» en los montos para cerrar el teclado del celular y ver el resultado; también se cierra al tocar afuera o deslizar.": "“Done” button in the amount fields to close the phone keyboard and see the result; it also closes when you tap elsewhere or scroll.",
   "En el celular, los datos y el resultado se ven juntos, sin deslizar; la explicación pasa debajo de la calculadora.": "On phones, the inputs and the result are shown together, without scrolling; the explanation moves below the calculator.",
@@ -227,7 +227,7 @@
   "Mes inicial": "Initial month",
   "Año inicial": "Initial year",
   "y es": "and is",
-  "Escribí el valor actual": "Enter the current amount",
+  "Valor actual": "Current value",
   "a fines de": "at the end of",
   "Mes final": "Final month",
   "Año final": "Final year",
