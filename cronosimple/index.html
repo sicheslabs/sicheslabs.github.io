@@ -90,6 +90,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'aviso.configuracionActualizada':'Configuración actualizada. Cmd+Z para deshacer.',
     'aviso.tieneQueQuedarAlMenosUn':'Tiene que quedar al menos un día laborable.',
     'aviso.fechaNoValidaUsaDdMmAaaa':'Fecha no válida. Usá DD/MM/AAAA',
+    'aviso.idiomaSinCopia':"No se cambió el idioma: no se pudo guardar la copia automática y se perderían los cambios. Guardá el proyecto y probá de nuevo.",
     'aviso.feriado':'Feriado',
     'aviso.diaNoLaborable':'Día no laborable',
     'aviso.elArchivoNoTieneEventos':'El archivo no tiene eventos de día completo.',
@@ -1051,6 +1052,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'web.privacidad':'Política de privacidad',
 
     // Historial de versiones
+    'historial.1.7.1':"Si no se puede guardar la copia automática, el cambio de idioma no se hace y los cambios se conservan. Un CSV en días hábiles se abre en días hábiles, con las mismas fechas.",
     'historial.1.7.0':"Cronosimple en portugués de Brasil e inglés de EE. UU., además del castellano: se elige en Configuración del proyecto o en la pantalla de inicio (ES · EN · PT), con fechas, números, siglas de vínculo, informes y CSV de cada idioma. Los cronogramas guardados no cambian.",
     'historial.1.6.2':'El aviso de que cambiaron fechas por la nueva regla de los hitos aparece también al continuar con un proyecto ya guardado y al abrir un XML de Project o un CSV exportados con una versión anterior.',
     'historial.1.6.1':'Exportación a Microsoft Project corregida: las tareas conservan su duración y sus fechas, con o sin responsable, y el avance se ve en las barras. La tarea que sigue a un hito que cierra otra empieza el día hábil siguiente, como en Project; si al abrir un cronograma cambia alguna fecha por esta regla, un aviso lo indica. Holgura y ruta crítica más precisas cuando hay hitos.',
@@ -1137,6 +1139,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'aviso.configuracionActualizada':"Configurações atualizadas. Cmd+Z para desfazer.",
     'aviso.tieneQueQuedarAlMenosUn':"É preciso manter pelo menos um dia útil.",
     'aviso.fechaNoValidaUsaDdMmAaaa':"Data inválida. Use DD/MM/AAAA",
+    'aviso.idiomaSinCopia':"O idioma não foi alterado: não foi possível salvar a cópia automática e as alterações seriam perdidas. Salve o projeto e tente de novo.",
     'aviso.feriado':"Feriado",
     'aviso.diaNoLaborable':"Dia não útil",
     'aviso.elArchivoNoTieneEventos':"O arquivo não tem eventos de dia inteiro.",
@@ -2098,6 +2101,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'web.privacidad':"Política de privacidade",
 
     // historial
+    'historial.1.7.1':"Se não for possível salvar a cópia automática, o idioma não é trocado e as alterações são mantidas. Um CSV em dias úteis abre em dias úteis, com as mesmas datas.",
     'historial.1.7.0':"Cronosimple em português do Brasil e inglês dos EUA, além do espanhol: escolha nas Configurações do projeto ou na tela inicial (ES · EN · PT), com datas, números, siglas de vínculo, relatórios e CSV de cada idioma. Os cronogramas salvos não mudam.",
     'historial.1.6.2':"O aviso de que datas mudaram pela nova regra dos marcos aparece também ao continuar um projeto já salvo e ao abrir um XML do Project ou um CSV exportados com uma versão anterior.",
     'historial.1.6.1':"Exportação para o Microsoft Project corrigida: as tarefas mantêm sua duração e suas datas, com ou sem responsável, e o progresso aparece nas barras. A tarefa que vem depois de um marco que encerra outra começa no dia útil seguinte, como no Project; se ao abrir um cronograma alguma data mudar por essa regra, um aviso informa. Folga e caminho crítico mais precisos quando há marcos.",
@@ -2184,6 +2188,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'aviso.configuracionActualizada':"Settings updated. Cmd+Z to undo.",
     'aviso.tieneQueQuedarAlMenosUn':"At least one working day must remain.",
     'aviso.fechaNoValidaUsaDdMmAaaa':"Invalid date. Use MM/DD/YYYY",
+    'aviso.idiomaSinCopia':"The language was not changed: the automatic backup could not be saved and your changes would be lost. Save the project and try again.",
     'aviso.feriado':"Holiday",
     'aviso.diaNoLaborable':"Non-working day",
     'aviso.elArchivoNoTieneEventos':"The file has no all-day events.",
@@ -3145,6 +3150,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'web.privacidad':"Privacy policy",
 
     // historial
+    'historial.1.7.1':"If the automatic backup can’t be saved, the language isn’t changed and your changes are kept. A CSV in working days opens in working days, with the same dates.",
     'historial.1.7.0':"Cronosimple in Brazilian Portuguese and US English, in addition to Spanish: choose it in Project settings or on the start screen (ES · EN · PT), with each language’s dates, numbers, link types, reports and CSV. Saved schedules stay the same.",
     'historial.1.6.2':"The notice that dates changed because of the new milestone rule also appears when you continue a saved project and when you open a Project XML or CSV exported with an earlier version.",
     'historial.1.6.1':"Export to Microsoft Project fixed: tasks keep their duration and dates, with or without an owner, and progress shows on the bars. The task that follows a milestone closing another one starts on the next working day, as in Project; if opening a schedule changes any date because of this rule, a notice says so. More accurate slack and critical path when there are milestones.",
@@ -3954,8 +3960,8 @@ function derivarRestricciones(){
 /* ---- Versión de la app (mayor.menor.parche) ----
    Mayor: función nueva importante. Menor: mejora visible chica. Parche: corrección.
    No confundir con la versión del proyecto («ver M.m» en el nombre del archivo). */
-const VERSION_APP='1.7.0';
-const HISTORIAL_APP=[['1.7.0','2026-12-26'],['1.6.2','2026-12-25'],['1.6.1','2026-12-25'],['1.6.0','2026-12-24'],['1.5.1','2026-12-24'],['1.5.0','2026-12-24'],['1.4.2','2026-12-24'],['1.4.1','2026-12-23'],['1.4.0','2026-12-23'],['1.3.0','2026-12-23'],['1.2.1','2026-12-23'],['1.2.0','2026-12-22'],['1.1.3','2026-12-22'],['1.1.2','2026-12-22'],['1.1.1','2026-12-22'],['1.1.0','2026-12-17'],['1.0.0','2026-12-16']];
+const VERSION_APP='1.7.1';
+const HISTORIAL_APP=[['1.7.1','2026-12-26'],['1.7.0','2026-12-26'],['1.6.2','2026-12-25'],['1.6.1','2026-12-25'],['1.6.0','2026-12-24'],['1.5.1','2026-12-24'],['1.5.0','2026-12-24'],['1.4.2','2026-12-24'],['1.4.1','2026-12-23'],['1.4.0','2026-12-23'],['1.3.0','2026-12-23'],['1.2.1','2026-12-23'],['1.2.0','2026-12-22'],['1.1.3','2026-12-22'],['1.1.2','2026-12-22'],['1.1.1','2026-12-22'],['1.1.0','2026-12-17'],['1.0.0','2026-12-16']];
 const ALCANCE_CEL=TX('cel.enElCelularPodesAbrirConsultar');
 // Leyenda de derechos. Lleva la versión registrada en la DNDA (1.1.0), no la vigente: no usar VERSION_APP acá.
 const LEYENDA_DNDA='Cronosimple v1.1.0 — © 2026 Hernán Siches (Siches Labs™). Obra registrada en la DNDA (Legajo N° RL-2026-122788484-APN-DNDA#MJ · Certificado RE-2026-122788651-APN-DNDA#MJ).';
@@ -5156,7 +5162,10 @@ function importarCSV(txt,nombre){
     const t={uid,name,level:lv,_esSum:false,dur,est,start:toISO(s),cons:'SNET',cd:toISO(s),pct:Math.min(100,Math.max(0,parseInt(g(cP))||0)),preds:[],resp:g(cRe),_pt:g(cR)};
     {const h=parseFloat(decimal===','?g(cH).replace(/\./g,'').replace(',','.'):g(cH).replace(/,/g,''));if(h>0)t.horas=h;}
     {const l=fecha(g(cLi));if(l!=null)t.lim=toISO(l);if(g(cNo))t.notes=g(cNo);}
+    if(f!=null&&!isNaN(parseInt(dtxt)))t._csv=[s,f];
     tasks.push(t); porId.set(cI>=0&&g(cI)?g(cI):String(uid),uid);});
+  // Días hábiles o corridos: lo delatan las duraciones contra comienzo y fin (lunes a viernes, sin feriados, que el CSV no trae)
+  let corr=0,hab=0;for(const t of tasks){if(!t._csv)continue;const [a,b]=t._csv;delete t._csv;if(t.dur<1||b<a)continue;let n=0;for(let d=a;d<=b;d++)if(dow(d)%6)n++;if(b-a+1===t.dur)corr++;else if(n===t.dur)hab++;}
   for(let i=0;i<tasks.length;i++){const t=tasks[i];if(t.level>(i?tasks[i-1].level+1:1))t.level=i?tasks[i-1].level+1:1;}
   for(const t of tasks){for(const part of t._pt.split(/[;,]/).map(s=>s.trim()).filter(Boolean)){
       const m=part.match(/^(\d+)\s*(fc|fs|cc|ss|ff|cf|sf|ti|ii|tt|it)?\s*(?:([+-]\s*\d+)\s*(?:d[ií]as?|days?|d)?)?$/i); if(!m)continue;
@@ -5166,7 +5175,7 @@ function importarCSV(txt,nombre){
     delete t._pt;}
   // los resúmenes toman fechas de sus subtareas; sacar vínculos FF/CF de resúmenes
   for(let i=0;i<tasks.length;i++){const t=tasks[i];if(tasks[i+1]&&tasks[i+1].level>t.level){t.preds=t.preds.filter(p=>!p.type||p.type==='CC');t.pct=0;delete t.horas;delete t.auto;}delete t._esSum;}
-  return {version:1,title:nombre.replace(/\.csv$/i,''),tasks,cal:{habiles:false,sem:[0,1,1,1,1,1,0],fer:[]},
+  return {version:1,title:nombre.replace(/\.csv$/i,''),tasks,cal:{habiles:hab>corr,sem:[0,1,1,1,1,1,0],fer:[]},
     config:{recursos:tasks.some(t=>t.horas)?'horas':(cRe>=0?'asignar':'no'),avance:'pct'}};}
 
 /* ---- Imagen PNG del Gantt ---- */
@@ -5821,7 +5830,7 @@ async function cambiarIdioma(id){if(!Object.hasOwn(IDIOMAS,id)||id===IDIOMA)retu
   if(!await aplicarPendiente(true))return; // la celda a medio escribir y la nota abierta se confirman antes
   if(fileHandle&&window.indexedDB)try{await IDB.op('readwrite',st=>st.put(fileHandle,'idiomaArchivo'));}catch(e){}
   const dentro=!$('inicio').classList.contains('on');
-  if(!enDemo||dirty)autoguardar();
+  if((!enDemo||dirty)&&!autoguardar()){setTimeout(()=>toast(TX('aviso.idiomaSinCopia')),50);if($('cIdioma'))$('cIdioma').value=IDIOMA;return;} // sin la copia, recargar perdería los cambios
   try{localStorage.setItem(K_IDIOMA,id);sessionStorage.setItem(K_IDIOMA+'.sigue',dentro&&!enDemo?(fileName||'1'):'');}catch(e){}
   if(esApp())window.webkit.messageHandlers.archivos.postMessage({a:'idioma',id});
   cambiandoIdioma=true;const u=new URL(location.href);u.searchParams.delete('idioma');location.replace(u.href);}
