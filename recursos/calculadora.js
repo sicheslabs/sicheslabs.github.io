@@ -160,7 +160,7 @@
       $("calc-error").classList.toggle("oculto", !err);
       $("calc-ok").classList.toggle("oculto", !!err);
       // Sin el valor de ahora no hay nada que comparar: el informe saldría vacío.
-      $("btn-informe").disabled = estado.propioOn && !(estado.propio > 0);
+      $("btn-informe").disabled = !!err || (estado.propioOn && !(estado.propio > 0));
       guardarUrl();
       if (err) { $("evo-graf").innerHTML = ""; $("evo-tabla").innerHTML = ""; return; }
       medirCalculo();
@@ -323,11 +323,14 @@
   window.addEventListener("resize", function () {
     if (filasGraf && $("evo-graf").firstChild && anchoLibre($("evo-graf")) !== anchoGraf) dibujar(filasGraf);
   });
-  function dibujar(filas) {
+  // En papel va siempre el dibujo de ancho completo.
+  window.addEventListener("beforeprint", function () { if (filasGraf && $("evo-graf").firstChild) dibujar(filasGraf, true); });
+  window.addEventListener("afterprint", function () { if (filasGraf && $("evo-graf").firstChild) dibujar(filasGraf); });
+  function dibujar(filas, papel) {
     var cont = $("evo-graf");
     cont.innerHTML = "";
     filasGraf = filas;
-    anchoGraf = anchoLibre(cont);
+    anchoGraf = papel ? 640 : anchoLibre(cont);
     var chico = anchoGraf > 0 && anchoGraf < 560;
     var W = chico ? Math.max(240, anchoGraf) : 640, H = chico ? 260 : 340, L = chico ? 46 : 58, R = chico ? 12 : 24, T = 14, B = chico ? 28 : 34;
     var vals = [];
@@ -347,7 +350,7 @@
       svg.appendChild(el("text", { x: L - 8, y: Y(v) + 4, "text-anchor": "end" }, nf(v, paso % 1 ? 1 : 0) + "%"));
     }
     var maxEt = estado.vista === "anual" ? 10 : 8;
-    if (chico) maxEt = Math.min(maxEt, Math.max(2, Math.floor(aw / (filas[n - 1].et.length * 6.6 + 14))));
+    if (chico) maxEt = Math.min(maxEt, Math.max(2, Math.floor(aw / (filas[n - 1].et.length * 6.6 + 8))));
     var cada = Math.max(1, Math.ceil(n / maxEt));
     filas.forEach(function (f, i) {
       if ((i % cada === 0 && n - 1 - i >= cada) || i === n - 1) svg.appendChild(el("text", { x: Math.min(X(i), W - f.et.length * (chico ? 3.6 : 4.7)), y: H - 8, "text-anchor": "middle" }, f.et));

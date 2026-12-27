@@ -40,7 +40,7 @@
     var eje = function (v) { return C.nf(v, ea.paso % 1 ? 1 : 0) + "%"; };
     var L = Math.max(52, Math.ceil(Math.max(eje(ea.tope).length, eje(ea.bot).length) * 7.4) + 10), aw = W - L - R;
     // En el celular el título va en dos renglones si no entra, y siempre deja lugar para la cifra final.
-    var chico = W < 640, tit = T("Inflación acumulada desde el inicio del período, en %"), renglones = [tit];
+    var chico = W < 680, tit = T("Inflación acumulada desde el inicio del período, en %"), renglones = [tit];
     if (tit.length * 6 > W) { var medio = tit.lastIndexOf(" ", Math.floor(W / 6)); renglones = [tit.slice(0, medio), tit.slice(medio + 1)]; }
     var A0 = chico ? 24 + renglones.length * 14 : 22, AH = 150, B0 = A0 + AH + 44, BH = 64, H = B0 + BH + 26;
     var svg = el("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": T("Inflación acumulada y mensual del período") });
@@ -70,7 +70,7 @@
         height: Math.max(1, Math.abs(y1 - y0)).toFixed(1), "class": dest ? "g-barra dest" : "g-barra" });
       r.appendChild(el("title", {}, f.largo + ": " + C.pct(f.mensual, 1)));
       svg.appendChild(r);
-      if (dest) svg.appendChild(el("text", { x: X(i), y: Math.min(y0, y1) - 4, "text-anchor": "middle", "class": "g-dest" }, signo(f.mensual, 1)));
+      if (dest) svg.appendChild(el("text", { x: Math.max(X(i), chico ? L + signo(f.mensual, 1).length * 3.4 : 0), y: Math.min(y0, y1) - 4, "text-anchor": "middle", "class": "g-dest" }, signo(f.mensual, 1)));
     });
     var cada = Math.max(1, Math.ceil(n / Math.min(8, Math.floor(aw / 58))));
     filas.forEach(function (f, i) {
@@ -217,7 +217,7 @@
     var caja = $("inf-graf");
     if (!caja || !dibujo || caja.clientWidth === anchoDibujo) return;
     anchoDibujo = caja.clientWidth;
-    var hoja = dibujo(680), chico = anchoDibujo > 0 && anchoDibujo < 640;
+    var hoja = dibujo(680), chico = anchoDibujo > 0 && anchoDibujo < 680;
     caja.replaceChildren(hoja);
     if (!chico) return;
     hoja.setAttribute("class", "en-papel");
@@ -226,6 +226,8 @@
     caja.appendChild(pantalla);
   }
   window.addEventListener("resize", function () { if (abierto && !matchMedia("print").matches) dibujar(); });
+
+  window.addEventListener("afterprint", function () { if (abierto) dibujar(); });
 
   function enlace() { return location.origin + location.pathname + location.search; }
 

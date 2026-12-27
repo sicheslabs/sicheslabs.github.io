@@ -121,7 +121,7 @@ select:hover{border-color:var(--lavanda)}
 .grafico text{font-family:var(--texto);font-size:15px;fill:#5E5873}
 .grafico svg.chico text{font-size:12px}
 #evo-graf{aspect-ratio:640/340}
-@media (max-width:600px){#evo-graf{aspect-ratio:auto;min-height:260px}}
+@media screen and (max-width:600px){#evo-graf{aspect-ratio:auto;min-height:260px}}
 .tabla-caja{overflow:auto;border:1px solid var(--borde);border-radius:16px;background:#fff}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.95rem}
 caption{text-align:left;padding:.85rem 1rem .25rem;font-weight:600;color:var(--tinta)}

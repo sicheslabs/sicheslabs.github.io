@@ -593,7 +593,7 @@ def pagina_inflacion(calc, rr):
 <p id="usd-det" class="det"></p>
 </div>
 <div class="acciones-calc">
-<button type="button" id="btn-informe" class="boton">{tr("Ver informe")}</button>
+<button type="button" id="btn-informe" class="boton" aria-describedby="gano-titulo">{tr("Ver informe")}</button>
 <button type="button" id="btn-compartir" class="boton sec" style="color:#4B3F72">{tr("Copiar enlace")}</button>
 </div>
 </div>
