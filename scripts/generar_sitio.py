@@ -327,7 +327,7 @@ def pagina(*, direccion, titulo, descripcion, cuerpo, actual, jsonld=None, extra
 <a class="saltar" href="#principal">{tr("Saltar al contenido")}</a>
 <header class="barra">
 <div class="cont">
-<a class="marca" href="{inicio}">{SIMBOLO.format(id="dst-cab")}<span>Siches Labs</span></a>
+<a class="marca" href="{inicio}">{SIMBOLO.format(id="dst-cab")}<span>Siches Labs<sup class="tm">™</sup></span></a>
 <nav aria-label="{tr("Principal")}"><ul class="menu">{items}</ul></nav>
 {selector_idioma(clave)}</div>
 </header>
@@ -336,7 +336,7 @@ def pagina(*, direccion, titulo, descripcion, cuerpo, actual, jsonld=None, extra
 </main>
 <footer class="pie">
 <div class="cont">
-<p>© {dt.datetime.now(AR).year} Siches Labs · {tr("Hecho en Argentina")}</p>
+<p class="legal">{tr("© {anio} Hernán Siches. Siches Labs{tm} es una marca en trámite de Hernán Siches (INPI Argentina · Actas N° 4847531 y 4847545). Todos los derechos reservados.", anio=dt.datetime.now(AR).year, tm='<sup class="tm">™</sup>')}</p>
 <ul>
 <li><a href="{ruta('acumulada')}">{tr("Calculadora de inflación acumulada")}</a></li>
 <li><a href="{ruta('mensual')}">{tr("Inflación mensual")}</a></li>
@@ -970,7 +970,7 @@ def pagina_inicio(s):
 <div class="cont">
 <div>
 <h1>{tr("Apps simples y útiles")}</h1>
-<p>{tr("En Siches Labs creamos herramientas claras para resolver cosas de todos los días, con datos oficiales y sin vueltas. Gratis y sin registrarte.")}</p>
+<p>{tr("Siches Labs{tm} desarrolla herramientas digitales, aplicaciones web y soluciones de automatización con inteligencia artificial. Herramientas claras para resolver cosas de todos los días, con datos oficiales y sin vueltas. Gratis y sin registrarte.", tm='<sup class="tm">™</sup>')}</p>
 <div class="acciones"><a class="boton" href="{ruta('acumulada')}">{tr("Calcular la inflación acumulada")}</a><a class="boton sec" href="#apps">{tr("Ver nuestras apps")}</a></div>
 </div>
 <div class="destello">{SIMBOLO.format(id="dst-heroe")}</div>
@@ -1028,7 +1028,7 @@ def pagina_inicio(s):
 def pagina_privacidad():
     cuerpo = f"""<div class="cont angosto prosa" style="padding-top:2.5rem">
 <h1>Política de privacidad</h1>
-<p class="fecha">Última actualización: 22/12/2026</p>
+<p class="fecha">Última actualización: 27/12/2026</p>
 <p>Esta política explica cómo tratan la información el sitio sicheslabs.com y las aplicaciones para Android publicadas por Siches Labs en Google Play. Si una aplicación necesita reglas distintas, tiene su propia sección más abajo.</p>
 <h2>1. Información que recopilamos</h2>
 <p>Nuestras aplicaciones no piden que crees una cuenta y no recopilan datos personales, como nombre, correo electrónico, ubicación, contactos, fotos o identificadores del dispositivo. Los datos que generás al usar una aplicación se guardan solo en tu teléfono.</p>
@@ -1048,6 +1048,9 @@ def pagina_privacidad():
 <p>Si modificamos esta política, vamos a publicar la nueva versión en esta página con la fecha de actualización.</p>
 <h2>7. Contacto</h2>
 <p>Si tenés preguntas sobre esta política, escribinos a <a href="mailto:{CORREO}">{CORREO}</a>.</p>
+<h2>8. Propiedad intelectual</h2>
+<p>Siches Labs™ es una marca en trámite de Hernán Siches ante el INPI (Instituto Nacional de la Propiedad Industrial de Argentina), presentada el 17/12/2026: clase 9, acta N° 4847531, y clase 42, acta N° 4847545.</p>
+<p>Las siguientes obras están registradas a nombre de su autor en la DNDA (Dirección Nacional del Derecho de Autor): Cronosimple v1.1.0 (legajo N° RL-2026-122788484-APN-DNDA#MJ, certificado RE-2026-122788651-APN-DNDA#MJ) y Calculadora de inflación acumulada v2.0.0 (legajo N° RL-2026-122794318-APN-DNDA#MJ, certificado RE-2026-122794528-APN-DNDA#MJ).</p>
 <h2 id="inflacion-acumulada">Aplicación «Inflación acumulada»</h2>
 <p>Inflación acumulada descarga al abrirse y una vez por día un archivo público con los datos del INDEC y del BCRA desde sicheslabs.com, alojado en GitHub Pages. La descarga no envía datos tuyos. Como en toda conexión a internet, el servidor recibe la dirección IP del teléfono, y GitHub puede registrarla por seguridad según su propia política de privacidad.</p>
 </div>
