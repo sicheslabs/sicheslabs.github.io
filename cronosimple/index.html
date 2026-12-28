@@ -28,7 +28,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     meses:['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'],
     mesesLargos:['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'],
     dias:['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'],
-    csv:{sep:';',titulos:{id:'Id',nivel:'Nivel',name:'Nombre de tarea',dur:'Duración (días)',start:'Comienzo',finish:'Fin',lim:'Fecha límite',pct:'% completado',preds:'Predecesoras',resp:'Responsable',horas:'Horas',holg:'Holgura (días)',notes:'Notas',blS:'Comienzo LB',blF:'Fin LB'}},
+    csv:{sep:';',titulos:{id:'Id',nivel:'Nivel',name:'Nombre de tarea',dur:'Duración (días)',start:'Comienzo',finish:'Fin',lim:'Fecha límite',pct:'% completado',preds:'Predecesoras',resp:'Responsable',horas:'Horas',holg:'Holgura (días)',notes:'Notas',blS:'Comienzo LB',blF:'Fin LB',cal:'Calendario (1 = lunes)'},dias:'Días'},
     vinculos:{FC:'FC',CC:'CC',FF:'FF',CF:'CF'}},
   lectura:{ // expresiones regulares y sinónimos
     dia:'d(?:[ií]as?)?',semanas:'sem|semanas?',diasLargo:'d|d[ií]as?(?: (?:h[aá]biles|laborables|corridos))?',
@@ -302,6 +302,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'archivo.abrir2':'Abrir ▾',
     'archivo.recientes':'Recientes',
     'archivo.buscarOtroArchivo':'Buscar otro archivo…',
+    'archivo.revisaElCalendario':'Revisá las duraciones, las predecesoras y los días no laborables.',
     'archivo.paraGuardarloUsaGuardar':'(para guardarlo usá Guardar como…)',
     'archivo.elCsvNoTieneFilasDeTareas':'el CSV no tiene filas de tareas',
     'archivo.faltaLaColumnaNombreDe':'falta la columna «Nombre de tarea»',
@@ -830,7 +831,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'cel.terminoEl':'El proyecto terminó el {fecha}.',
     'cel.proximaEmpieza':'Hoy no hay tareas en curso. La próxima empieza el {fecha}.',
     'cel.estimada':'(estimada)',
-    'cel.enElCelularPodesAbrirConsultar':'En el celular podés abrir, consultar y compartir tus cronogramas. Para crearlos o editarlos, usá la computadora.',
+    'cel.enElCelularPodesAbrirConsultar':'En el celular podés abrir, consultar y compartir tus cronogramas. Para crearlos o editarlos, usá una computadora o una tableta.',
     'cel.responsable':'Responsable',
     'cel.sinAsignar':'Sin asignar',
     'cel.duracion':'Duración',
@@ -1051,6 +1052,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'web.privacidad':'Política de privacidad',
 
     // Historial de versiones
+    'historial.1.7.3':"El CSV lleva los días hábiles y los feriados del proyecto: al abrirlo, las fechas no cambian. Si un CSV sin esos datos cambia alguna fecha, un aviso lo dice.",
     'historial.1.7.2':"En la app de Mac, guardar sobre un archivo que ya existe escribe los cambios, y la impresión usa la hoja elegida. En el iPad, una celda se edita con un solo toque y las hojas apaisadas se imprimen enteras. Ver la vista previa ya no marca el proyecto como editado.",
     'historial.1.7.1':"Si no se puede guardar la copia automática, el cambio de idioma no se hace y los cambios se conservan. Un CSV en días hábiles se abre en días hábiles, con las mismas fechas. En una tableta, el ancho de las columnas se cambia con el dedo.",
     'historial.1.7.0':"Cronosimple en portugués de Brasil e inglés de EE. UU., además del castellano: se elige en Configuración del proyecto o en la pantalla de inicio (ES · EN · PT), con fechas, números, siglas de vínculo, informes y CSV de cada idioma. Los cronogramas guardados no cambian.",
@@ -1078,7 +1080,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     meses:['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'],
     mesesLargos:['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'],
     dias:['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'],
-    csv:{sep:';',titulos:{id:'Id',nivel:'Nível',name:'Nome da tarefa',dur:'Duração (dias)',start:'Início',finish:'Término',lim:'Data limite',pct:'% concluída',preds:'Predecessoras',resp:'Responsável',horas:'Horas',holg:'Folga (dias)',notes:'Notas',blS:'Início LB',blF:'Término LB'}},
+    csv:{sep:';',titulos:{id:'Id',nivel:'Nível',name:'Nome da tarefa',dur:'Duração (dias)',start:'Início',finish:'Término',lim:'Data limite',pct:'% concluída',preds:'Predecessoras',resp:'Responsável',horas:'Horas',holg:'Folga (dias)',notes:'Notas',blS:'Início LB',blF:'Término LB',cal:'Calendário (1 = segunda-feira)'},dias:'Dias'},
     vinculos:{FC:'TI',CC:'II',FF:'TT',CF:'IT'}},
   lectura:{
     dia:'d(?:ias?)?',semanas:'sem|semanas?',diasLargo:'d|dias?(?: (?:[uú]teis|corridos|de calend[aá]rio))?',
@@ -1351,6 +1353,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'archivo.abrir2':"Abrir ▾",
     'archivo.recientes':"Recentes",
     'archivo.buscarOtroArchivo':"Procurar outro arquivo…",
+    'archivo.revisaElCalendario':"Confira as durações, as predecessoras e os dias não úteis.",
     'archivo.paraGuardarloUsaGuardar':"(para salvá-lo use Salvar como…)",
     'archivo.elCsvNoTieneFilasDeTareas':"o CSV não tem linhas de tarefas",
     'archivo.faltaLaColumnaNombreDe':"falta a coluna “Nome da tarefa”",
@@ -1879,7 +1882,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'cel.terminoEl':"O projeto terminou em {fecha}.",
     'cel.proximaEmpieza':"Hoje não há tarefas em andamento. A próxima começa em {fecha}.",
     'cel.estimada':"(estimada)",
-    'cel.enElCelularPodesAbrirConsultar':"No celular você pode abrir, consultar e compartilhar seus cronogramas. Para criá-los ou editá-los, use o computador.",
+    'cel.enElCelularPodesAbrirConsultar':"No celular você pode abrir, consultar e compartilhar seus cronogramas. Para criá-los ou editá-los, use um computador ou um tablet.",
     'cel.responsable':"Responsável",
     'cel.sinAsignar':"Sem atribuição",
     'cel.duracion':"Duração",
@@ -2100,6 +2103,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'web.privacidad':"Política de privacidade",
 
     // historial
+    'historial.1.7.3':"O CSV leva os dias úteis e os feriados do projeto: ao abri-lo, as datas não mudam. Se um CSV sem esses dados mudar alguma data, um aviso informa.",
     'historial.1.7.2':"No app para Mac, salvar sobre um arquivo existente grava as alterações, e a impressão usa a folha escolhida. No iPad, uma célula é editada com um só toque e as folhas em paisagem são impressas inteiras. Abrir a visualização de impressão não marca mais o projeto como editado.",
     'historial.1.7.1':"Se não for possível salvar a cópia automática, o idioma não é trocado e as alterações são mantidas. Um CSV em dias úteis abre em dias úteis, com as mesmas datas. Em um tablet, a largura das colunas pode ser alterada com o dedo.",
     'historial.1.7.0':"Cronosimple em português do Brasil e inglês dos EUA, além do espanhol: escolha nas Configurações do projeto ou na tela inicial (ES · EN · PT), com datas, números, siglas de vínculo, relatórios e CSV de cada idioma. Os cronogramas salvos não mudam.",
@@ -2127,7 +2131,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     meses:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
     mesesLargos:['January','February','March','April','May','June','July','August','September','October','November','December'],
     dias:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
-    csv:{sep:',',titulos:{id:'ID',nivel:'Level',name:'Task Name',dur:'Duration (days)',start:'Start',finish:'Finish',lim:'Deadline',pct:'% Complete',preds:'Predecessors',resp:'Resource Names',horas:'Hours',holg:'Slack (days)',notes:'Notes',blS:'Baseline Start',blF:'Baseline Finish'}},
+    csv:{sep:',',titulos:{id:'ID',nivel:'Level',name:'Task Name',dur:'Duration (days)',start:'Start',finish:'Finish',lim:'Deadline',pct:'% Complete',preds:'Predecessors',resp:'Resource Names',horas:'Hours',holg:'Slack (days)',notes:'Notes',blS:'Baseline Start',blF:'Baseline Finish',cal:'Calendar (1 = Monday)'},dias:'Days'},
     vinculos:{FC:'FS',CC:'SS',FF:'FF',CF:'SF'}},
   lectura:{
     dia:'d(?:ays?)?',semanas:'w|wks?|weeks?',diasLargo:'d|(?:(?:working|business|work|calendar) )?days?',
@@ -2400,6 +2404,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'archivo.abrir2':"Open ▾",
     'archivo.recientes':"Recent",
     'archivo.buscarOtroArchivo':"Browse for another file…",
+    'archivo.revisaElCalendario':"Check durations, predecessors and non-working days.",
     'archivo.paraGuardarloUsaGuardar':"(to save it, use Save As…)",
     'archivo.elCsvNoTieneFilasDeTareas':"the CSV has no task rows",
     'archivo.faltaLaColumnaNombreDe':"the “Task name” column is missing",
@@ -2928,7 +2933,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'cel.terminoEl':"The project finished on {fecha}.",
     'cel.proximaEmpieza':"No tasks are in progress today. The next one starts on {fecha}.",
     'cel.estimada':"(estimated)",
-    'cel.enElCelularPodesAbrirConsultar':"On your phone you can open, view and share your schedules. To create or edit them, use a computer.",
+    'cel.enElCelularPodesAbrirConsultar':"On your phone you can open, view and share your schedules. To create or edit them, use a computer or a tablet.",
     'cel.responsable':"Owner",
     'cel.sinAsignar':"Unassigned",
     'cel.duracion':"Duration",
@@ -3149,6 +3154,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'web.privacidad':"Privacy policy",
 
     // historial
+    'historial.1.7.3':"The CSV carries the project’s working days and holidays, so opening it keeps the dates. If a CSV without them changes any date, a message says so.",
     'historial.1.7.2':"In the Mac app, saving over an existing file writes the changes, and printing uses the chosen sheet. On iPad, a cell is edited with a single tap and landscape sheets print in full. Opening the print preview no longer marks the project as edited.",
     'historial.1.7.1':"If the automatic backup can’t be saved, the language isn’t changed and your changes are kept. A CSV in working days opens in working days, with the same dates. On a tablet, column widths can be changed with your finger.",
     'historial.1.7.0':"Cronosimple in Brazilian Portuguese and US English, in addition to Spanish: choose it in Project settings or on the start screen (ES · EN · PT), with each language’s dates, numbers, link types, reports and CSV. Saved schedules stay the same.",
@@ -3966,8 +3972,8 @@ function derivarRestricciones(){
 /* ---- Versión de la app (mayor.menor.parche) ----
    Mayor: función nueva importante. Menor: mejora visible chica. Parche: corrección.
    No confundir con la versión del proyecto («ver M.m» en el nombre del archivo). */
-const VERSION_APP='1.7.2';
-const HISTORIAL_APP=[['1.7.2','2026-12-27'],['1.7.1','2026-12-26'],['1.7.0','2026-12-26'],['1.6.2','2026-12-25'],['1.6.1','2026-12-25'],['1.6.0','2026-12-24'],['1.5.1','2026-12-24'],['1.5.0','2026-12-24'],['1.4.2','2026-12-24'],['1.4.1','2026-12-23'],['1.4.0','2026-12-23'],['1.3.0','2026-12-23'],['1.2.1','2026-12-23'],['1.2.0','2026-12-22'],['1.1.3','2026-12-22'],['1.1.2','2026-12-22'],['1.1.1','2026-12-22'],['1.1.0','2026-12-17'],['1.0.0','2026-12-16']];
+const VERSION_APP='1.7.3';
+const HISTORIAL_APP=[['1.7.3','2026-12-28'],['1.7.2','2026-12-27'],['1.7.1','2026-12-26'],['1.7.0','2026-12-26'],['1.6.2','2026-12-25'],['1.6.1','2026-12-25'],['1.6.0','2026-12-24'],['1.5.1','2026-12-24'],['1.5.0','2026-12-24'],['1.4.2','2026-12-24'],['1.4.1','2026-12-23'],['1.4.0','2026-12-23'],['1.3.0','2026-12-23'],['1.2.1','2026-12-23'],['1.2.0','2026-12-22'],['1.1.3','2026-12-22'],['1.1.2','2026-12-22'],['1.1.1','2026-12-22'],['1.1.0','2026-12-17'],['1.0.0','2026-12-16']];
 const ALCANCE_CEL=TX('cel.enElCelularPodesAbrirConsultar');
 // Leyenda de derechos. Lleva la versión registrada en la DNDA (1.1.0), no la vigente: no usar VERSION_APP acá.
 const LEYENDA_DNDA='Cronosimple v1.1.0 — © 2026 Hernán Siches (Siches Labs™). Obra registrada en la DNDA (Legajo N° RL-2026-122788484-APN-DNDA#MJ · Certificado RE-2026-122788651-APN-DNDA#MJ).';
@@ -4775,7 +4781,7 @@ async function abrir(){
   if(!esApp()&&!puedoAbrir())return;
   if(esApp()){window.webkit.messageHandlers.archivos.postMessage({a:'abrir'});return;}
   if(window.showOpenFilePicker){try{const [h]=await showOpenFilePicker({types:[{description:TX('archivo.cronogramaXmlDeProject'),accept:{'application/json':['.json'],'text/xml':['.xml'],'text/csv':['.csv']}}]});
-      const f=await h.getFile();cargarTexto(await f.text(),f.name,h);recienteWeb(h);}catch(e){if(e.name!=='AbortError'){console.error(e);toast(TX('archivo.noSePudoAbrir',{error:e.message}));}}}
+      const f=await h.getFile();cargarTexto(await textoDe(f),f.name,h);recienteWeb(h);}catch(e){if(e.name!=='AbortError'){console.error(e);toast(TX('archivo.noSePudoAbrir',{error:e.message}));}}}
   else document.getElementById('fileIn').click();}
 /* ---- Últimos 5 archivos usados (como Excel) ----
    App de Mac: la lista y la lectura de los archivos las maneja main.swift (rutas completas).
@@ -4795,20 +4801,24 @@ async function abrirReciente(i){const x=recientes[i];if(!x)return;
   if(!esApp()&&!puedoAbrir())return;
   if(esApp()){window.webkit.messageHandlers.archivos.postMessage({a:'reciente',r:x.r});return;}
   try{const h=x.h;if((await h.queryPermission({mode:'readwrite'}))!=='granted'&&(await h.requestPermission({mode:'readwrite'}))!=='granted'){toast(TX('archivo.sinPermiso',{nombre:x.n}));return;}
-    const f=await h.getFile();cargarTexto(await f.text(),f.name,/\.json$/i.test(f.name)?h:null);recienteWeb(h);}
+    const f=await h.getFile();cargarTexto(await textoDe(f),f.name,/\.json$/i.test(f.name)?h:null);recienteWeb(h);}
   catch(e){console.warn(e);toast(TX('archivo.noSeEncontro',{nombre:x.n}));let l=await recientesWebLeer();l.splice(i,1);await IDB.op('readwrite',st=>st.put(l,'lista'));recientesWebCargar(l);}}
 function menuAbrir(){pintarInicio();const b=$('bOpen'),m=$('mAbr');if(!b||!m)return;
   if(!recientes.length){b.textContent=TX('archivo.abrir');b.removeAttribute('data-menu');m.classList.remove('on');m.innerHTML='';return;}
   b.textContent=TX('archivo.abrir2');b.dataset.menu='mAbr';
   m.innerHTML=`<div class="gr">${TX('archivo.recientes')}</div>${recientes.map((x,i)=>`<button class="rec" data-rec="${i}" title="${esc((x.c?x.c+'/':'')+x.n)}"><b>${esc(partirNombre(x.n).n)}</b><small>${esc(detalleReciente(x,x.c))}</small></button>`).join('')}<hr><button id="bBuscar">${TX('archivo.buscarOtroArchivo')}</button>`;}
-document.getElementById('fileIn').addEventListener('change',async e=>{const f=e.target.files[0];if(f)cargarTexto(await f.text(),f.name,null);e.target.value='';});
+document.getElementById('fileIn').addEventListener('change',async e=>{const f=e.target.files[0];if(f)cargarTexto(await textoDe(f),f.name,null);e.target.value='';});
+// Excel puede guardar el CSV en la codificación de Windows: si no es UTF-8, se lee así para no perder los acentos de los títulos
+async function textoDe(f){const b=await f.arrayBuffer();try{return new TextDecoder('utf-8',{fatal:true}).decode(b);}catch(_){return new TextDecoder('windows-1252').decode(b);}}
 function cargarTexto(txt,nombre,handle){filtro='';{const fi=document.getElementById('filtro');if(fi)fi.value='';}
   const antes={...estadoActual(),enDemo,demoAntes},enInicio=$('inicio').classList.contains('on');
   try{
     const esCSV=/\.csv$/i.test(nombre)||(!/^\s*[<{]/.test(txt.replace(/^\uFEFF/,'')));
     if(/^\s*</.test(txt)||esCSV){P=normalizar(esCSV?importarCSV(txt,nombre):importarXML(txt));calPrep();derivarRestricciones();fileHandle=null;fileName='';P.archivo=nombre.replace(/\.(xml|csv)$/i,'');}
     else{P=normalizar(JSON.parse(txt));fileHandle=handle;fileName=nombre;P.archivo=nombre.replace(/\.json$/i,'');}
-    if(enDemo&&dirty)demoEdit=antes;enDemo=false;demoAntes=null;undo=[];redo=[];sel=null;recalcularAbierto();const av=avisoMovidas();P._mov=0;dirty=!CEL&&fileHandle===null&&!/\.json$/i.test(nombre);if(CEL)celInicio();if(enInicio)cerrarInicio();else render();dejarOrigen();autoguardar();$('zoom').value=P.view.zoom;toast(TX('archivo.abierto',{nombre})+(av?'.'+av:CEL||fileHandle?'':` ${TX('archivo.paraGuardarloUsaGuardar')}`));return true;
+    if(enDemo&&dirty)demoEdit=antes;enDemo=false;demoAntes=null;undo=[];redo=[];sel=null;recalcularAbierto();const mov=P._mov||0;let av=avisoMovidas();P._mov=0;
+    if(esCSV){const n=finCSV.filter(([u,a,b])=>{const t=byUid.get(u);return t&&!t._sum&&(a!==null&&t._s!==a||b!==null&&t._f!==b);}).length;if(n>mov)av=' '+TX('aviso.cambiaronDeFecha',{n})+(CEL?'':' '+TX('archivo.revisaElCalendario'));}
+    dirty=!CEL&&fileHandle===null&&!/\.json$/i.test(nombre);if(CEL)celInicio();if(enInicio)cerrarInicio();else render();dejarOrigen();autoguardar();$('zoom').value=P.view.zoom;toast(TX('archivo.abierto',{nombre})+(av?'.'+av:CEL||fileHandle?'':` ${TX('archivo.paraGuardarloUsaGuardar')}`));return true;
   }catch(e){console.error(e);
     ({P,fileHandle,fileName,dirty,undo,redo,sel,enDemo,demoAntes}=antes);calPrep();recalcular();if(enInicio)abrirInicio(inicioVuelve);render();
     toast(TX('archivo.noSePudoLeer',{error:e.message}));return false;}}
@@ -5087,7 +5097,7 @@ function informeHTML(){alDia();const C=repColores();
 function abrirInforme(k){if(k)repK=k;$('repSel').value=repK;$('repN').value=String(repN);$('repPer').style.display=repK==='prox'?'':'none';$('repFil').style.display=repK==='hitos'?'':'none';if($('repTxt').value!==repTxt)$('repTxt').value=repTxt;
   $('repBody').innerHTML=`<div class="rpage">${informeHTML()}</div>`;$('repBody').scrollTop=0;$('repDlg').classList.add('on');}
 // Cómo guardar el PDF depende del cuadro de impresión: app de Mac y Safari, iPad, o los demás navegadores
-const enSafari=()=>/^((?!chrome|chromium|crios|fxios|edg|android).)*safari/i.test(navigator.userAgent),enTableta=()=>enSafari()&&navigator.maxTouchPoints>1;
+const enSafari=()=>/^((?!chrome|chromium|crios|fxios|edg|android).)*safari/i.test(navigator.userAgent),enTableta=()=>navigator.maxTouchPoints>1&&/^(Mac|iPad|iPhone)/.test(navigator.platform||''); // iPad: todos sus navegadores usan el motor y el cuadro de impresión de Apple
 function textoPDF(){
   return TX(enTableta()?'inf.pdfEnTableta':esApp()||enSafari()?'inf.enElCuadroDeImpresionAbri':'inf.enElCuadroDeImpresionEn');}
 function imprimirInforme(pdf){
@@ -5128,12 +5138,15 @@ function exportarCSV(){
   const S=IDI.formato.csv.sep,fc=d=>fmtDate(d,'ddmmaaaa'),q=v=>{v=v==null?'':String(v);return v.includes(S)||/["\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
   const conBL=P.tasks.some(t=>t.bl&&t.bl.s);
   const cc=CSV_COLS.filter(c=>!oculta(c[0])&&(!['lim','notes'].includes(c[0])||P.tasks.some(t=>t[c[0]]))); const conBL2=conBL&&P.config.avance==='base';
-  const head=cc.map(c=>c[1]).concat(conBL2?[IDI.formato.csv.titulos.blS,IDI.formato.csv.titulos.blF]:[]);
+  const head=cc.map(c=>c[1]).concat(conBL2?[IDI.formato.csv.titulos.blS,IDI.formato.csv.titulos.blF]:[]).concat(P.cal.habiles?[IDI.formato.csv.titulos.cal]:[]);
+  // En días hábiles, la primera fila lleva la semana laboral y los feriados: «Días 1-2-3-4-5; 2027-02-08 Carnaval». Así el proyecto vuelve con las mismas fechas
+  let cal=P.cal.habiles?[IDI.formato.csv.dias+' '+[1,2,3,4,5,6,0].filter(d=>P.cal.sem[d]).map(d=>d||7).join('-'),...P.cal.fer.map(x=>(x.f+' '+String(x.n||'').replace(/[;\s]+/g,' ')).trim())].join('; '):'';
   const L=[head.map(q).join(S)];
   for(const t of visibles(false)){const d=t._sum?t._dur:t.dur;
     const V={id:t._id,nivel:t.level,name:t.name,dur:d+(t.est?'?':''),start:fc(t._s),finish:fc(t._f),pct:Math.round(t._sum?t._pct:t.pct),preds:predTxt(t),resp:t.resp,lim:t.lim?fc(toDay(t.lim)):'',notes:t.notes||'',horas:t._h?String(Math.round(t._h*10)/10).replace('.',IDI.formato.decimal):'',holg:t._holg??''};
     const r=cc.map(c=>V[c[0]]);
     if(conBL2)r.push(t.bl&&t.bl.s?fc(toDay(t.bl.s)):'',t.bl&&t.bl.f?fc(toDay(t.bl.f)):'');
+    if(P.cal.habiles){r.push(cal);cal='';}
     L.push(r.map(q).join(S));}
   return '\uFEFF'+L.join('\r\n')+'\r\n';}
 function guardarCSV(){const n=nombreBase()+'.csv';descargar(n,exportarCSV(),'text/csv;charset=utf-8');toast(TX('archivo.csvExportado',{nombre:n}));}
@@ -5149,6 +5162,7 @@ function leerCSV(txt,sepFijo){txt=txt.replace(/^\uFEFF/,'');
     else v+=ch;}
   if(v!==''||row.length){row.push(v);rows.push(row);}
   return rows.filter(r=>r.some(c=>c.trim()!==''));}
+let finCSV=[]; // comienzo y fin que decía el último CSV abierto (null: vacío; NaN: no se entendió), para avisar si alguno cambió
 function importarCSV(txt,nombre){
   const R=leerCSV(txt); if(R.length<2)throw new Error(TX('archivo.elCsvNoTieneFilasDeTareas'));
   const nt=s=>normTxt(s).replace(/\(.*\)/,'').trim(),H=R[0].map(nt),TODOS=Object.values(IDIOMAS);
@@ -5166,7 +5180,7 @@ function importarCSV(txt,nombre){
   const fecha=s=>{s=(s||'').trim();if(!s)return null;let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/),y,mo,d;
     if(m){y=+m[1];mo=+m[2];d=+m[3];}else{m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/);if(!m)return parseDate(s.replace(/[ T]\d{1,2}:\d\d.*$/,''));y=+m[3];if(y<100)y+=2000;mo=+m[mda?1:2];d=+m[mda?2:1];}
     if(mo<1||mo>12||d<1||d>31)return null;const r=mk(y,mo,d);return ymd(r).d===d?r:null;};
-  const tasks=[];const porId=new Map();let ult=hoy();
+  const tasks=[],fin=[];const porId=new Map();let ult=hoy();
   R.slice(1).forEach((r,i)=>{const g=c=>c>=0?(r[c]||'').trim():'';const name=g(cN);if(!name)return;
     const uid=tasks.length+1; const lv=Math.max(1,parseInt(g(cL))||1);
     const dtxt=g(cD); const est=/\?/.test(dtxt); let dur=parseInt(dtxt.replace(',','.'));
@@ -5175,10 +5189,18 @@ function importarCSV(txt,nombre){
     const t={uid,name,level:lv,_esSum:false,dur,est,start:toISO(s),cons:'SNET',cd:toISO(s),pct:Math.min(100,Math.max(0,parseInt(g(cP))||0)),preds:[],resp:g(cRe),_pt:g(cR)};
     {const h=parseFloat(decimal===','?g(cH).replace(/\./g,'').replace(',','.'):g(cH).replace(/,/g,''));if(h>0)t.horas=h;}
     {const l=fecha(g(cLi));if(l!=null)t.lim=toISO(l);if(g(cNo))t.notes=g(cNo);}
-    if(f!=null&&!isNaN(parseInt(dtxt)))t._csv=[s,f];
+    {const mal=c=>g(c)&&fecha(g(c))==null;fin.push([uid,mal(cS)?NaN:fecha(g(cS)),mal(cF)?NaN:f]);}
+    if(f!=null&&fecha(g(cS))!=null){if(isNaN(parseInt(dtxt)))t._sinDur=[s,f];else t._csv=[s,f];}
     tasks.push(t); porId.set(cI>=0&&g(cI)?g(cI):String(uid),uid);});
-  // Días hábiles o corridos: lo delatan las duraciones contra comienzo y fin (lunes a viernes, sin feriados, que el CSV no trae)
-  let corr=0,hab=0;for(const t of tasks){if(!t._csv)continue;const [a,b]=t._csv;delete t._csv;if(t.dur<1||b<a)continue;let n=0;for(let d=a;d<=b;d++)if(dow(d)%6)n++;if(b-a+1===t.dur)corr++;else if(n===t.dur)hab++;}
+  // Calendario: el que trae el archivo (desde la 1.7.3). Si no hay, lo delatan las duraciones contra comienzo y fin: corridos, lunes a viernes o lunes a sábado, el que explique más tareas
+  const LV=[0,1,1,1,1,1,0],LS=[0,1,1,1,1,1,1],cK=col('cal'),cel=cK<0?'':R.slice(1).map(r=>(r[cK]||'').trim()).find(v=>/^D\S{1,4}s [1-7](-[1-7])*\s*(;|$)/.test(v));let cal;
+  if(cel){const sem=[0,0,0,0,0,0,0];for(const d of cel.match(/[1-7](-[1-7])*/)[0].split('-'))sem[d%7]=1;
+    cal={habiles:true,sem,fer:[...cel.matchAll(/;\s*(\d{4}-\d\d-\d\d)\s*([^;]*)/g)].filter(m=>{const [y,mo,d]=m[1].split('-').map(Number);return mo>=1&&mo<=12&&d>=1&&ymd(mk(y,mo,d)).d===d;}).map(m=>({f:m[1],n:m[2].trim()||TX('archivo.feriado')}))};}
+  else{const n=[0,0,0];for(const t of tasks){if(!t._csv||t.dur<1)continue;const [a,b]=t._csv;if(b<a||b-a>9999)continue;[null,LV,LS].forEach((S,i)=>{let k=0;for(let d=a;d<=b;d++)if(!S||S[dow(d)])k++;if(k===t.dur)n[i]++;});}
+    const i=n.indexOf(Math.max(...n));cal={habiles:i>0,sem:i===2?LS:LV,fer:[]};}
+  // Sin duración escrita, sale de comienzo y fin con ese calendario
+  if(cal.habiles)for(const t of tasks)if(t._sinDur){const [a,b]=t._sinDur,F=new Set(cal.fer.map(x=>toDay(x.f)));if(b-a>99999)continue;let k=0;for(let d=a;d<=b;d++)if(cal.sem[dow(d)]&&!F.has(d))k++;t.dur=Math.max(1,k);}
+  finCSV=fin;for(const t of tasks){delete t._csv;delete t._sinDur;}
   for(let i=0;i<tasks.length;i++){const t=tasks[i];if(t.level>(i?tasks[i-1].level+1:1))t.level=i?tasks[i-1].level+1:1;}
   for(const t of tasks){for(const part of t._pt.split(/[;,]/).map(s=>s.trim()).filter(Boolean)){
       const m=part.match(/^(\d+)\s*(fc|fs|cc|ss|ff|cf|sf|ti|ii|tt|it)?\s*(?:([+-]\s*\d+)\s*(?:d[ií]as?|days?|d)?)?$/i); if(!m)continue;
@@ -5188,7 +5210,7 @@ function importarCSV(txt,nombre){
     delete t._pt;}
   // los resúmenes toman fechas de sus subtareas; sacar vínculos FF/CF de resúmenes
   for(let i=0;i<tasks.length;i++){const t=tasks[i];if(tasks[i+1]&&tasks[i+1].level>t.level){t.preds=t.preds.filter(p=>!p.type||p.type==='CC');t.pct=0;delete t.horas;delete t.auto;}delete t._esSum;}
-  return {version:1,title:nombre.replace(/\.csv$/i,''),tasks,cal:{habiles:hab>corr,sem:[0,1,1,1,1,1,0],fer:[]},
+  return {version:1,title:nombre.replace(/\.csv$/i,''),tasks,cal,
     config:{recursos:tasks.some(t=>t.horas)?'horas':(cRe>=0?'asignar':'no'),avance:'pct'}};}
 
 /* ---- Imagen PNG del Gantt ---- */
@@ -5650,7 +5672,7 @@ cb.addEventListener('click',e=>{const el=e.target,d=el.dataset;
   else if(d.cdel!==undefined)calCambio(()=>{P.cal.fer.splice(+d.cdel,1);});});
 document.getElementById('icsIn').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const [a,b]=finProyecto();const anios=[];for(let y=ymd(a).y;y<=ymd(b).y+1;y++)anios.push(y);
-    const lista=leerICS(await f.text(),anios);if(!lista.length){toast(TX('aviso.elArchivoNoTieneEventos'));return;}
+    const lista=leerICS(await textoDe(f),anios);if(!lista.length){toast(TX('aviso.elArchivoNoTieneEventos'));return;}
     let n=0;calCambio(()=>{n=sumarFeriados(lista);});toast(TX(lista.length>n?'cal.importadosYaEstaban':'cal.importados',{n,nombre:f.name,ya:lista.length-n})+(P.cal.habiles?'':' '+TX('cal.paraQueCuenten')));}
   catch(err){console.error(err);toast(TX('cal.noSePudoLeer',{error:err.message}));}});
 document.getElementById('calClose').onclick=()=>document.getElementById('calDlg').classList.remove('on');
