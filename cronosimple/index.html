@@ -5,10 +5,14 @@
 <title>Cronosimple</title>
 <meta name="version" content="1.2.1">
 <script>
-// Vista de lectura: solo en celulares (lado corto de hasta 500 px y pantalla táctil). La computadora y la tableta no cambian.
+// Vista de lectura: en celulares (lado corto de hasta 500 px y pantalla táctil) y, para empezar, en plegables abiertos y tabletas chicas (hasta 700 px).
+// En estos últimos, «Editar» abre la versión de computadora hasta que se cierre la pestaña (K_VISTA). La computadora y las demás tabletas no cambian.
 // ?depurar=1 abre el panel de pruebas; con él, &vista=celular fuerza la vista y &hoy=AAAA-MM-DD simula la fecha; &inicio=no saltea la pantalla de inicio.
 const URL_P=new URLSearchParams(location.search),DEPURAR=URL_P.has('depurar');
-const CEL=(DEPURAR&&URL_P.get('vista')==='celular')||(Math.min(screen.width,screen.height)<=500&&matchMedia('(pointer:coarse)').matches);
+const K_VISTA='sicheslabs.gantt.vista',lado=()=>matchMedia('(pointer:coarse)').matches?Math.min(screen.width,screen.height):Infinity,mediana=()=>lado()>500&&lado()<=700; // miden la pantalla, no la ventana: valen igual con la pantalla dividida
+const EDITA=(()=>{try{return sessionStorage.getItem(K_VISTA)==='editar';}catch(e){return false;}})();
+const CEL=(DEPURAR&&URL_P.get('vista')==='celular')||lado()<=500||mediana()&&!EDITA;
+document.documentElement.classList.toggle('med',mediana());
 if(CEL){document.documentElement.classList.add('cel');
   const m=document.createElement('meta');m.name='viewport';m.content='width=device-width,initial-scale=1,viewport-fit=cover';document.head.appendChild(m);}
 </script>
@@ -90,6 +94,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'aviso.configuracionActualizada':'Configuración actualizada. Cmd+Z para deshacer.',
     'aviso.tieneQueQuedarAlMenosUn':'Tiene que quedar al menos un día laborable.',
     'aviso.fechaNoValidaUsaDdMmAaaa':'Fecha no válida. Usá DD/MM/AAAA',
+    'aviso.vistaSinCopia':'No se pudo hacer la copia automática, así que la vista no cambió. Guardá el cronograma y probá de nuevo.',
     'aviso.idiomaSinCopia':"No se cambió el idioma: no se pudo guardar la copia automática y se perderían los cambios. Guardá el proyecto y probá de nuevo.",
     'aviso.feriado':'Feriado',
     'aviso.diaNoLaborable':'Día no laborable',
@@ -858,6 +863,8 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'cel.claroLoQueFalta':'(claro: lo que falta)',
     'cel.hoy':'Hoy',
     'cel.abrir':'Abrir',
+    'cel.editar':'Editar',
+    'cel.paraEditarTocaEditar':'Esta es la vista de lectura. Para editar un cronograma, abrilo y tocá <b>Editar</b>.',
     'cel.compartir':'Compartir',
 
     // columna
@@ -1043,6 +1050,8 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'barra.proximos15O30Dias':'Próximos 15 o 30 días…',
     'barra.horasPorResponsableYMes':'Horas por responsable y mes…',
     'barra.versionDelEditorYCambios':'Versión del editor y cambios de cada versión',
+    'barra.vistaDeLectura':'Vista de lectura',
+    'barra.vuelveALaVistaPara':'Vuelve a la vista para consultar, con la letra y los botones más grandes',
     'barra.acercaDeCronosimple':'Acerca de Cronosimple…',
     'barra.formato':'Formato',
     'barra.imprimir':'Imprimir…',
@@ -1052,6 +1061,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'web.privacidad':'Política de privacidad',
 
     // Historial de versiones
+    'historial.1.8.0':"En un plegable abierto o una tableta chica, Cronosimple empieza en la vista de lectura, a tamaño real, y «Editar» abre la versión completa. Con el celular acostado se ven más tareas.",
     'historial.1.7.3':"El CSV lleva los días hábiles y los feriados del proyecto: al abrirlo, las fechas no cambian. Si un CSV sin esos datos cambia alguna fecha, un aviso lo dice.",
     'historial.1.7.2':"En la app de Mac, guardar sobre un archivo que ya existe escribe los cambios, y la impresión usa la hoja elegida. En el iPad, una celda se edita con un solo toque y las hojas apaisadas se imprimen enteras. Ver la vista previa ya no marca el proyecto como editado.",
     'historial.1.7.1':"Si no se puede guardar la copia automática, el cambio de idioma no se hace y los cambios se conservan. Un CSV en días hábiles se abre en días hábiles, con las mismas fechas. En una tableta, el ancho de las columnas se cambia con el dedo.",
@@ -1141,6 +1151,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'aviso.configuracionActualizada':"Configurações atualizadas. Cmd+Z para desfazer.",
     'aviso.tieneQueQuedarAlMenosUn':"É preciso manter pelo menos um dia útil.",
     'aviso.fechaNoValidaUsaDdMmAaaa':"Data inválida. Use DD/MM/AAAA",
+    'aviso.vistaSinCopia':"Não foi possível fazer a cópia automática, por isso a visualização não mudou. Salve o cronograma e tente de novo.",
     'aviso.idiomaSinCopia':"O idioma não foi alterado: não foi possível salvar a cópia automática e as alterações seriam perdidas. Salve o projeto e tente de novo.",
     'aviso.feriado':"Feriado",
     'aviso.diaNoLaborable':"Dia não útil",
@@ -1909,6 +1920,8 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'cel.claroLoQueFalta':"(claro: o que falta)",
     'cel.hoy':"Hoje",
     'cel.abrir':"Abrir",
+    'cel.editar':"Editar",
+    'cel.paraEditarTocaEditar':"Esta é a visualização de leitura. Para editar um cronograma, abra-o e toque em <b>Editar</b>.",
     'cel.compartir':"Compartilhar",
 
     // columna
@@ -2094,6 +2107,8 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'barra.proximos15O30Dias':"Próximos 15 ou 30 dias…",
     'barra.horasPorResponsableYMes':"Horas por responsável e mês…",
     'barra.versionDelEditorYCambios':"Versão do editor e mudanças de cada versão",
+    'barra.vistaDeLectura':"Visualização de leitura",
+    'barra.vuelveALaVistaPara':"Volta à visualização de consulta, com letras e botões maiores",
     'barra.acercaDeCronosimple':"Sobre o Cronosimple…",
     'barra.formato':"Formatação",
     'barra.imprimir':"Imprimir…",
@@ -2103,6 +2118,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'web.privacidad':"Política de privacidade",
 
     // historial
+    'historial.1.8.0':"Em um dobrável aberto ou tablet pequeno, o Cronosimple começa na visualização de leitura, em tamanho real, e «Editar» abre a versão completa. Com o celular na horizontal, aparecem mais tarefas.",
     'historial.1.7.3':"O CSV leva os dias úteis e os feriados do projeto: ao abri-lo, as datas não mudam. Se um CSV sem esses dados mudar alguma data, um aviso informa.",
     'historial.1.7.2':"No app para Mac, salvar sobre um arquivo existente grava as alterações, e a impressão usa a folha escolhida. No iPad, uma célula é editada com um só toque e as folhas em paisagem são impressas inteiras. Abrir a visualização de impressão não marca mais o projeto como editado.",
     'historial.1.7.1':"Se não for possível salvar a cópia automática, o idioma não é trocado e as alterações são mantidas. Um CSV em dias úteis abre em dias úteis, com as mesmas datas. Em um tablet, a largura das colunas pode ser alterada com o dedo.",
@@ -2192,6 +2208,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'aviso.configuracionActualizada':"Settings updated. Cmd+Z to undo.",
     'aviso.tieneQueQuedarAlMenosUn':"At least one working day must remain.",
     'aviso.fechaNoValidaUsaDdMmAaaa':"Invalid date. Use MM/DD/YYYY",
+    'aviso.vistaSinCopia':"The automatic backup couldn’t be saved, so the view wasn’t changed. Save the schedule and try again.",
     'aviso.idiomaSinCopia':"The language was not changed: the automatic backup could not be saved and your changes would be lost. Save the project and try again.",
     'aviso.feriado':"Holiday",
     'aviso.diaNoLaborable':"Non-working day",
@@ -2960,6 +2977,8 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'cel.claroLoQueFalta':"(light: what’s left)",
     'cel.hoy':"Today",
     'cel.abrir':"Open",
+    'cel.editar':"Edit",
+    'cel.paraEditarTocaEditar':"This is the reading view. To edit a schedule, open it and tap <b>Edit</b>.",
     'cel.compartir':"Share",
 
     // columna
@@ -3145,6 +3164,8 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'barra.proximos15O30Dias':"Next 15 or 30 days…",
     'barra.horasPorResponsableYMes':"Hours by owner and month…",
     'barra.versionDelEditorYCambios':"Editor version and what changed in each version",
+    'barra.vistaDeLectura':"Reading view",
+    'barra.vuelveALaVistaPara':"Goes back to the viewing layout, with larger text and buttons",
     'barra.acercaDeCronosimple':"About Cronosimple…",
     'barra.formato':"Format",
     'barra.imprimir':"Print…",
@@ -3154,6 +3175,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'web.privacidad':"Privacy policy",
 
     // historial
+    'historial.1.8.0':"On an unfolded foldable or a small tablet, Cronosimple starts in the reading view at full size, and “Edit” opens the full version. With the phone sideways, more tasks are visible.",
     'historial.1.7.3':"The CSV carries the project’s working days and holidays, so opening it keeps the dates. If a CSV without them changes any date, a message says so.",
     'historial.1.7.2':"In the Mac app, saving over an existing file writes the changes, and printing uses the chosen sheet. On iPad, a cell is edited with a single tap and landscape sheets print in full. Opening the print preview no longer marks the project as edited.",
     'historial.1.7.1':"If the automatic backup can’t be saved, the language isn’t changed and your changes are kept. A CSV in working days opens in working days, with the same dates. On a tablet, column widths can be changed with your finger.",
@@ -3463,9 +3485,18 @@ table.ft .r{text-align:right;padding-left:10px}
 .c-nota{padding:14px 16px;font-size:14px;color:#556}.c-nota button{border:0;background:none;min-height:48px;padding:0;color:#1f5fbf!important;font-size:14px}
 .c-pie{display:flex;gap:10px;padding:8px 16px calc(8px + env(safe-area-inset-bottom));border-top:1px solid #ccd1d8}
 .c-pie button{flex:1;height:48px;font-size:16px;font-weight:600;border-color:#1f5fbf;border-radius:8px;color:#1f5fbf!important}
+#cEditar{display:none;background:#1f5fbf;color:#fff!important}
+html.med #cEditar{display:block} /* plegable abierto o tableta chica */
+@media (max-width:420px){html.med .c-pie{gap:6px}html.med .c-pie button{flex:1 1 auto;font-size:14px;padding:0 4px}} /* cuatro botones con la pantalla dividida */
 .cel #toast{bottom:calc(76px + env(safe-area-inset-bottom));width:max-content;max-width:90vw;font-size:14px}
 .cel .dhead button{min-width:48px;min-height:48px;font-size:15px}.cel .dbody{font-size:15px}.cel #verDlg summary{font-size:15px;padding:12px 0}
 @media (max-width:350px){.c-fil{gap:6px}.c-fil button{padding:0 8px;font-size:13px}}
+/* Celular acostado: título y filtros en un renglón y las fechas a la derecha, para que entren más tareas. El ancho mínimo evita que se active en vertical con el teclado abierto */
+@media (max-height:500px) and (min-width:640px){.cel #cel{display:grid;grid-template-columns:minmax(150px,1fr) minmax(0,max-content);grid-template-rows:auto auto 1fr auto}
+.cel #cel .c-cab{padding:6px 8px 6px 16px}.c-cab #cLupa{order:1}.c-cab>div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cel #cTit,.cel #cTit.chico{display:block;font-size:16px;text-overflow:ellipsis}.c-cab>div p{display:inline}#cVerP:not(:empty)::after{content:" · "}
+.cel #cel .c-fil{padding:6px 16px 6px 0;align-items:center}.c-bus,#cLista,.c-pie{grid-column:1/3}#cLista{grid-row:3;min-height:0;border-top:1px solid #ccd1d8}.c-pie{grid-row:4;padding-top:5px;padding-bottom:calc(5px + env(safe-area-inset-bottom))}
+#cLista .t{min-height:48px;padding:5px 16px 7px;display:grid;grid-template-columns:minmax(0,1fr) 180px;column-gap:16px}#cLista.plana .t{grid-template-columns:minmax(0,1fr) minmax(0,42%)}#cLista .t .d{margin:0 0 4px;padding:0;text-align:right;align-self:center}#cLista .t .b{grid-column:1/3}.c-nota.ej{display:none}}
+@media (max-height:500px) and (min-width:640px) and (max-width:760px){.cel #cel .c-fil{gap:6px}.c-fil button{padding:0 9px;font-size:13px}.c-cab>div p{font-size:12px}.cel #cel .c-cab{gap:8px;padding-right:6px}}
 @media (max-height:500px){.c-cab{padding:4px 16px 2px}.c-cab h1{font-size:16px;-webkit-line-clamp:2}.c-ley{display:none}.c-fil{padding-bottom:4px}}
 #dep{position:fixed;left:8px;right:8px;top:8px;max-width:424px;max-height:40vh;overflow:auto;background:rgba(20,25,35,.93);color:#fff;font:12px/1.45 ui-monospace,Menlo,monospace;padding:10px;border-radius:8px;z-index:98;white-space:pre-wrap}
 #dep button{float:right;min-height:40px;color:#1d2330}
@@ -3554,6 +3585,7 @@ table.ft .r{text-align:right;padding-left:10px}
               <button id="bHoras">[[barra.horasPorResponsableYMes]]</button>
             </div></span>
           <hr>
+          <button id="bLectura" hidden title="[[barra.vuelveALaVistaPara]]"><span class="ck"></span>[[barra.vistaDeLectura]]</button>
           <button id="bVer" class="ver" title="[[barra.versionDelEditorYCambios]]"><span><span class="ck"></span>[[barra.acercaDeCronosimple]]</span><small id="verMenu"></small></button>
         </div></span>
       <button id="bFmt">[[barra.formato]]</button>
@@ -3589,7 +3621,7 @@ table.ft .r{text-align:right;padding-left:10px}
   <div class="c-bus" id="cBus"><input id="cTxt" type="search" placeholder="[[cel.nombreOResponsable]]" aria-label="[[cel.nombreOResponsable]]"></div>
   <div class="c-ley"><span><i></i>[[cel.rutaCritica]]<span id="cLeyF"> [[cel.claroLoQueFalta]]</span></span><span><i class="h"></i>[[cel.hoy]]</span></div>
   <div id="cLista"></div>
-  <nav class="c-pie"><button id="cAbrir">[[cel.abrir]]</button><button id="cHoy">[[cel.hoy]]</button><button id="cComp">[[cel.compartir]]</button></nav>
+  <nav class="c-pie"><button id="cAbrir">[[cel.abrir]]</button><button id="cHoy">[[cel.hoy]]</button><button id="cComp">[[cel.compartir]]</button><button id="cEditar">[[cel.editar]]</button></nav>
 </main>
 
 <!-- Panel de formato -->
@@ -3972,14 +4004,14 @@ function derivarRestricciones(){
 /* ---- Versión de la app (mayor.menor.parche) ----
    Mayor: función nueva importante. Menor: mejora visible chica. Parche: corrección.
    No confundir con la versión del proyecto («ver M.m» en el nombre del archivo). */
-const VERSION_APP='1.7.3';
-const HISTORIAL_APP=[['1.7.3','2026-12-28'],['1.7.2','2026-12-27'],['1.7.1','2026-12-26'],['1.7.0','2026-12-26'],['1.6.2','2026-12-25'],['1.6.1','2026-12-25'],['1.6.0','2026-12-24'],['1.5.1','2026-12-24'],['1.5.0','2026-12-24'],['1.4.2','2026-12-24'],['1.4.1','2026-12-23'],['1.4.0','2026-12-23'],['1.3.0','2026-12-23'],['1.2.1','2026-12-23'],['1.2.0','2026-12-22'],['1.1.3','2026-12-22'],['1.1.2','2026-12-22'],['1.1.1','2026-12-22'],['1.1.0','2026-12-17'],['1.0.0','2026-12-16']];
-const ALCANCE_CEL=TX('cel.enElCelularPodesAbrirConsultar');
+const VERSION_APP='1.8.0';
+const HISTORIAL_APP=[['1.8.0','2026-12-28'],['1.7.3','2026-12-28'],['1.7.2','2026-12-27'],['1.7.1','2026-12-26'],['1.7.0','2026-12-26'],['1.6.2','2026-12-25'],['1.6.1','2026-12-25'],['1.6.0','2026-12-24'],['1.5.1','2026-12-24'],['1.5.0','2026-12-24'],['1.4.2','2026-12-24'],['1.4.1','2026-12-23'],['1.4.0','2026-12-23'],['1.3.0','2026-12-23'],['1.2.1','2026-12-23'],['1.2.0','2026-12-22'],['1.1.3','2026-12-22'],['1.1.2','2026-12-22'],['1.1.1','2026-12-22'],['1.1.0','2026-12-17'],['1.0.0','2026-12-16']];
+const ALCANCE_CEL=TX('cel.enElCelularPodesAbrirConsultar'),alcance=()=>CEL&&mediana()?TX('cel.paraEditarTocaEditar'):ALCANCE_CEL;
 // Leyenda de derechos. Lleva la versión registrada en la DNDA (1.1.0), no la vigente: no usar VERSION_APP acá.
 const LEYENDA_DNDA='Cronosimple v1.1.0 — © 2026 Hernán Siches (Siches Labs™). Obra registrada en la DNDA (Legajo N° RL-2026-122788484-APN-DNDA#MJ · Certificado RE-2026-122788651-APN-DNDA#MJ).';
 const leyendaHTML=()=>esc(LEYENDA_DNDA).replace(/R[LE]-2026-\S+?#MJ/g,'<span class="nro">$&</span>'); // cada número queda entero en un renglón
 function mostrarVersion(){
-  $('verBody').innerHTML=`<div class="vnum">Cronosimple ${VERSION_APP}</div><div class="vsub">${TX('acerca.subtitulo',{fecha:fmtDate(toDay(HISTORIAL_APP[0][1]))})}</div><p class="vsub">${ALCANCE_CEL}</p><details open><summary>${TX('acerca.historialDeVersiones')}</summary><dl>${HISTORIAL_APP.map(v=>`<dt>${v[0]} (${fmtDate(toDay(v[1]))})</dt><dd>${esc(TX('historial.'+v[0]))}</dd>`).join('')}</dl></details><p class="vsub">${TX('web.visitas')} <a href="https://sicheslabs.com/${{'en-US':'en/privacy-policy.html','pt-BR':'pt-br/politica-de-privacidade.html'}[IDIOMA]||'politica-de-privacidad.html'}" target="_blank" rel="noopener">${TX('web.privacidad')}</a></p><p class="legal">${leyendaHTML()}</p>`;
+  $('verBody').innerHTML=`<div class="vnum">Cronosimple ${VERSION_APP}</div><div class="vsub">${TX('acerca.subtitulo',{fecha:fmtDate(toDay(HISTORIAL_APP[0][1]))})}</div><p class="vsub">${alcance()}</p><details open><summary>${TX('acerca.historialDeVersiones')}</summary><dl>${HISTORIAL_APP.map(v=>`<dt>${v[0]} (${fmtDate(toDay(v[1]))})</dt><dd>${esc(TX('historial.'+v[0]))}</dd>`).join('')}</dl></details><p class="vsub">${TX('web.visitas')} <a href="https://sicheslabs.com/${{'en-US':'en/privacy-policy.html','pt-BR':'pt-br/politica-de-privacidade.html'}[IDIOMA]||'politica-de-privacidad.html'}" target="_blank" rel="noopener">${TX('web.privacidad')}</a></p><p class="legal">${leyendaHTML()}</p>`;
   $('verDlg').classList.add('on');}
 function serial(){if(P.tasks.some(t=>t.auto)&&diaAuto!==null)alDia();return JSON.parse(JSON.stringify(P,(k,v)=>k.startsWith('_')?undefined:v));}
 function snapshot(){if(nuevas&&!tocaNueva)nuevas=null;undo.push(JSON.stringify(serial()));if(undo.length>150)undo.shift();redo=[];enlazando=null;}
@@ -4019,15 +4051,17 @@ function copiasSueltas(){const L=[];try{for(let i=0;i<localStorage.length;i++){c
     const r=leerCopia(k);if(r&&!esMia(r))L.push({k,r});}}catch(e){}
   // el resguardo de un arrastre en el que no se movió nada es igual a la copia automática: no se ofrece
   const tar=r=>JSON.stringify(r.p.tasks);let otras=null;return L.filter(({r})=>{if(!r.res)return true;otras=otras||new Set([leerCopia(K_AUTO),...L.filter(x=>!x.r.res).map(x=>x.r)].filter(Boolean).map(tar));return !otras.has(tar(r));}).sort((a,b)=>b.r.t-a.r.t);}
-let _asAviso=false,demoEdit=null; // demoEdit: demostración con cambios que quedó aparte, para volver a ella
+let _asAviso=false,copiaMala=false,demoEdit=null; // demoEdit: demostración con cambios que quedó aparte, para volver a ella
 const avisarCopia=m=>{if(!_asAviso){_asAviso=true;setTimeout(()=>toast(m),0);}}; // después del aviso propio de la acción, para que no lo tape
 // Cambios de vista (zoom, columnas, etapas plegadas): no convierten en propia la copia de una pestaña que sigue abierta
 function guardarVista(){if(!origen||origenCerrado||escribio)autoguardar();}
 function autoguardar(){if(enDemo&&!dirty)return true;
-  try{if(enDemo)localStorage.setItem(K_DEMO,JSON.stringify(guardable()));else escribirAuto();return true;}
-  catch(e){avisarCopia(TX('copia.noSePudoHacerElGuardado'));return false;}}
+  try{if(enDemo)localStorage.setItem(K_DEMO,JSON.stringify(guardable()));else{escribirAuto();copiaMala=false;}return true;}
+  catch(e){if(!enDemo)copiaMala=true;avisarCopia(TX('copia.noSePudoHacerElGuardado'));return false;}}
 // Si el proyecto anterior tiene cambios sin guardar, la demostración editada no lo reemplaza: cada uno tiene su copia
 const demoProtege=()=>!!(enDemo&&demoAntes&&demoAntes.dirty);
+// Antes de volver a abrir la página: ¿quedó en la copia automática todo lo que tiene cambios? copiaMala: falló la última copia de un proyecto (no de la demostración)
+const copiaLista=()=>(enDemo&&!dirty||autoguardar())&&!(demoProtege()&&copiaMala);
 const pendiente=()=>enDemo?demoProtege():dirty; // lo que se perdería al abrir otro proyecto (la demostración con cambios se conserva aparte)
 const estadoActual=()=>({P,fileName,fileHandle,dirty,undo,redo,sel});
 function olvidarDemo(){demoEdit=null;try{localStorage.removeItem(K_DEMO);}catch(e){}}
@@ -5810,7 +5844,7 @@ $('repPrint').onclick=()=>imprimirInforme(false);
 $('repPdf').onclick=()=>imprimirInforme(true);
 $('bInfo').onclick=dialogoInfo;
 $('infoClose').onclick=()=>$('infoDlg').classList.remove('on');
-$('verMenu').textContent=VERSION_APP;$('bVer').onclick=mostrarVersion;$('verClose').onclick=()=>$('verDlg').classList.remove('on');
+$('verMenu').textContent=VERSION_APP;$('bVer').onclick=mostrarVersion;$('bLectura').hidden=CEL||!mediana();$('bLectura').onclick=()=>cambiarVista(false);$('verClose').onclick=()=>$('verDlg').classList.remove('on');
 $('verDlg').addEventListener('click',e=>{if(e.target.id==='verDlg')$('verDlg').classList.remove('on');});
 $('infoBody').addEventListener('change',e=>{const d=e.target.dataset;const S=P.info.secciones;
   if(d.st!==undefined){S[+d.st].t=e.target.value.trim()||TX('aviso.seccion');marcar();}
@@ -5863,14 +5897,23 @@ window.addEventListener('beforeunload',e=>{if(!cambiandoIdioma&&(dirty||demoProt
 // Cambiar de idioma vuelve a abrir la página: antes se guarda la copia automática (con los cambios sin guardar) y después se sigue en el mismo cronograma.
 // No cambia nada del proyecto. Si estaba vinculado a un archivo en el navegador, lo sigue estando (el navegador puede volver a pedir permiso al guardar)
 let cambiandoIdioma=false; // el vínculo con el archivo pasa por IndexedDB ('idiomaArchivo')
+// Pasar de la vista de lectura a la versión completa (o volver) también reabre la página, con la misma copia. [destino]: ':nuevo' o ':demo'; si falta, sigue en el cronograma abierto
+async function cambiarVista(editar,destino){
+  if(!await aplicarPendiente(true))return;
+  if(fileHandle&&window.indexedDB)try{await IDB.op('readwrite',st=>st.put(fileHandle,'idiomaArchivo'));}catch(e){}
+  if(!copiaLista()){setTimeout(()=>toast(TX('aviso.vistaSinCopia')),50);return;}
+  if(enDemo&&fileName&&!dirty)try{localStorage.setItem(K_DEMO,JSON.stringify(guardable()));}catch(e){} // una demostración ya guardada con nombre también sigue abierta
+  try{if(editar)sessionStorage.setItem(K_VISTA,'editar');else sessionStorage.removeItem(K_VISTA);
+    sessionStorage.setItem(K_IDIOMA+'.sigue',destino||(enDemo?':demo':fileName||'1'));}catch(e){return;}
+  cambiandoIdioma=true;location.replace(location.href.split('#')[0]);} // con '#' no se volvería a abrir; con reload() quedaría la escala de la otra vista
 async function cambiarIdioma(id){if(!Object.hasOwn(IDIOMAS,id)||id===IDIOMA)return;
   if(!await aplicarPendiente(true))return; // la celda a medio escribir y la nota abierta se confirman antes
   if(fileHandle&&window.indexedDB)try{await IDB.op('readwrite',st=>st.put(fileHandle,'idiomaArchivo'));}catch(e){}
   const dentro=!$('inicio').classList.contains('on');
-  if((!enDemo||dirty)&&!autoguardar()){setTimeout(()=>toast(TX('aviso.idiomaSinCopia')),50);if($('cIdioma'))$('cIdioma').value=IDIOMA;return;} // sin la copia, recargar perdería los cambios
+  if(!copiaLista()){setTimeout(()=>toast(TX('aviso.idiomaSinCopia')),50);if($('cIdioma'))$('cIdioma').value=IDIOMA;return;} // sin la copia, recargar perdería los cambios
   try{localStorage.setItem(K_IDIOMA,id);sessionStorage.setItem(K_IDIOMA+'.sigue',dentro&&!enDemo?(fileName||'1'):'');}catch(e){}
   if(esApp())window.webkit.messageHandlers.archivos.postMessage({a:'idioma',id});
-  cambiandoIdioma=true;const u=new URL(location.href);u.searchParams.delete('idioma');location.replace(u.href);}
+  cambiandoIdioma=true;const u=new URL(location.href);u.searchParams.delete('idioma');u.hash='';location.replace(u.href);}
 
 /* ================= Pantalla de inicio ================= */
 let inicioVuelve=false,demoAntes=null,resguardoMalo=false; // inicioVuelve: se abrió desde un cronograma y Escape vuelve a él; demoAntes: proyecto que estaba abierto al pasar a la demostración
@@ -5896,9 +5939,9 @@ function pintarInicio(){const el=$('inicio');if(!el.classList.contains('on'))ret
   const sueltas=copiasSueltas();
   if(sueltas.length)h+=`<h2>${TX('inicio.quedaronSinGuardar')}</h2><div class="i-r">${sueltas.map(({k,r})=>{const q=partirNombre(String(r.fileName||r.p.archivo||r.p.title||TX('inicio.proyectoSinNombre')).replace(/\.(json|xml)$/i,''));
     return `<div class="i-s"><button class="ir" data-suelta="${esc(k)}">${icono('sigue')}<span><b>${esc(q.n)}</b><small>${esc([q.d,r.res?TX('inicio.antesDeArrastrar'):'',cuando(r.t)].filter(Boolean).join(' · '))}</small></span></button><button class="ix" data-tirar="${esc(k)}" aria-label="${TX('inicio.descartarCopiaDe',{nombre:esc(q.n)})}" title="${TX('inicio.descartarEstaCopia')}">✕</button></div>`;}).join('')}</div>${rec.length?'':`<h2>${TX('inicio.empezar')}</h2>`}`;
-  h+=`<div class="i-b${rec.length?' tres':''}">`+(CEL?'':b('nuevo','nuevo',TX('inicio.proyectoNuevo'),TX('inicio.conEtapasArmadasOEnBlanco'),!act))+
+  h+=`<div class="i-b${rec.length?' tres':''}">`+(CEL&&!mediana()?'':b('nuevo','nuevo',TX('inicio.proyectoNuevo'),TX('inicio.conEtapasArmadasOEnBlanco'),!act&&!CEL))+
     b('abrir','abrir',TX('inicio.abrirUnArchivo'),CEL?TX('inicio.elJsonDeTuCronograma'):TX('inicio.cronosimpleProjectXmlO'),CEL&&!act)+(dc?b('demo','demo',dc.fileName?TX('inicio.volverA',{nombre:partirNombre(dc.fileName).n}):TX('inicio.volverALaDemostracion'),[partirNombre(dc.fileName).d,TX('inicio.tieneCambiosSinGuardar')].filter(Boolean).join(' · ')):b('demo','demo',TX('inicio.verLaDemostracion'),TX('inicio.unProyectoDeEjemploPara')))+'</div>';
-  if(CEL)h+=`<div class="i-n">${ALCANCE_CEL}</div>`;
+  if(CEL)h+=`<div class="i-n">${alcance()}</div>`;
   $('iCuerpo').innerHTML=h+`<button class="iv" data-ini="ver">${TX('inicio.version',{version:VERSION_APP})}</button>`;}
 function abrirInicio(vuelve){verVivas().then(pintarInicio);inicioVuelve=vuelve;$('fmtPanel').classList.remove('on');$('inicio').classList.add('on');$('app').inert=$('cel').inert=true;$('inicio').scrollTop=0;pintarInicio();document.title='Cronosimple';$('inicio').focus({preventScroll:true});}
 $('iIdioma').innerHTML=ORDEN_IDIOMAS.map(k=>`<button data-idioma="${k}" lang="${IDIOMAS[k].lang}" title="${IDIOMAS[k].nombre}" aria-label="${IDIOMAS[k].nombre}"${k===IDIOMA?' aria-current="true"':''}>${SIGLA_IDIOMA[k]}</button>`).join('<span aria-hidden="true">·</span>');
@@ -5923,12 +5966,13 @@ function continuar(){
   else if(av)toast((fileName?'«'+partirNombre(fileName).n+'».':TX('inicio.proyectoAbierto'))+av);}
 // El proyecto abierto queda entero en memoria (con su archivo y su historial de deshacer) para volver con «Continuar»
 function demoConCambios(){if(demoEdit)return demoEdit;
-  try{const r=JSON.parse(localStorage.getItem(K_DEMO)||'null');if(r&&r.p&&Array.isArray(r.p.tasks))return{P:normalizar(r.p),fileName:String(r.fileName||''),fileHandle:null,dirty:true,undo:[],redo:[],sel:null};}catch(e){console.warn(e);}
+  try{const r=JSON.parse(localStorage.getItem(K_DEMO)||'null');if(r&&r.p&&Array.isArray(r.p.tasks))return{P:normalizar(r.p),fileName:String(r.fileName||''),fileHandle:null,dirty:r.dirty!==false,undo:[],redo:[],sel:null};}catch(e){console.warn(e);}
   return null;}
 function verDemo(){const e=enDemo?null:demoConCambios();
   if(!enDemo||(fileName&&!dirty)){ // una demostración ya guardada con nombre propio no se vuelve a mostrar
     if(!enDemo){const r=leerResguardo();demoAntes={...estadoActual(),t:r&&r.t};}
     let ok=false;if(e)try{({P,fileName,fileHandle,dirty,undo,redo,sel}=e);enDemo=true;mostrarProyecto();ok=true;}catch(x){console.warn(x);}
+    if(ok&&!dirty)olvidarDemo();
     demoEdit=null;
     if(!ok){proyectoEjemplo();enDemo=true;fileHandle=null;fileName='';dirty=false;undo=[];redo=[];sel=null;mostrarProyecto();}}
   cerrarInicio();const av=avisoMovidas();P._mov=0;if(av){autoguardar();toast(TX('inicio.demostracionConCambios')+av);}}
@@ -5951,7 +5995,7 @@ $('inicio').addEventListener('click',e=>{const su=e.target.closest('[data-suelta
       if(su)abrirSuelta(k);else{if(confirm(TX('aviso.descartarEstaCopiaSinGuardar')))localStorage.removeItem(k);pintarInicio();}});return;}
   const r=e.target.closest('[data-rec]');if(r){abrirReciente(+r.dataset.rec);return;}
   const b=e.target.closest('[data-ini]');if(!b)return;
-  ({sigue:continuar,nuevo:dialogoNuevo,abrir:()=>CEL?$('fileIn').click():abrir(),demo:verDemo,ver:mostrarVersion})[b.dataset.ini]();});
+  ({sigue:continuar,nuevo:()=>CEL?cambiarVista(true,':nuevo'):dialogoNuevo(),abrir:()=>CEL?$('fileIn').click():abrir(),demo:verDemo,ver:mostrarVersion})[b.dataset.ini]();});
 $('bInicio').onclick=$('cInicio').onclick=()=>setTimeout(()=>abrirInicio(true),0); // después de aplicar la celda que se estaba escribiendo
 
 /* ================= Vista de lectura para celular ================= */
@@ -5987,16 +6031,16 @@ function celRender(){
   for(const n of document.querySelectorAll('#cFil [data-m]')){n.setAttribute('aria-pressed',n.dataset.m===celModo);
     if(n.dataset.m==='atras'){n.style.display=conAv?'':'none';n.textContent=TX('cel.atrasadasN',{n:atr.size});}}
   const pos=d=>((d-a)/W*100).toFixed(2),linea=h>=a&&h<=b?`<u style="left:${pos(h)}%"></u>`:'';
-  const plana=celModo!=='todas',anio=ymd(a).y!==ymd(b).y,fe=d=>fmtDate(d,anio?'ddmmaa':'ddmm');
+  const plana=celModo!=='todas';$('cLista').classList.toggle('plana',plana);const anio=ymd(a).y!==ymd(b).y,fe=d=>fmtDate(d,anio?'ddmmaa':'ddmm');
   let s='';
-  const ej=!fileName&&textosDe('ejemplo.prefijo').some(x=>(P.archivo||'').startsWith(x));if(ej)s+='<div class="c-nota">'+TX('cel.esUnEjemplo')+'<br>'+ALCANCE_CEL+'</div>';
+  const ej=!fileName&&textosDe('ejemplo.prefijo').some(x=>(P.archivo||'').startsWith(x));if(ej)s+='<div class="c-nota ej">'+TX('cel.esUnEjemplo')+'<br>'+alcance()+'</div>';
   for(const t of lista){const pct=Math.round(t._sum?t._pct:t.pct),cr=t._crit&&!t._sum&&!(conAv&&pct>=100),ab=celAbierta===t.uid,pl=t._sum&&!col.has(t.uid);
     const c=cr?'#c0392b':estilo(t).bar||'#4a7fd0',sang=plana?0:Math.min(3,t.level-(raiz?2:1))*12;
     s+=`<button class="t${t._sum?' sum':''}" data-uid="${t.uid}" aria-expanded="${t._sum?pl:ab}" style="--c:${esc(c)};--s:${Math.max(0,sang)}px"><span class="n"><b>${t._sum?(pl?'▾ ':'▸ '):t._dur===0?'◆ ':''}${esc(t.name)}</b>${atr.has(t.uid)?`<em>${TX('cel.atrasada')}</em>`:''}${conAv?`<span>${porcE(pct)}</span>`:''}</span>`+
       `<span class="d">${t._s===t._f?fe(t._s):TX('fecha.rango',{desde:fe(t._s),hasta:fe(t._f)})}${plana&&t._parent&&t._parent!==raiz?' · '+esc(t._parent.name):''}</span>`+
       `<span class="b">${linea}${t._dur===0&&!t._sum?`<q style="left:${pos(t._s+.5)}%"></q>`:`<s style="left:${pos(t._s)}%;width:${Math.max(1,(t._f+1-t._s)/W*100).toFixed(2)}%">${conAv?`<i style="width:${pct}%"></i>`:''}</s>`}</span></button>`+(ab?celDetalle(t):'');}
   if(!lista.length)s+=`<div class="c-nota">${filtro.trim()?TX('cel.ningunaTareaCoincideCon'):celModo==='prox'?TX('cel.noHayTareasEnLosProximos'):celModo==='atras'?TX('cel.noHayTareasAtrasadas'):TX('cel.elCronogramaNoTieneTareas')}</div>`;
-  s+=`<div class="c-nota">${ej?'':ALCANCE_CEL+'<br>'}<button id="cVer">Cronosimple ${VERSION_APP} · Siches Labs</button></div>`;
+  s+=`<div class="c-nota">${ej?'':alcance()+'<br>'}<button id="cVer">Cronosimple ${VERSION_APP} · Siches Labs</button></div>`;
   $('cLista').innerHTML=s;}
 function celIrHoy(){const h=celHoy();celModo='todas';filtro='';$('cTxt').value='';
   const H=P.tasks.filter(t=>!t._sum),conAv=P.config.avance!=='no',falta=t=>!(conAv&&t.pct>=100);
@@ -6011,7 +6055,8 @@ function celCompartir(){generarPNG(async(n,bl)=>{const f=new File([bl],n,{type:'
   bajarPNG(n,bl);});}
 if(CEL){
   $('fileIn').removeAttribute('accept'); // algunos celulares no reconocen el tipo .json y lo muestran en gris
-  $('cAbrir').onclick=()=>$('fileIn').click();$('cHoy').onclick=celIrHoy;$('cComp').onclick=celCompartir;
+  $('cAbrir').onclick=()=>$('fileIn').click();$('cHoy').onclick=celIrHoy;$('cComp').onclick=celCompartir;$('cEditar').onclick=()=>cambiarVista(true);
+  let med=mediana();addEventListener('resize',()=>{if(med===(med=mediana()))return;document.documentElement.classList.toggle('med',med);render();pintarInicio();}); // al abrir o cerrar un plegable
   $('cFil').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b){celModo=b.dataset.m;celAbierta=null;render();$('cLista').scrollTop=0;}});
   $('cLupa').onclick=()=>{const on=$('cBus').classList.toggle('on');$('cLupa').setAttribute('aria-expanded',on);if(on)$('cTxt').focus();else if(filtro){filtro='';$('cTxt').value='';render();}};
   $('cTxt').addEventListener('input',e=>{filtro=e.target.value;render();});
@@ -6051,9 +6096,12 @@ if(DEPURAR){const d=document.createElement('div');d.id='dep';const err=[];docume
   verVivas().then(pintarInicio);setTimeout(revisarSueltas,1500); // al recargar, el navegador puede tardar en dar por cerrada la página anterior
   if(esApp())window.webkit.messageHandlers.archivos.postMessage({a:'idioma',id:IDIOMA}); // la app de Mac pone sus menús en el mismo idioma
   let sigue='';try{sigue=sessionStorage.getItem(K_IDIOMA+'.sigue');sessionStorage.removeItem(K_IDIOMA+'.sigue');}catch(e){}
+  const vincular=()=>{if(window.indexedDB&&!esApp())IDB.op('readonly',st=>st.get('idiomaArchivo')).then(h=>{if(h&&h.name===fileName)fileHandle=h;IDB.op('readwrite',st=>st.delete('idiomaArchivo'));}).catch(()=>{});};
   if(sigue&&rec&&(sigue==='1'?!rec.fileName:rec.fileName===sigue)){$('inicio').classList.remove('on'); // recién se cambió el idioma: sigue en el mismo cronograma
-    if(window.indexedDB&&!esApp())IDB.op('readonly',st=>st.get('idiomaArchivo')).then(h=>{if(h&&h.name===fileName)fileHandle=h;IDB.op('readwrite',st=>st.delete('idiomaArchivo'));}).catch(()=>{}); // y con su archivo
+    vincular(); // y con su archivo
     return;}
+  if(sigue===':demo'){verDemo();if(fileName)vincular();return;} // recién se cambió de vista, desde la demostración
+  if(sigue===':nuevo'){abrirInicio(false);dialogoNuevo();return;}
   if(!(DEPURAR&&URL_P.get('inicio')==='no'))abrirInicio(false); // en las pruebas, &inicio=no entra directo al cronograma
 })();
 </script>
