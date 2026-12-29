@@ -1,6 +1,6 @@
 // Service worker: guarda la app en caché para que funcione sin conexión.
 // Al publicar una versión nueva, cambiá CACHE.
-const CACHE = 'cronosimple-1.9.0-web1';
+const CACHE = 'cronosimple-1.10.0-web1';
 const LECTOR = 'cronosimple-lector-mpp'; // aparte, para que una versión nueva no borre el lector de .mpp ya bajado
 const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icons/web-192.png', './icons/web-512.png', './icons/web-maskable-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting())); });
