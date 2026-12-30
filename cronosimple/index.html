@@ -69,6 +69,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'acerca.historialDeVersiones':'Historial de versiones',
     'acerca.acercaDeCronosimple':'Acerca de Cronosimple',
     'acerca.cerrar':'Cerrar',
+    'acerca.licencias':"Los archivos .mpp se leen con MPXJ, © Packwood Software (LGPL 2.1), y otras bibliotecas de código abierto. Licencias y código:",
 
     // ventana
     'ventana.editado':'{nombre} — Editado',
@@ -288,6 +289,13 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'archivo.descargadoComoNuevo':'Se descargó como nuevo archivo (este navegador no permite guardar directo; usá Chrome).',
     'archivo.exportado':'Exportado: {nombre}',
     'archivo.abrirIgual':'Hay cambios sin guardar. ¿Abrir otro archivo igual?',
+    'cerrar.titulo':"Cerrar el archivo",
+    'cerrar.nadaAbierto':"No hay ningún cronograma abierto",
+    'cerrar.guardarLosCambios':"¿Guardar los cambios de «{nombre}»?",
+    'cerrar.siNoLosGuardas':"Si no los guardás, se pierden.",
+    'cerrar.cancelar':"Cancelar",
+    'cerrar.noGuardar':"No guardar",
+    'cerrar.guardar':"Guardar",
     'archivo.abrirIgualAnterior':'Hay cambios sin guardar en tu proyecto anterior. ¿Abrir otro archivo igual?',
     'archivo.noSePudoAbrir':'No se pudo abrir: {error}',
     'archivo.sinPermiso':'Sin permiso para abrir {nombre}.',
@@ -302,7 +310,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'archivo.tipoXML':'XML de Microsoft Project',
     'archivo.terminaPrimeroElArrastre':'Terminá primero el arrastre de barras.',
     'archivo.cronogramaGanttJson':'Cronograma Gantt (.json)',
-    'archivo.cronogramaXmlDeProject':'Cronograma, XML de Project o CSV de Excel',
+    'archivo.cronogramaXmlDeProject':"Cronograma, archivo de Project (.mpp o XML) o CSV de Excel",
     'archivo.abrir':'Abrir',
     'archivo.abrir2':'Abrir ▾',
     'archivo.recientes':'Recientes',
@@ -312,6 +320,10 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'archivo.elCsvNoTieneFilasDeTareas':'el CSV no tiene filas de tareas',
     'archivo.faltaLaColumnaNombreDe':'falta la columna «Nombre de tarea»',
     'archivo.xmlMalFormado':'XML mal formado',
+    'archivo.mppLeyendo':"Leyendo {nombre}…",
+    'archivo.mppConClave':"tiene contraseña. Guardalo sin contraseña en Project y volvé a abrirlo",
+    'archivo.mppNoEs':"no es un archivo .mpp de Microsoft Project o está dañado",
+    'archivo.mppSinLector':"falta el lector de archivos .mpp. Conectate a internet y volvé a abrirlo",
     'archivo.excepcion':'Excepción',
     'archivo.feriado':'Feriado',
     'archivo.proyecto':'Proyecto',
@@ -811,8 +823,8 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'inicio.proyectoNuevo':'Proyecto nuevo',
     'inicio.conEtapasArmadasOEnBlanco':'Con etapas armadas o en blanco',
     'inicio.abrirUnArchivo':'Abrir un archivo',
-    'inicio.elJsonDeTuCronograma':'El .json de tu cronograma',
-    'inicio.cronosimpleProjectXmlO':'Cronosimple, Project (XML) o Excel (CSV)',
+    'inicio.elJsonDeTuCronograma':"Tu cronograma (.json) o un .mpp de Project",
+    'inicio.cronosimpleProjectXmlO':"Cronosimple, Project (.mpp o XML) o Excel (CSV)",
     'inicio.verLaDemostracion':'Ver la demostración',
     'inicio.unProyectoDeEjemploPara':'Un proyecto de ejemplo para recorrer',
     'inicio.proyectoAbierto':'Proyecto abierto.',
@@ -985,11 +997,13 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     // barra
     'barra.volverALaPantallaDeInicio':'Volver a la pantalla de inicio',
     'barra.inicio':'Inicio',
-    'barra.abrirUnCronogramaJsonUn':'Abrir un cronograma (.json), un XML de Microsoft Project o un CSV de Excel',
+    'barra.abrirUnCronogramaJsonUn':"Abrir un cronograma (.json), un archivo de Microsoft Project (.mpp o XML) o un CSV de Excel",
     'barra.abrir':'Abrir',
     'barra.guardarCmdS':'Guardar (Cmd+S)',
     'barra.guardar':'Guardar',
     'barra.guardarUnaCopiaOExportar':'Guardar una copia o exportar a otro formato (Cmd+Shift+S)',
+    'barra.cerrar':"Cerrar",
+    'barra.cerrarElArchivo':"Cerrar el archivo y dejar la pantalla en blanco",
     'barra.guardarComo':'Guardar como ▾',
     'barra.cronogramaJson':'Cronograma (.json)…',
     'barra.excelCsv':'Excel (CSV)…',
@@ -1062,6 +1076,8 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
 
     // Historial de versiones
     'historial.1.8.1':"Más plegables abiertos empiezan en la vista de lectura. Si el navegador no puede guardar la copia automática, un aviso lo dice al cambiar de vista.",
+    'historial.1.9.0':"Abre archivos .mpp de Microsoft Project, sin enviarlos a internet. Al abrir un XML de Project, los feriados que se repiten ocupan solo sus días, y un aviso dice cuántas tareas cambiaron de fecha.",
+    'historial.1.10.0':"«Cerrar» cierra el archivo y deja la pantalla en blanco. Si hay cambios sin guardar, pregunta antes.",
     'historial.1.8.0':"En un plegable abierto o una tableta chica, Cronosimple empieza en la vista de lectura, a tamaño real, y «Editar» abre la versión completa. Con el celular acostado se ven más tareas.",
     'historial.1.7.3':"El CSV lleva los días hábiles y los feriados del proyecto: al abrirlo, las fechas no cambian. Si un CSV sin esos datos cambia alguna fecha, un aviso lo dice.",
     'historial.1.7.2':"En la app de Mac, guardar sobre un archivo que ya existe escribe los cambios, y la impresión usa la hoja elegida. En el iPad, una celda se edita con un solo toque y las hojas apaisadas se imprimen enteras. Ver la vista previa ya no marca el proyecto como editado.",
@@ -1127,6 +1143,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'acerca.historialDeVersiones':"Histórico de versões",
     'acerca.acercaDeCronosimple':"Sobre o Cronosimple",
     'acerca.cerrar':"Fechar",
+    'acerca.licencias':"Os arquivos .mpp são lidos com o MPXJ, © Packwood Software (LGPL 2.1), e outras bibliotecas de código aberto. Licenças e código:",
 
     // ventana
     'ventana.editado':"{nombre} — Editado",
@@ -1346,6 +1363,13 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'archivo.descargadoComoNuevo':"Baixado como arquivo novo (este navegador não permite salvar direto; use o Chrome).",
     'archivo.exportado':"Exportado: {nombre}",
     'archivo.abrirIgual':"Há alterações não salvas. Abrir outro arquivo mesmo assim?",
+    'cerrar.titulo':"Fechar o arquivo",
+    'cerrar.nadaAbierto':"Nenhum cronograma aberto",
+    'cerrar.guardarLosCambios':"Salvar as alterações de “{nombre}”?",
+    'cerrar.siNoLosGuardas':"Se você não salvar, elas serão perdidas.",
+    'cerrar.cancelar':"Cancelar",
+    'cerrar.noGuardar':"Não salvar",
+    'cerrar.guardar':"Salvar",
     'archivo.abrirIgualAnterior':"Há alterações não salvas no seu projeto anterior. Abrir outro arquivo mesmo assim?",
     'archivo.noSePudoAbrir':"Não foi possível abrir: {error}",
     'archivo.sinPermiso':"Sem permissão para abrir {nombre}.",
@@ -1360,7 +1384,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'archivo.tipoXML':"XML do Microsoft Project",
     'archivo.terminaPrimeroElArrastre':"Termine primeiro de arrastar as barras.",
     'archivo.cronogramaGanttJson':"Cronograma Gantt (.json)",
-    'archivo.cronogramaXmlDeProject':"Cronograma, XML do Project ou CSV do Excel",
+    'archivo.cronogramaXmlDeProject':"Cronograma, arquivo do Project (.mpp ou XML) ou CSV do Excel",
     'archivo.abrir':"Abrir",
     'archivo.abrir2':"Abrir ▾",
     'archivo.recientes':"Recentes",
@@ -1370,6 +1394,10 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'archivo.elCsvNoTieneFilasDeTareas':"o CSV não tem linhas de tarefas",
     'archivo.faltaLaColumnaNombreDe':"falta a coluna “Nome da tarefa”",
     'archivo.xmlMalFormado':"XML malformado",
+    'archivo.mppLeyendo':"Lendo {nombre}…",
+    'archivo.mppConClave':"tem senha. Salve-o sem senha no Project e abra-o de novo",
+    'archivo.mppNoEs':"não é um arquivo .mpp do Microsoft Project ou está danificado",
+    'archivo.mppSinLector':"falta o leitor de arquivos .mpp. Conecte-se à internet e abra-o de novo",
     'archivo.excepcion':"Exceção",
     'archivo.feriado':"Feriado",
     'archivo.proyecto':"Projeto",
@@ -1869,8 +1897,8 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'inicio.proyectoNuevo':"Novo projeto",
     'inicio.conEtapasArmadasOEnBlanco':"Com etapas prontas ou em branco",
     'inicio.abrirUnArchivo':"Abrir um arquivo",
-    'inicio.elJsonDeTuCronograma':"O .json do seu cronograma",
-    'inicio.cronosimpleProjectXmlO':"Cronosimple, Project (XML) ou Excel (CSV)",
+    'inicio.elJsonDeTuCronograma':"Seu cronograma (.json) ou um .mpp do Project",
+    'inicio.cronosimpleProjectXmlO':"Cronosimple, Project (.mpp ou XML) ou Excel (CSV)",
     'inicio.verLaDemostracion':"Ver a demonstração",
     'inicio.unProyectoDeEjemploPara':"Um projeto de exemplo para explorar",
     'inicio.proyectoAbierto':"Projeto aberto.",
@@ -2043,11 +2071,13 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     // barra
     'barra.volverALaPantallaDeInicio':"Voltar à tela inicial",
     'barra.inicio':"Início",
-    'barra.abrirUnCronogramaJsonUn':"Abrir um cronograma (.json), um XML do Microsoft Project ou um CSV do Excel",
+    'barra.abrirUnCronogramaJsonUn':"Abrir um cronograma (.json), um arquivo do Microsoft Project (.mpp ou XML) ou um CSV do Excel",
     'barra.abrir':"Abrir",
     'barra.guardarCmdS':"Salvar (Cmd+S)",
     'barra.guardar':"Salvar",
     'barra.guardarUnaCopiaOExportar':"Salvar uma cópia ou exportar para outro formato (Cmd+Shift+S)",
+    'barra.cerrar':"Fechar",
+    'barra.cerrarElArchivo':"Fechar o arquivo e deixar a tela em branco",
     'barra.guardarComo':"Salvar como ▾",
     'barra.cronogramaJson':"Cronograma (.json)…",
     'barra.excelCsv':"Excel (CSV)…",
@@ -2120,6 +2150,8 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
 
     // historial
     'historial.1.8.1':"Mais dobráveis abertos começam na visualização de leitura. Se o navegador não puder salvar a cópia automática, um aviso informa ao mudar de visualização.",
+    'historial.1.9.0':"Abre arquivos .mpp do Microsoft Project, sem enviá-los à internet. Ao abrir um XML do Project, os feriados que se repetem ocupam só os seus dias, e um aviso diz quantas tarefas mudaram de data.",
+    'historial.1.10.0':"“Fechar” fecha o arquivo e deixa a tela em branco. Se houver alterações não salvas, pergunta antes.",
     'historial.1.8.0':"Em um dobrável aberto ou tablet pequeno, o Cronosimple começa na visualização de leitura, em tamanho real, e «Editar» abre a versão completa. Com o celular na horizontal, aparecem mais tarefas.",
     'historial.1.7.3':"O CSV leva os dias úteis e os feriados do projeto: ao abri-lo, as datas não mudam. Se um CSV sem esses dados mudar alguma data, um aviso informa.",
     'historial.1.7.2':"No app para Mac, salvar sobre um arquivo existente grava as alterações, e a impressão usa a folha escolhida. No iPad, uma célula é editada com um só toque e as folhas em paisagem são impressas inteiras. Abrir a visualização de impressão não marca mais o projeto como editado.",
@@ -2185,6 +2217,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'acerca.historialDeVersiones':"Version history",
     'acerca.acercaDeCronosimple':"About Cronosimple",
     'acerca.cerrar':"Close",
+    'acerca.licencias':".mpp files are read with MPXJ, © Packwood Software (LGPL 2.1), and other open-source libraries. Licenses and code:",
 
     // ventana
     'ventana.editado':"{nombre} — Edited",
@@ -2404,6 +2437,13 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'archivo.descargadoComoNuevo':"Downloaded as a new file (this browser can’t save directly; use Chrome).",
     'archivo.exportado':"Exported: {nombre}",
     'archivo.abrirIgual':"There are unsaved changes. Open another file anyway?",
+    'cerrar.titulo':"Close the file",
+    'cerrar.nadaAbierto':"No schedule is open",
+    'cerrar.guardarLosCambios':"Save the changes to “{nombre}”?",
+    'cerrar.siNoLosGuardas':"If you don’t save them, they’ll be lost.",
+    'cerrar.cancelar':"Cancel",
+    'cerrar.noGuardar':"Don’t save",
+    'cerrar.guardar':"Save",
     'archivo.abrirIgualAnterior':"Your previous project has unsaved changes. Open another file anyway?",
     'archivo.noSePudoAbrir':"Couldn’t open: {error}",
     'archivo.sinPermiso':"No permission to open {nombre}.",
@@ -2418,7 +2458,7 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'archivo.tipoXML':"Microsoft Project XML",
     'archivo.terminaPrimeroElArrastre':"Finish dragging bars first.",
     'archivo.cronogramaGanttJson':"Gantt schedule (.json)",
-    'archivo.cronogramaXmlDeProject':"Schedule, Project XML or Excel CSV",
+    'archivo.cronogramaXmlDeProject':"Schedule, Project file (.mpp or XML) or Excel CSV",
     'archivo.abrir':"Open",
     'archivo.abrir2':"Open ▾",
     'archivo.recientes':"Recent",
@@ -2428,6 +2468,10 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'archivo.elCsvNoTieneFilasDeTareas':"the CSV has no task rows",
     'archivo.faltaLaColumnaNombreDe':"the “Task name” column is missing",
     'archivo.xmlMalFormado':"Malformed XML",
+    'archivo.mppLeyendo':"Reading {nombre}…",
+    'archivo.mppConClave':"it has a password. Save it without a password in Project and open it again",
+    'archivo.mppNoEs':"it isn’t a Microsoft Project .mpp file or it’s damaged",
+    'archivo.mppSinLector':"the .mpp reader is missing. Connect to the internet and open the file again",
     'archivo.excepcion':"Exception",
     'archivo.feriado':"Holiday",
     'archivo.proyecto':"Project",
@@ -2927,8 +2971,8 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     'inicio.proyectoNuevo':"New project",
     'inicio.conEtapasArmadasOEnBlanco':"With ready-made phases or blank",
     'inicio.abrirUnArchivo':"Open a file",
-    'inicio.elJsonDeTuCronograma':"Your schedule’s .json file",
-    'inicio.cronosimpleProjectXmlO':"Cronosimple, Project (XML) or Excel (CSV)",
+    'inicio.elJsonDeTuCronograma':"Your schedule (.json) or a Project .mpp",
+    'inicio.cronosimpleProjectXmlO':"Cronosimple, Project (.mpp or XML) or Excel (CSV)",
     'inicio.verLaDemostracion':"See the demo",
     'inicio.unProyectoDeEjemploPara':"A sample project to explore",
     'inicio.proyectoAbierto':"Project opened.",
@@ -3101,11 +3145,13 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
     // barra
     'barra.volverALaPantallaDeInicio':"Back to the home screen",
     'barra.inicio':"Home",
-    'barra.abrirUnCronogramaJsonUn':"Open a schedule (.json), a Microsoft Project XML or an Excel CSV",
+    'barra.abrirUnCronogramaJsonUn':"Open a schedule (.json), a Microsoft Project file (.mpp or XML) or an Excel CSV",
     'barra.abrir':"Open",
     'barra.guardarCmdS':"Save (Cmd+S)",
     'barra.guardar':"Save",
     'barra.guardarUnaCopiaOExportar':"Save a copy or export to another format (Cmd+Shift+S)",
+    'barra.cerrar':"Close",
+    'barra.cerrarElArchivo':"Close the file and leave a blank screen",
     'barra.guardarComo':"Save as ▾",
     'barra.cronogramaJson':"Schedule (.json)…",
     'barra.excelCsv':"Excel (CSV)…",
@@ -3178,6 +3224,8 @@ const IDIOMAS={'es-AR':{nombre:'Español (Argentina)',lang:'es',
 
     // historial
     'historial.1.8.1':"More unfolded foldables start in the reading view. If the browser can’t store the automatic backup, a message says so when you switch views.",
+    'historial.1.9.0':"Opens Microsoft Project .mpp files without sending them over the internet. When you open a Project XML, recurring holidays take up only their own days, and a message says how many tasks changed dates.",
+    'historial.1.10.0':"“Close” closes the file and leaves a blank screen. If there are unsaved changes, it asks first.",
     'historial.1.8.0':"On an unfolded foldable or a small tablet, Cronosimple starts in the reading view at full size, and “Edit” opens the full version. With the phone sideways, more tasks are visible.",
     'historial.1.7.3':"The CSV carries the project’s working days and holidays, so opening it keeps the dates. If a CSV without them changes any date, a message says so.",
     'historial.1.7.2':"In the Mac app, saving over an existing file writes the changes, and printing uses the chosen sheet. On iPad, a cell is edited with a single tap and landscape sheets print in full. Opening the print preview no longer marks the project as edited.",
@@ -3272,7 +3320,9 @@ button.act{background:#fdecea;border-color:#d62728;color:#a11a1a}
 #divi::after{content:"⋮";position:absolute;left:-3px;top:50%;width:14px;height:44px;margin-top:-22px;border-radius:7px;background:var(--acc);color:#fff;font:14px/44px Arial;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.3)}
 #divi:focus-visible{outline:2px solid var(--acc)}
 .seg{display:inline-flex}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:5px 0 0 5px;margin-left:0}.seg button:last-child{border-radius:0 5px 5px 0}.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
-#tb .grp[inert]{opacity:.4}
+#tb .grp[inert],body.vacio #tb [inert]{opacity:.4}
+#vacia{display:none}body.vacio #vacia{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#fff;color:#6b7280;font-size:15px}#vacia p{margin:0}body.vacio #gw,body.vacio #vacia~:not(.modal){display:none!important}
+@media (min-width:1300px) and (max-width:1420px){#tb{padding-left:6px;padding-right:6px;gap:2px}#tb button{padding-left:6px;padding-right:6px}#tb #filtro{width:56px!important}}
 #bArr{position:absolute;right:26px;z-index:5;border:1.5px solid var(--acc);color:var(--acc);font-weight:600;padding:1px 9px;border-radius:7px;font-size:12px;box-shadow:0 1px 4px rgba(0,0,0,.18)}
 /* Franja con lo que se puede hacer con las tareas elegidas o recién creadas */
 .franja{position:absolute;z-index:7;display:none;flex-wrap:wrap;gap:7px;align-items:center;max-width:calc(100% - 24px);background:#1d2b45;color:#fff;border-radius:10px;padding:8px 12px;box-shadow:0 3px 14px rgba(0,0,0,.4)}
@@ -3515,6 +3565,8 @@ html.med #cEditar{display:block} /* plegable abierto o tableta chica */
   .pwrap:last-child{page-break-after:auto;break-after:auto}
   .pwrap{width:auto!important;height:auto!important;margin:0!important}
 }
+#leyendo{position:fixed;inset:0;z-index:9999;background:rgba(30,35,45,.35);display:flex;align-items:center;justify-content:center;cursor:progress}
+#leyendo span{background:#2b3648;color:#fff;font-size:14px;padding:14px 20px;border-radius:8px;max-width:80vw;overflow-wrap:anywhere}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1f5fbf">
@@ -3539,6 +3591,7 @@ html.med #cEditar{display:block} /* plegable abierto o tableta chica */
           <button id="bComp">[[barra.copiaParaCompartirSolo]]</button>
           <button id="bIcs">[[barra.hitosParaElCalendarioIcs]]</button>
         </div></span>
+      <button id="bCerrar" title="[[barra.cerrarElArchivo]]">[[barra.cerrar]]</button>
     </div>
     <div class="grp">
       <button id="bUndo" title="[[barra.deshacerCmdZ]]">↶</button>
@@ -3595,6 +3648,7 @@ html.med #cEditar{display:block} /* plegable abierto o tableta chica */
       <button id="bPrint" class="pri">[[barra.imprimir]]</button>
     </div>
   </div>
+  <div id="vacia"><p>[[cerrar.nadaAbierto]]</p><div><button id="vAbrir">[[inicio.abrirUnArchivo]]</button> <button id="vNuevo">[[inicio.proyectoNuevo]]</button></div></div>
   <div id="gw"><div id="grid"><div id="inner">
     <div id="corner"><div id="tnom"><span id="doc"></span></div><div id="cabCols"></div></div><div id="scaleHead"></div>
     <div id="tbody"></div><div id="gbody"></div>
@@ -3673,6 +3727,10 @@ html.med #cEditar{display:block} /* plegable abierto o tableta chica */
   <div class="dbody" id="arrBody"></div>
   <div class="mfoot"><button id="arrSeguir">[[arrastre.seguirArrastrando]]</button><button id="arrNo">[[arrastre.noVolverAComoEstaba]]</button><button id="arrSi" class="pri">[[arrastre.guardarCambios]]</button></div>
 </div></div>
+<div id="cerDlg" class="modal mchico" role="dialog" aria-modal="true" aria-label="[[cerrar.titulo]]"><div class="mbox">
+  <div class="dhead">[[cerrar.titulo]]</div><div class="dbody"><b id="cerTxt" style="overflow-wrap:anywhere"></b><p>[[cerrar.siNoLosGuardas]]</p></div>
+  <div class="mfoot"><button id="cerNo">[[cerrar.cancelar]]</button><button id="cerTirar">[[cerrar.noGuardar]]</button><button id="cerSi" class="pri">[[cerrar.guardar]]</button></div>
+</div></div>
 <div id="compDlg" class="modal mchico" role="dialog" aria-modal="true" aria-label="[[compartir.copiaParaCompartir]]"><div class="mbox">
   <div class="dhead">[[compartir.copiaParaCompartir]]</div><div class="dbody" id="compBody"></div>
   <div class="mfoot"><button id="compNo">[[compartir.cancelar]]</button><button id="compSi" class="pri">[[compartir.crearLaCopia]]</button></div>
@@ -3686,7 +3744,7 @@ html.med #cEditar{display:block} /* plegable abierto o tableta chica */
   <div id="print-root"></div>
 </div>
 <div id="toast"></div>
-<input type="file" id="fileIn" accept=".json,.xml,.csv,application/json,text/xml,text/csv" style="display:none">
+<input type="file" id="fileIn" accept=".json,.mpp,.xml,.csv,application/json,application/vnd.ms-project,text/xml,text/csv" style="display:none">
 <input type="file" id="logoIn" accept="image/*" style="display:none">
 
 <script>try{completarTextos(document.body);}finally{document.documentElement.classList.remove('sin-textos');}</script>
@@ -4007,14 +4065,15 @@ function derivarRestricciones(){
 /* ---- Versión de la app (mayor.menor.parche) ----
    Mayor: función nueva importante. Menor: mejora visible chica. Parche: corrección.
    No confundir con la versión del proyecto («ver M.m» en el nombre del archivo). */
-const VERSION_APP='1.8.1';
-const HISTORIAL_APP=[['1.8.1','2026-12-28'],['1.8.0','2026-12-28'],['1.7.3','2026-12-28'],['1.7.2','2026-12-27'],['1.7.1','2026-12-26'],['1.7.0','2026-12-26'],['1.6.2','2026-12-25'],['1.6.1','2026-12-25'],['1.6.0','2026-12-24'],['1.5.1','2026-12-24'],['1.5.0','2026-12-24'],['1.4.2','2026-12-24'],['1.4.1','2026-12-23'],['1.4.0','2026-12-23'],['1.3.0','2026-12-23'],['1.2.1','2026-12-23'],['1.2.0','2026-12-22'],['1.1.3','2026-12-22'],['1.1.2','2026-12-22'],['1.1.1','2026-12-22'],['1.1.0','2026-12-17'],['1.0.0','2026-12-16']];
+const VERSION_APP='1.10.0';
+const HISTORIAL_APP=[['1.10.0','2026-12-29'],['1.9.0','2026-12-29'],['1.8.1','2026-12-28'],['1.8.0','2026-12-28'],['1.7.3','2026-12-28'],['1.7.2','2026-12-27'],['1.7.1','2026-12-26'],['1.7.0','2026-12-26'],['1.6.2','2026-12-25'],['1.6.1','2026-12-25'],['1.6.0','2026-12-24'],['1.5.1','2026-12-24'],['1.5.0','2026-12-24'],['1.4.2','2026-12-24'],['1.4.1','2026-12-23'],['1.4.0','2026-12-23'],['1.3.0','2026-12-23'],['1.2.1','2026-12-23'],['1.2.0','2026-12-22'],['1.1.3','2026-12-22'],['1.1.2','2026-12-22'],['1.1.1','2026-12-22'],['1.1.0','2026-12-17'],['1.0.0','2026-12-16']];
 const ALCANCE_CEL=TX('cel.enElCelularPodesAbrirConsultar'),alcance=()=>CEL&&mediana()?TX('cel.paraEditarTocaEditar'):ALCANCE_CEL;
 // Leyenda de derechos. Lleva la versión registrada en la DNDA (1.1.0), no la vigente: no usar VERSION_APP acá.
 const LEYENDA_DNDA='Cronosimple v1.1.0 — © 2026 Hernán Siches (Siches Labs™). Obra registrada en la DNDA (Legajo N° RL-2026-122788484-APN-DNDA#MJ · Certificado RE-2026-122788651-APN-DNDA#MJ).';
 const leyendaHTML=()=>esc(LEYENDA_DNDA).replace(/R[LE]-2026-\S+?#MJ/g,'<span class="nro">$&</span>'); // cada número queda entero en un renglón
+const LICENCIAS_MPP='sicheslabs.com/cronosimple/licencias-mpp.txt';
 function mostrarVersion(){
-  $('verBody').innerHTML=`<div class="vnum">Cronosimple ${VERSION_APP}</div><div class="vsub">${TX('acerca.subtitulo',{fecha:fmtDate(toDay(HISTORIAL_APP[0][1]))})}</div><p class="vsub">${alcance()}</p><details open><summary>${TX('acerca.historialDeVersiones')}</summary><dl>${HISTORIAL_APP.map(v=>`<dt>${v[0]} (${fmtDate(toDay(v[1]))})</dt><dd>${esc(TX('historial.'+v[0]))}</dd>`).join('')}</dl></details><p class="vsub">${TX('web.visitas')} <a href="https://sicheslabs.com/${{'en-US':'en/privacy-policy.html','pt-BR':'pt-br/politica-de-privacidade.html'}[IDIOMA]||'politica-de-privacidad.html'}" target="_blank" rel="noopener">${TX('web.privacidad')}</a></p><p class="legal">${leyendaHTML()}</p>`;
+  $('verBody').innerHTML=`<div class="vnum">Cronosimple ${VERSION_APP}</div><div class="vsub">${TX('acerca.subtitulo',{fecha:fmtDate(toDay(HISTORIAL_APP[0][1]))})}</div><p class="vsub">${alcance()}</p><details open><summary>${TX('acerca.historialDeVersiones')}</summary><dl>${HISTORIAL_APP.map(v=>`<dt>${v[0]} (${fmtDate(toDay(v[1]))})</dt><dd>${esc(TX('historial.'+v[0]))}</dd>`).join('')}</dl></details><p class="vsub">${TX('acerca.licencias')} ${esApp()?LICENCIAS_MPP:`<a href="https://${LICENCIAS_MPP}" target="_blank" rel="noopener">${LICENCIAS_MPP}</a>`}</p><p class="vsub">${TX('web.visitas')} <a href="https://sicheslabs.com/${{'en-US':'en/privacy-policy.html','pt-BR':'pt-br/politica-de-privacidade.html'}[IDIOMA]||'politica-de-privacidad.html'}" target="_blank" rel="noopener">${TX('web.privacidad')}</a></p><p class="legal">${leyendaHTML()}</p>`;
   $('verDlg').classList.add('on');}
 function serial(){if(P.tasks.some(t=>t.auto)&&diaAuto!==null)alDia();return JSON.parse(JSON.stringify(P,(k,v)=>k.startsWith('_')?undefined:v));}
 function snapshot(){if(nuevas&&!tocaNueva)nuevas=null;undo.push(JSON.stringify(serial()));if(undo.length>150)undo.shift();redo=[];enlazando=null;}
@@ -4070,7 +4129,7 @@ const estadoActual=()=>({P,fileName,fileHandle,dirty,undo,redo,sel});
 function olvidarDemo(){demoEdit=null;try{localStorage.removeItem(K_DEMO);}catch(e){}}
 function dejarDemo(){if(enDemo&&!demoProtege()){enDemo=false;demoAntes=null;olvidarDemo();}}
 function marcar(){dirty=true;if(!demoAntes)dejarDemo();autoguardar();} // si había un proyecto abierto, la demostración editada queda aparte y no lo reemplaza en «Continuar»
-function guardado(){dirty=false;if(enDemo)olvidarDemo();dejarDemo();if(!autoguardar())try{const r=leerCopia(K_AUTO);if(!r||esMia(r))localStorage.removeItem(K_AUTO);soltarMias();}catch(e){}} // si no entra, la copia vieja no debe ofrecerse: lo bueno está en el archivo
+function guardado(){if(escribiendo())cierraTras=null;$('cerDlg').classList.remove('on');dirty=false;if(enDemo)olvidarDemo();dejarDemo();if(!autoguardar())try{const r=leerCopia(K_AUTO);if(!r||esMia(r))localStorage.removeItem(K_AUTO);soltarMias();}catch(e){}} // si no entra, la copia vieja no debe ofrecerse: lo bueno está en el archivo
 function limpiarVinculosJerarquia(){ // una tarea no puede depender de su propio resumen ni de sus subtareas
   estructura(); let n=0;
   for(const t of P.tasks){const antes=t.preds.length;
@@ -4264,7 +4323,7 @@ function anchoCol(k){if(k==='name'&&modoVista()==='grafico')return Math.max(140,
 // En la tableta, el teclado desplaza la página entera y al cerrarse no siempre vuelve: la barra de botones quedaba afuera
 if(!CEL&&window.visualViewport)visualViewport.addEventListener('resize',()=>{if(window.scrollY&&visualViewport.scale===1&&visualViewport.height>window.innerHeight*0.9)window.scrollTo(0,0);});
 let corteVisto=null; // día con el que se dibujó la tabla
-function render(){alDia();corteVisto=corteAvance();
+function render(){pintarVacia();alDia();corteVisto=corteAvance();
   if(CEL){celRender();return;}
   if(undo!==undoVisto){undoVisto=undo;selM.clear();nuevas=enlazando=null;cerrarNota(false);if(arr)soltarArr();} // se pasó a otro proyecto
   const F=P.format, cols=colsVisibles();
@@ -4407,7 +4466,8 @@ function creaCiclo(t,preds){ // ¿t llega a sí misma siguiendo predecesoras (in
 const tbody=document.getElementById('tbody');
 tbody.addEventListener('change',e=>{const el=e.target;if(!el.classList.contains('ci')||el._descartar)return;
   const uid=+el.closest('.row').dataset.uid,t=byUid.get(uid);
-  setTimeout(()=>{const a=document.activeElement;if(a&&a.classList&&a.classList.contains('ci')){focoPend={uid:+a.closest('.row').dataset.uid,k:a.dataset.k};}
+  setTimeout(()=>{if(byUid.get(uid)!==t)return; // se pasó a otro proyecto
+    const a=document.activeElement;if(a&&a.classList&&a.classList.contains('ci')){focoPend={uid:+a.closest('.row').dataset.uid,k:a.dataset.k};}
     aplicarCelda(t,el.dataset.k,el.value);},0);});
 tbody.addEventListener('keydown',e=>{const el=e.target;if(!el.classList.contains('ci'))return;
   if(e.key==='Enter'||e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();
@@ -4763,12 +4823,12 @@ function lineaBase(){
 // Separa «Nombre 2026-12-24 ver 1.09» en nombre, fecha y versión, para que un nombre largo no las tape
 // Los meses y la palabra «ver» de los nombres de archivo no se traducen: así cualquier idioma reconoce los archivos ya guardados
 const MES_NOM=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-function partirNombre(n){n=String(n||'').replace(/\.(json|xml|csv)$/i,'').trim();let b=n,ver='',fecha='',m;
+function partirNombre(n){n=String(n||'').replace(/\.(json|xml|csv|mpp)$/i,'').trim();let b=n,ver='',fecha='',m;
   if(m=b.match(/^(.+?)\s+(ver\s+\d+(?:\.\d+)?)$/i)){b=m[1];ver=m[2];}
   if(m=b.match(/^(.+?)\s+(\d{4})(?:-(\d\d)-|([a-z]{3}))(\d\d)$/i)){const k=m[3]||String(MES_NOM.indexOf(m[4].toLowerCase())+1).padStart(2,'0');const f=m[2]+'-'+k+'-'+m[5];if(+k>=1&&toISO(toDay(f))===f){b=m[1];fecha=fmtDate(toDay(f));}}
   return {n:b,d:[fecha,ver].filter(Boolean).join(' · ')};}
 // En los recientes, el tipo de archivo se aclara cuando no es el .json propio
-function detalleReciente(x,extra){const e=(x.n.match(/\.(xml|csv)$/i)||[])[1];return [partirNombre(x.n).d,e&&e.toUpperCase(),extra].filter(Boolean).join(' · ');}
+function detalleReciente(x,extra){const e=(x.n.match(/\.(xml|csv|mpp)$/i)||[])[1];return [partirNombre(x.n).d,e&&e.toUpperCase(),extra].filter(Boolean).join(' · ');}
 function nombreBase(){return (fileName||P.archivo||TX('aviso.cronograma')).replace(/\.(json|xml)$/i,'');}
 /* ---- Versión del proyecto: «ver M.m» al final del nombre ---- */
 // P.ver={M:'1',m:'01',u:false}: M y m se guardan como texto para conservar los ceros; u indica si ya se usó en un guardado.
@@ -4789,9 +4849,10 @@ function datosConVer(v){const prev=P.ver,h=P.hist;if(v)P.ver={M:v.M,m:v.m,u:true
 // Al guardar se anota el avance del día en el propio archivo: es lo que dibuja el informe de evolución
 function anotarAvance(){const x=infoProyecto();if(!x||P.config.avance==='no'||x.hoyD>hoy())return P.hist;const f=toISO(x.hoyD);
   return [...(P.hist||[]).filter(h=>h.f!==f),{f,a:Math.round(x.av*10)/10}].sort((a,b)=>a.f<b.f?-1:1).slice(-2000);}
-async function guardar(como){
+async function guardar(como,cerrar){cierraTras=null;
   if(arr)return toast(TX('archivo.terminaPrimeroElArrastre'));
   if(!await aplicarPendiente(true))return;
+  if(cerrar)cierraTras={P,n:undo.length,u:undo[undo.length-1]};
   P.idp=P.idp||azar();histPend=anotarAvance();const v=verSiguiente();const nombre=nombreGuardado(v);verPendiente=v;
   let data=datosConVer(v);
   if(window.showSaveFilePicker){
@@ -4810,15 +4871,41 @@ async function guardar(como){
 window.__archivoGuardado=function(nombre){
   if(!/\.json$/i.test(nombre)){toast(TX('archivo.exportado',{nombre}));return;} // CSV, PNG o XML: no cambian el archivo activo
   fileName=nombre;P.archivo=nombre.replace(/\.(json|xml)$/i,'');confirmarVer();guardado();render();toast(TX('archivo.guardadoEn',{nombre:fileName}));
+  cerrarGuardado();
 };
+// «Cerrar»: deja la pantalla en blanco, sin ningún cronograma. Con cambios sin guardar, pregunta antes
+let cierraTras=null; // proyecto que se cierra cuando termine de guardarse, y su último cambio
+// Si había una celda a medio escribir, se aplica al apretar el botón: en el clic ya perdió el foco
+let celdaAlCerrar=null;for(const k of ['pointerdown','keydown'])document.addEventListener(k,e=>{celdaAlCerrar=k==='pointerdown'&&e.target===$('bCerrar')&&!arr?aplicarPendiente(false):null;},true);
+async function pedirCerrar(){if(arr)return toast(TX('archivo.terminaPrimeroElArrastre'));const c=celdaAlCerrar;celdaAlCerrar=null;
+  if(!await (c||aplicarPendiente(true)))return; // el valor no es válido: queda el aviso a la vista
+  if(!dirty)return cerrarArchivo();
+  $('cerTxt').textContent=TX('cerrar.guardarLosCambios',{nombre:nombreBase()});$('cerDlg').classList.add('on');$('cerSi').focus();}
+async function guardarYCerrar(){$('cerDlg').classList.remove('on');await guardar(false,true);if(!dirty)cerrarGuardado();}
+// Cierra solo si no se tocó nada mientras se escribía el archivo; si no, queda abierto y con los cambios por guardar
+function cerrarGuardado(){const c=cierraTras;cierraTras=null;if(!c||c.P!==P)return;
+  if(c.n!==undo.length||c.u!==undo[undo.length-1]){dirty=true;autoguardar();render();return;}
+  cerrarArchivo(true,!window.showSaveFilePicker&&!esApp());} // en una descarga no se sabe si el archivo quedó: se conserva la copia
+function cerrarArchivo(conAviso,conservar){cierraTras=null;$('cerDlg').classList.remove('on');
+  if(enDemo)olvidarDemo(); // el proyecto que estaba abierto antes de la demostración sigue en «Continuar»
+  else{demoAntes=null;if(!conservar)try{const r=leerCopia(K_AUTO);if(!r||esMia(r))localStorage.removeItem(K_AUTO);soltarMias();}catch(e){}dejarOrigen(true);}
+  proyectoEjemplo();enDemo=true;fileHandle=null;fileName='';dirty=false;undo=[];redo=[];sel=null;mostrarProyecto();P._mov=0;hojaVacia=P;cerrarInicio();render();if(!conAviso)$('toast').classList.remove('on');$('bOpen').focus();}
+let hojaVacia=null; // con el archivo cerrado: el ejemplo que queda cargado, tapado por la hoja en blanco
+const vacia=()=>hojaVacia===P;
+function escribiendo(){const a=document.activeElement;return notaCambiada()||!!(a&&tbody.contains(a)&&a.classList.contains('ci')&&a.value!==a.defaultValue);}
+function pintarVacia(){const v=vacia(),b=document.body;if(b.classList.contains('vacio')===v)return;b.classList.toggle('vacio',v);
+  document.querySelectorAll('#tb .grp').forEach((g,i)=>{if(i>1)g.inert=v;});for(const k of ['bSave','bExp','bCerrar'])$(k).inert=v;}
+// Sin cronograma abierto no actúan los atajos ni el pegado
+for(const k of ['keydown','paste'])addEventListener(k,e=>{if(!vacia()||$('inicio').classList.contains('on')||document.querySelector('.modal.on')||(e.key==='Escape'&&document.querySelector('.menu.on')))return;
+  e.stopImmediatePropagation();if((e.metaKey||e.ctrlKey)&&['f','s','p','z','y','d'].includes((e.key||'').toLowerCase()))e.preventDefault();},true);
 function descargar(nombre,data,tipo){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:tipo}));a.download=nombre;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
 const esApp=()=>!!(window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.archivos);
-const puedoAbrir=()=>!pendiente()||confirm(TX(demoProtege()?'archivo.abrirIgualAnterior':'archivo.abrirIgual'));
+const puedoAbrir=()=>!leyendoMpp&&(!pendiente()||confirm(TX(demoProtege()?'archivo.abrirIgualAnterior':'archivo.abrirIgual')));
 async function abrir(){
   if(!esApp()&&!puedoAbrir())return;
   if(esApp()){window.webkit.messageHandlers.archivos.postMessage({a:'abrir'});return;}
-  if(window.showOpenFilePicker){try{const [h]=await showOpenFilePicker({types:[{description:TX('archivo.cronogramaXmlDeProject'),accept:{'application/json':['.json'],'text/xml':['.xml'],'text/csv':['.csv']}}]});
-      const f=await h.getFile();cargarTexto(await textoDe(f),f.name,h);recienteWeb(h);}catch(e){if(e.name!=='AbortError'){console.error(e);toast(TX('archivo.noSePudoAbrir',{error:e.message}));}}}
+  if(window.showOpenFilePicker){try{const [h]=await showOpenFilePicker({types:[{description:TX('archivo.cronogramaXmlDeProject'),accept:{'application/json':['.json'],'application/vnd.ms-project':['.mpp'],'text/xml':['.xml'],'text/csv':['.csv']}}]});
+      const f=await h.getFile();cargarTexto(await textoDe(f),f.name,h);recienteWeb(h);}catch(e){if(e.name!=='AbortError'){console.error(e);toast(TX(e.mpp?'archivo.noSePudoLeer':'archivo.noSePudoAbrir',{error:e.message}));}}}
   else document.getElementById('fileIn').click();}
 /* ---- Últimos 5 archivos usados (como Excel) ----
    App de Mac: la lista y la lectura de los archivos las maneja main.swift (rutas completas).
@@ -4839,22 +4926,41 @@ async function abrirReciente(i){const x=recientes[i];if(!x)return;
   if(esApp()){window.webkit.messageHandlers.archivos.postMessage({a:'reciente',r:x.r});return;}
   try{const h=x.h;if((await h.queryPermission({mode:'readwrite'}))!=='granted'&&(await h.requestPermission({mode:'readwrite'}))!=='granted'){toast(TX('archivo.sinPermiso',{nombre:x.n}));return;}
     const f=await h.getFile();cargarTexto(await textoDe(f),f.name,/\.json$/i.test(f.name)?h:null);recienteWeb(h);}
-  catch(e){console.warn(e);toast(TX('archivo.noSeEncontro',{nombre:x.n}));let l=await recientesWebLeer();l.splice(i,1);await IDB.op('readwrite',st=>st.put(l,'lista'));recientesWebCargar(l);}}
+  catch(e){console.warn(e);if(e.mpp){toast(TX('archivo.noSePudoLeer',{error:e.message}));return;}toast(TX('archivo.noSeEncontro',{nombre:x.n}));let l=await recientesWebLeer();l.splice(i,1);await IDB.op('readwrite',st=>st.put(l,'lista'));recientesWebCargar(l);}}
 function menuAbrir(){pintarInicio();const b=$('bOpen'),m=$('mAbr');if(!b||!m)return;
   if(!recientes.length){b.textContent=TX('archivo.abrir');b.removeAttribute('data-menu');m.classList.remove('on');m.innerHTML='';return;}
   b.textContent=TX('archivo.abrir2');b.dataset.menu='mAbr';
   m.innerHTML=`<div class="gr">${TX('archivo.recientes')}</div>${recientes.map((x,i)=>`<button class="rec" data-rec="${i}" title="${esc((x.c?x.c+'/':'')+x.n)}"><b>${esc(partirNombre(x.n).n)}</b><small>${esc(detalleReciente(x,x.c))}</small></button>`).join('')}<hr><button id="bBuscar">${TX('archivo.buscarOtroArchivo')}</button>`;}
-document.getElementById('fileIn').addEventListener('change',async e=>{const f=e.target.files[0];if(f)cargarTexto(await textoDe(f),f.name,null);e.target.value='';});
+document.getElementById('fileIn').addEventListener('change',async e=>{const f=e.target.files[0];if(f&&!leyendoMpp)try{cargarTexto(await textoDe(f),f.name,null);}catch(x){console.error(x);toast(TX('archivo.noSePudoLeer',{error:x.message}));}e.target.value='';});
+/* ---- Archivos .mpp de Microsoft Project ----
+   motor-mpp.js (MPXJ pasada a JavaScript; ver motor-mpp/LEEME.md) convierte el .mpp en XML de Project, que lee importarXML.
+   Se carga recién al abrir el primer .mpp. El archivo no sale del equipo. */
+const errorMpp=(k,det)=>{if(det)console.warn(det);return Object.assign(new Error(TX(k)),{mpp:true});};
+let cargaMpp=null,leyendoMpp=false;
+function lectorMpp(){return window.motorMpp?Promise.resolve(window.motorMpp):cargaMpp||(cargaMpp=new Promise((ok,mal)=>{const s=document.createElement('script');s.src='motor-mpp.js?v='+VERSION_APP;
+  s.onload=s.onerror=()=>{s.remove();cargaMpp=null;window.motorMpp?ok(window.motorMpp):mal(errorMpp('archivo.mppSinLector'));};document.head.append(s);}));}
+// Mientras se lee, no se puede tocar el cronograma ni abrir otro archivo: si no, se perderían cambios sin preguntar
+async function mppAXml(buf,nombre){const v=document.createElement('div');v.id='leyendo';v.tabIndex=-1;v.setAttribute('role','status');v.innerHTML='<span></span>';v.firstChild.textContent=TX('archivo.mppLeyendo',{nombre});
+  const freno=e=>{e.stopImmediatePropagation();e.preventDefault();},ev=['keydown','keypress','paste','cut','drop','beforeinput'];
+  document.activeElement?.blur?.();document.body.append(v);ev.forEach(k=>window.addEventListener(k,freno,true));leyendoMpp=true;
+  try{return await convertirMpp(buf);}finally{leyendoMpp=false;ev.forEach(k=>window.removeEventListener(k,freno,true));v.remove();}}
+async function convertirMpp(buf){const b=new Int8Array(buf);
+  if(b.length<512||[0xD0,0xCF,0x11,0xE0].some((v,i)=>(b[i]&255)!==v))throw errorMpp('archivo.mppNoEs');
+  const lector=await lectorMpp();await new Promise(r=>setTimeout(r,30)); // deja ver el aviso
+  const x=lector.xml(b);if(x.startsWith('ERROR'))throw errorMpp(/password/i.test(x)?'archivo.mppConClave':'archivo.mppNoEs',x);return x;}
+// La app de Mac manda el .mpp en base64. Devuelve si se abrió, como __abrirDesdeApp
+window.__abrirMppDesdeApp=async function(nombre,b64){if(!puedoAbrir())return false;
+  try{return cargarTexto(await mppAXml(Uint8Array.from(atob(b64),c=>c.charCodeAt(0)).buffer,nombre),nombre,null);}catch(e){console.error(e);toast(TX('archivo.noSePudoLeer',{error:e.message}));return false;}};
 // Excel puede guardar el CSV en la codificación de Windows: si no es UTF-8, se lee así para no perder los acentos de los títulos
-async function textoDe(f){const b=await f.arrayBuffer();try{return new TextDecoder('utf-8',{fatal:true}).decode(b);}catch(_){return new TextDecoder('windows-1252').decode(b);}}
-function cargarTexto(txt,nombre,handle){filtro='';{const fi=document.getElementById('filtro');if(fi)fi.value='';}
+async function textoDe(f){const b=await f.arrayBuffer();if(/\.mpp$/i.test(f.name))return mppAXml(b,f.name);try{return new TextDecoder('utf-8',{fatal:true}).decode(b);}catch(_){return new TextDecoder('windows-1252').decode(b);}}
+function cargarTexto(txt,nombre,handle){filtro='';$('cerDlg').classList.remove('on');{const fi=document.getElementById('filtro');if(fi)fi.value='';}
   const antes={...estadoActual(),enDemo,demoAntes},enInicio=$('inicio').classList.contains('on');
   try{
     const esCSV=/\.csv$/i.test(nombre)||(!/^\s*[<{]/.test(txt.replace(/^\uFEFF/,'')));
-    if(/^\s*</.test(txt)||esCSV){P=normalizar(esCSV?importarCSV(txt,nombre):importarXML(txt));calPrep();derivarRestricciones();fileHandle=null;fileName='';P.archivo=nombre.replace(/\.(xml|csv)$/i,'');}
-    else{P=normalizar(JSON.parse(txt));fileHandle=handle;fileName=nombre;P.archivo=nombre.replace(/\.json$/i,'');}
+    if(/^\s*</.test(txt)||esCSV){P=normalizar(esCSV?importarCSV(txt,nombre):importarXML(txt));calPrep();derivarRestricciones();fileHandle=null;fileName='';P.archivo=nombre.replace(/\.(xml|csv|mpp)$/i,'');}
+    else{finCSV=[];P=normalizar(JSON.parse(txt));fileHandle=handle;fileName=nombre;P.archivo=nombre.replace(/\.json$/i,'');}
     if(enDemo&&dirty)demoEdit=antes;enDemo=false;demoAntes=null;undo=[];redo=[];sel=null;recalcularAbierto();const mov=P._mov||0;let av=avisoMovidas();P._mov=0;
-    if(esCSV){const n=finCSV.filter(([u,a,b])=>{const t=byUid.get(u);return t&&!t._sum&&(a!==null&&t._s!==a||b!==null&&t._f!==b);}).length;if(n>mov)av=' '+TX('aviso.cambiaronDeFecha',{n})+(CEL?'':' '+TX('archivo.revisaElCalendario'));}
+    {const n=finCSV.filter(([u,a,b])=>{const t=byUid.get(u);return t&&!t._sum&&(a!==null&&t._s!==a||b!==null&&t._f!==b);}).length;if(n>mov)av=' '+TX('aviso.cambiaronDeFecha',{n})+(CEL?'':' '+TX('archivo.revisaElCalendario'));}
     dirty=!CEL&&fileHandle===null&&!/\.json$/i.test(nombre);if(CEL)celInicio();if(enInicio)cerrarInicio();else render();dejarOrigen();autoguardar();$('zoom').value=P.view.zoom;toast(TX('archivo.abierto',{nombre})+(av?'.'+av:CEL||fileHandle?'':` ${TX('archivo.paraGuardarloUsaGuardar')}`));return true;
   }catch(e){console.error(e);
     ({P,fileHandle,fileName,dirty,undo,redo,sel,enDemo,demoAntes}=antes);calPrep();recalcular();if(enInicio)abrirInicio(inicioVuelve);render();
@@ -5199,7 +5305,7 @@ function leerCSV(txt,sepFijo){txt=txt.replace(/^\uFEFF/,'');
     else v+=ch;}
   if(v!==''||row.length){row.push(v);rows.push(row);}
   return rows.filter(r=>r.some(c=>c.trim()!==''));}
-let finCSV=[]; // comienzo y fin que decía el último CSV abierto (null: vacío; NaN: no se entendió), para avisar si alguno cambió
+let finCSV=[]; // comienzo y fin que decía el último CSV, XML o .mpp abierto (null: vacío; NaN: no se entendió), para avisar si alguno cambió
 function importarCSV(txt,nombre){
   const R=leerCSV(txt); if(R.length<2)throw new Error(TX('archivo.elCsvNoTieneFilasDeTareas'));
   const nt=s=>normTxt(s).replace(/\(.*\)/,'').trim(),H=R[0].map(nt),TODOS=Object.values(IDIOMAS);
@@ -5336,9 +5442,27 @@ function dialogoICS(){const n=hitosICS().length;$('icsSi').disabled=!n;
 function crearICS(){const n=TX('ics.archivo',{nombre:nombreBase()})+'.ics';descargar(n,exportarICS($('icAv').checked),'text/calendar;charset=utf-8');$('icsDlg').classList.remove('on');toast(TX('archivo.seCreo',{nombre:n}));}
 
 /* ---- Importar XML de Microsoft Project ---- */
+// Días de una excepción de calendario de Project. Type: 1 todos los días, 7 cada tantos días, 6 semanal, 4 y 5 mensual, 2 y 3 anual (por número de día o por posición).
+// Las que se repiten traen en TimePeriod el tramo entero, no los días: hay que calcularlos.
+function diasExcepcion(v,tp,g){const iso=k=>(tp&&g(tp,k)||'').slice(0,10);if(!fechaISO(iso('FromDate'))||!fechaISO(iso('ToDate')))return [];
+  const a=toDay(iso('FromDate')),b=Math.min(toDay(iso('ToDate')),a+36525),tipo=+(v('Type')||1),cada=Math.max(1,+(v('Period')||1)),tope=tipo>1&&+v('Occurrences')||Infinity,r=[];
+  const mes=+(v('Month')||0)+1,item=+(v('MonthItem')||0),pos=+(v('MonthPosition')||0),num=+(v('MonthDay')||1),bits=+(v('DaysOfWeek')||0),sem0=a-dow(a);
+  const es=item===0?()=>true:item===1?d=>dow(d)%6!==0:item===2?d=>dow(d)%6===0:d=>dow(d)===item-3; // 0 día, 1 día de semana, 2 fin de semana, 3 a 9 domingo a sábado
+  const enMes=d=>{const {y,m,d:n}=ymd(d),ini=mk(y,m,1),fin=mk(y,m+1,1)-1;if(tipo===2||tipo===4)return n===Math.min(num,fin-ini+1);
+    if(!es(d))return false;if(pos>=4){for(let x=d+1;x<=fin;x++)if(es(x))return false;return true;}let c=0;for(let x=ini;x<=d;x++)if(es(x))c++;return c===pos+1;};
+  // Cada tantos meses, se cuenta desde el mes inicial (por posición) o desde el de la primera repetición (por número de día)
+  const nMes=d=>{const q=ymd(d);return q.y*12+q.m;};let base=tipo===5?nMes(a):null;
+  for(let d=a;d<=b&&r.length<tope;d++){let si;
+    if(tipo===6)si=!!(bits>>dow(d)&1)&&Math.floor((d-sem0)/7)%cada===0;
+    else if(tipo===7)si=(d-a)%cada===0;
+    else if(tipo===4||tipo===5){si=enMes(d)&&(base===null||(nMes(d)-base)%cada===0);if(si&&base===null)base=nMes(d);}
+    else if(tipo===2||tipo===3)si=ymd(d).m===mes&&enMes(d);
+    else si=true;
+    if(si)r.push(d);}
+  return r;}
 function importarXML(txt){
   const doc=new DOMParser().parseFromString(txt,'text/xml');
-  if(doc.getElementsByTagName('parsererror').length)throw new Error(TX('archivo.xmlMalFormado'));
+  if(doc.getElementsByTagName('parsererror').length||doc.documentElement.localName!=='Project')throw new Error(TX('archivo.xmlMalFormado'));
   const g=(el,n)=>{for(const c of el.children)if(c.localName===n)return c.textContent;return null;};
   const kids=(el,n)=>[...el.children].filter(c=>c.localName===n);
   const pr=doc.documentElement; const mpd=+(g(pr,'MinutesPerDay')||480);
@@ -5347,7 +5471,7 @@ function importarXML(txt){
   const asg=new Map();const as=kids(pr,'Assignments')[0];if(as)for(const a of kids(as,'Assignment')){const n=res.get(g(a,'ResourceUID'));if(!n)continue;const k=g(a,'TaskUID');if(!asg.has(k))asg.set(k,[]);asg.get(k).push(n);}
   const ea=kids(pr,'ExtendedAttributes')[0],conAuto=!!ea&&kids(ea,'ExtendedAttribute').some(e=>g(e,'FieldID')===XML_AUTO.id&&g(e,'Alias')===XML_AUTO.alias);
   const conHoras=!!ea&&kids(ea,'ExtendedAttribute').some(e=>g(e,'FieldID')===XML_HORAS.id&&g(e,'Alias')===XML_HORAS.alias),propio=conHoras||g(pr,'Subject')===XML_HORAS.asunto;
-  const tasks=[];const ts=kids(pr,'Tasks')[0];
+  const tasks=[];const ts=kids(pr,'Tasks')[0]||pr;
   for(const e of kids(ts,'Task')){const lv=+(g(e,'OutlineLevel')||0);if(lv<1||g(e,'IsNull')==='1')continue;
     const st=(g(e,'Start')||'').slice(0,10),fi=(g(e,'Finish')||'').slice(0,10);
     const ms=g(e,'Milestone')==='1';const d=ms?0:Math.round(hrs(g(e,'Duration'))*60/mpd);
@@ -5376,17 +5500,19 @@ function importarXML(txt){
       let c=porUid.get(uidP)||lista.find(c=>g(c,'IsBaseCalendar')==='1')||lista[0];
       if(c){const sem=[1,1,1,1,1,1,1];const fer=[];const cadena=[];
         for(let k=c,i=0;k&&i<5;i++){cadena.unshift(k);const b=g(k,'BaseCalendarUID');k=b&&b!=='-1'?porUid.get(b):null;}
-        for(const k of cadena){const wd=kids(k,'WeekDays')[0];if(!wd)continue;
-          for(const w of kids(wd,'WeekDay')){const dt=+g(w,'DayType');const lab=g(w,'DayWorking')==='1';
+        for(const k of cadena){const wd=kids(k,'WeekDays')[0];
+          if(wd)for(const w of kids(wd,'WeekDay')){const dt=+g(w,'DayType');const lab=g(w,'DayWorking')==='1';
             if(dt>=1&&dt<=7)sem[dt-1]=lab?1:0;
-            else if(dt===0&&!lab){const tp=kids(w,'TimePeriod')[0];if(tp){const a=toDay((g(tp,'FromDate')||'').slice(0,10)),b=toDay((g(tp,'ToDate')||'').slice(0,10));for(let d=a;d<=b&&d-a<60;d++)fer.push({f:toISO(d),n:TX('archivo.excepcion')});}}}
+            else if(dt===0&&!lab){const tp=kids(w,'TimePeriod')[0];if(tp){const a=toDay((g(tp,'FromDate')||'').slice(0,10)),b=toDay((g(tp,'ToDate')||'').slice(0,10));for(let d=a;d<=b&&d-a<1100;d++)fer.push({f:toISO(d),n:TX('archivo.excepcion')});}}}
           const ex=kids(k,'Exceptions')[0];
-          if(ex)for(const e2 of kids(ex,'Exception')){if(g(e2,'DayWorking')==='1')continue;const tp=kids(e2,'TimePeriod')[0];if(!tp)continue;
-            const a=toDay((g(tp,'FromDate')||'').slice(0,10)),b=toDay((g(tp,'ToDate')||'').slice(0,10));for(let d=a;d<=b&&d-a<60;d++)fer.push({f:toISO(d),n:g(e2,'Name')||TX('archivo.feriado')});}}
+          if(ex){const l=kids(ex,'Exception').map(e2=>({d:diasExcepcion(n=>g(e2,n),kids(e2,'TimePeriod')[0],g),lab:g(e2,'DayWorking')==='1',rep:+g(e2,'Type')>1,n:g(e2,'Name')||TX('archivo.feriado')}));
+            const suelto=new Set(l.filter(x=>x.lab&&!x.rep).flatMap(x=>x.d)); // un día trabajado cargado a mano le gana al feriado o cierre que lo abarca
+            for(const x of l)if(!x.lab)for(const d of x.d)if(!suelto.has(d))fer.push({f:toISO(d),n:x.n});}}
         const hab=sem.some(v=>!v);
         cal={habiles:hab,sem:hab?sem:[0,1,1,1,1,1,0],fer:[...new Map(fer.map(x=>[x.f,x])).values()].sort((a,b)=>a.f<b.f?-1:1)};}}
   }catch(e){console.warn('Calendario no leído',e);}
   const config={recursos:tasks.some(t=>t.horas)?'horas':(tasks.some(t=>t.resp)?'asignar':'no'),avance:tasks.some(t=>t.bl)?'base':'pct'};
+  finCSV=tasks.map(t=>[t.uid,fechaISO(t.start)?toDay(t.start):null,fechaISO(t.fin)?toDay(t.fin):null]);
   return {version:1,config,cal:cal||undefined,title:g(pr,'Title')||(tasks[0]&&tasks[0].name)||TX('archivo.proyecto'),tasks,statusDate:sd?sd.slice(0,10):'',blDate:tasks.some(t=>t.bl)?(g(pr,'BaselineDate')||'')?.slice(0,10)||'':''};
 }
 
@@ -5815,7 +5941,7 @@ let toastT;function toast(m){const e=document.getElementById('toast');e.textCont
 function irHoy(){const v=window.__vista;if(!v)return;const g=document.getElementById('grid');const x=(v.statusDay-v.d0)*v.ppd;g.scrollLeft=Math.max(0,x-(g.clientWidth-anchoTabla(anchoT))*0.35);}
 $('bOpen').onclick=()=>{if(!recientes.length)abrir();};
 $('mAbr').addEventListener('click',e=>{const r=e.target.closest('[data-rec]');if(r){abrirReciente(+r.dataset.rec);return;}if(e.target.closest('#bBuscar'))abrir();});
-$('bNuevo').onclick=dialogoNuevo;
+$('bNuevo').onclick=dialogoNuevo;$('bCerrar').onclick=pedirCerrar;$('vAbrir').onclick=()=>abrir();$('vNuevo').onclick=dialogoNuevo;$('cerNo').onclick=()=>$('cerDlg').classList.remove('on');$('cerTirar').onclick=()=>cerrarArchivo();$('cerSi').onclick=guardarYCerrar;
 $('nvOk').onclick=crearProyecto;$('nvCancel').onclick=()=>$('nuevoDlg').classList.remove('on');
 $('nvBody').addEventListener('input',e=>{if(e.target.id==='nvN')nvEtapas();if(e.target.dataset.dp||e.target.id==='nvNom')nvVista();});
 $('nvBody').addEventListener('change',e=>{if(e.target.name==='nvEst'){$('nvEt').style.display=e.target.value==='1'?'':'none';if(e.target.value==='1'&&!$('nvEtNom').children.length)nvEtapas();}if(e.target.dataset.dp==='nf'||e.target.dataset.dp==='nv')nvVista();if(e.target.name==='nvDias')$('nvFerFr').style.display=e.target.value==='1'?'':'none';});
@@ -5874,7 +6000,7 @@ function cerrarConEscape(){const m=document.querySelectorAll('.menu.on');if(m.le
   if($('preview').classList.contains('on')){$('pvClose').click();return true;}
   const v=[...document.querySelectorAll('.modal.on')].pop();if(!v)return false;
   const a=document.activeElement;if(a&&v.contains(a)){if(a.type==='search'&&a.value)return true;a.blur();} // un buscador con texto primero se vacía; al salir de un campo se guarda lo escrito
-  $({prDlg:'prClose',infoDlg:'infoClose',verDlg:'verClose',repDlg:'repClose',calDlg:'calClose',nuevoDlg:'nvCancel',arrDlg:'arrSeguir',compDlg:'compNo',icsDlg:'icsNo'}[v.id]).click();return true;}
+  $({prDlg:'prClose',infoDlg:'infoClose',verDlg:'verClose',repDlg:'repClose',calDlg:'calClose',nuevoDlg:'nvCancel',arrDlg:'arrSeguir',compDlg:'compNo',icsDlg:'icsNo',cerDlg:'cerNo'}[v.id]).click();return true;}
 document.addEventListener('keydown',e=>{const mod=e.metaKey||e.ctrlKey;
   if(e.key==='Escape'&&!e.isComposing&&!e.defaultPrevented){if(gesto){cortarGesto();return;}if(cerrarConEscape())return;
     if(arr){terminarArr();return;}if(enlazando!==null||nuevas||selM.size){enlazando=nuevas=null;selM.clear();marcarM();}}
@@ -5935,7 +6061,7 @@ function pintarInicio(){const el=$('inicio');if(!el.classList.contains('on'))ret
   const nom=act?String(act.fileName||ap.archivo||ap.title||TX('inicio.proyectoSinNombre')).replace(/\.(json|xml)$/i,''):'';
   let quitado=false;const rec=CEL?[]:recientes.map((x,i)=>({x,i})).filter(({x})=>{if(!quitado&&act&&act.fileName===x.n){quitado=true;return false;}return true;}).slice(0,3);
   const b=(id,ic,t,s,pri)=>`<button class="ib${pri?' pri':''}" data-ini="${id}">${icono(ic)}<span><b>${esc(t)}</b><small>${esc(s)}</small></span></button>`;
-  const dc=enDemo?(dirty?{fileName}:null):demoConCambios();
+  const dc=enDemo&&dirty?{fileName}:enDemo&&fileName?null:demoConCambios();
   let h='';
   if(act)h+=b('sigue','sigue',TX('inicio.continuar',{nombre:partirNombre(nom).n}),[partirNombre(nom).d,act.dirty?TX('inicio.tieneCambiosSinGuardar'):TX('inicio.ultimoProyectoAbierto')+(act.t>0?' · '+cuando(act.t):'')].filter(Boolean).join(' · '),true);
   if(rec.length)h+=`<h2>${act?TX('inicio.otrosRecientes'):TX('inicio.recientes')}</h2><div class="i-r">${rec.map(({x,i})=>`<button class="ir" data-rec="${i}" title="${esc((x.c?x.c+'/':'')+x.n)}">${icono('demo')}<span><b>${esc(partirNombre(x.n).n)}</b><small>${esc(detalleReciente(x,x.c||(x.t?cuando(x.t):'')))}</small></span></button>`).join('')}</div><h2>${TX('inicio.empezar')}</h2>`;
@@ -5971,8 +6097,8 @@ function continuar(){
 function demoConCambios(){if(demoEdit)return demoEdit;
   try{const r=JSON.parse(localStorage.getItem(K_DEMO)||'null');if(r&&r.p&&Array.isArray(r.p.tasks))return{P:normalizar(r.p),fileName:String(r.fileName||''),fileHandle:null,dirty:r.dirty!==false,undo:[],redo:[],sel:null};}catch(e){console.warn(e);}
   return null;}
-function verDemo(){const e=enDemo?null:demoConCambios();
-  if(!enDemo||(fileName&&!dirty)){ // una demostración ya guardada con nombre propio no se vuelve a mostrar
+function verDemo(){hojaVacia=null;const e=enDemo&&(dirty||fileName)?null:demoConCambios();
+  if(e||!enDemo||(fileName&&!dirty)){ // una demostración ya guardada con nombre propio no se vuelve a mostrar
     if(!enDemo){const r=leerResguardo();demoAntes={...estadoActual(),t:r&&r.t};}
     let ok=false;if(e)try{({P,fileName,fileHandle,dirty,undo,redo,sel}=e);enDemo=true;mostrarProyecto();ok=true;}catch(x){console.warn(x);}
     if(ok&&!dirty)olvidarDemo();
