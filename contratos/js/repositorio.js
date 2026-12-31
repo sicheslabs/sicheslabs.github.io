@@ -163,7 +163,9 @@ export class RepositorioWeb {
       }
 
       if (!resp.ok) {
-        const msg = `No se pudieron actualizar los índices (HTTP ${resp.status}). Se usan los últimos datos disponibles.`;
+        const msg = resp.status === 404
+          ? "Todavía no está publicado indices-contratos.json en sicheslabs.com. Se usan los datos locales de respaldo."
+          : `No se pudieron actualizar los índices (HTTP ${resp.status}). Se usan los últimos datos disponibles.`;
         this._setItem(KEY_ULTIMO_ERROR, msg);
         this.estadoActualizacion = { ...this.estadoActualizacion, estado: EstadoRed.ERROR, ultimoError: msg };
         this.notificar();
@@ -171,6 +173,15 @@ export class RepositorioWeb {
       }
 
       const texto = await resp.text();
+      const pareceHtml = /^\s*</.test(texto);
+      if (pareceHtml) {
+        const msg = "Todavía no está publicado indices-contratos.json en sicheslabs.com. Se usan los datos locales de respaldo.";
+        this._setItem(KEY_ULTIMO_ERROR, msg);
+        this.estadoActualizacion = { ...this.estadoActualizacion, estado: EstadoRed.ERROR, ultimoError: msg };
+        this.notificar();
+        return false;
+      }
+
       const nuevo = validarCatalogoRemoto(texto, this.respaldo);
       if (!nuevo) {
         const msg = "El archivo de índices recibido no pasó la validación. Se mantienen los datos vigentes.";
