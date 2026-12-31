@@ -51,8 +51,11 @@ import { GUIA_CAMPOS, GUIA_ETIQUETAS, GUIA_INDICES } from "./ayuda.js";
 import {
   FUENTES_CONTRATOS,
   armarInformeContrato,
+  calcularEscalaDesvio,
   colorIndiceComparativa,
   escHtml,
+  nombreArchivoInformePdf,
+  svgComparativaDesdeInforme,
   svgCurvasComparativa,
 } from "./informe.js";
 import { EstadoRed, RepositorioWeb } from "./repositorio.js";
@@ -73,6 +76,7 @@ const estado = {
   filtroEstado: "TODOS",     // "TODOS" | "VIGENTE" | "FINALIZADO" | "ARCHIVADO"
   contratoId: null,
   subTab: "cronograma",      // "cronograma" | "comparativa"
+  modoGraficoComp: "porcentaje", // "porcentaje" | "acumulado" (en PERSONALIZADO)
   indicesComp: [],
   tablaIndiceId: "",
   menuMasAbierto: false,
@@ -88,6 +92,7 @@ const estado = {
 };
 
 let toastTimer = null;
+const TITULO_APP = document.title || "Contratos al Día — Siches Labs";
 
 const $contenido = document.getElementById("contenido");
 const $modalRoot = document.getElementById("modal-root");
@@ -667,7 +672,7 @@ function renderLista() {
               </div>
               <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
                 ${badgeEstadoContratoHtml(estC)}
-                ${prox?.esEstimada ? `<span class="badge badge-estimada">Fecha estimada</span>` : ""}
+                ${(prox?.esEstimada && estadoDeCuota(prox, hoy).id !== "PAGADA") ? `<span class="badge badge-estimada">Fecha estimada</span>` : ""}
                 ${esProv ? `<span class="badge badge-provisoria">PROVISORIA</span>` : ""}
               </div>
             </div>
@@ -1019,7 +1024,7 @@ function renderDetalle() {
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
           ${badgeEstadoContratoHtml(estC)}
-          ${prox?.esEstimada ? `<button type="button" class="badge badge-estimada" style="cursor:pointer" data-abrir-ayuda="etiquetas:fecha-estimada" title="¿Qué significa Fecha estimada?">Fecha estimada</button>` : ""}
+          ${(prox?.esEstimada && estadoDeCuota(prox, hoy).id !== "PAGADA") ? `<button type="button" class="badge badge-estimada" style="cursor:pointer" data-abrir-ayuda="etiquetas:fecha-estimada" title="¿Qué significa Fecha estimada?">Fecha estimada</button>` : ""}
           ${(prox?.esProvisoria || (!prox && crono.tieneCuotasProvisorias)) ? `<button type="button" class="badge badge-provisoria" style="border:0;cursor:pointer" data-abrir-ayuda="etiquetas:provisoria" title="¿Qué significa Provisoria?">PROVISORIA ?</button>` : ""}
         </div>
       </div>
@@ -1092,7 +1097,7 @@ function renderCronograma(crono, hoy) {
           </div>
           <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
             ${badgeEstadoCuotaHtml(est)}
-            ${c.esEstimada ? `<span class="badge badge-estimada">Fecha estimada</span>` : ""}
+            ${(c.esEstimada && est.id !== "PAGADA") ? `<span class="badge badge-estimada">Fecha estimada</span>` : ""}
           </div>
         </div>
         <div class="fila-bottom">
@@ -1115,6 +1120,47 @@ function renderCronograma(crono, hoy) {
   return `<p class="subtexto">Tocá una cuota para actualizar su estado (Pendiente / Facturada / Pagada), monto real o nota.</p>${filas}`;
 }
 
+function renderBarraDesvioHtml({
+  diferenciaPesos,
+  diferenciaPct,
+  resultado,
+  escalaDesvioPct,
+  anchoDesvioMitadPct,
+  nombrePactado,
+  totalPactado,
+  nombreAlternativo,
+  totalAlternativo,
+}) {
+  const clsDif = resultado === ResultadoRelativo.GANO
+    ? "texto-gano"
+    : resultado === ResultadoRelativo.PERDIO
+      ? "texto-perdio"
+      : "";
+  const dir = resultado === ResultadoRelativo.GANO ? "gano" : resultado === ResultadoRelativo.PERDIO ? "perdio" : "";
+  const barra = dir && anchoDesvioMitadPct > 0
+    ? `<div class="desvio-barra ${dir}" style="width:${anchoDesvioMitadPct.toFixed(1)}%"></div>`
+    : "";
+  return `
+    <div class="desvio-bloque">
+      <div class="desvio-destacado">
+        <span class="cifra ${clsDif}" style="font-size:15px">${escHtml(diferenciaPesos)} · ${escHtml(diferenciaPct)}</span>
+        <span class="subtexto" style="font-size:11px">Escala ±${escHtml(String(escalaDesvioPct))}%</span>
+      </div>
+      <div class="desvio-pista" role="img" aria-label="Desvío ${escHtml(diferenciaPct)} en escala simétrica de más/menos ${escHtml(String(escalaDesvioPct))}%">
+        <div class="desvio-centro"></div>
+        ${barra}
+      </div>
+      <div class="desvio-escala">
+        <span>\u2212${escHtml(String(escalaDesvioPct))}%</span>
+        <span>0% (empate)</span>
+        <span>+${escHtml(String(escalaDesvioPct))}%</span>
+      </div>
+      <div class="subtexto" style="font-size:11px">
+        ${escHtml(nombrePactado)}: <strong>${escHtml(totalPactado)}</strong> vs. ${escHtml(nombreAlternativo)}: <strong>${escHtml(totalAlternativo)}</strong>
+      </div>
+    </div>`;
+}
+
 function renderComparativa(contrato, crono, hoy) {
   const cat = repo.catalogo;
   const disponibles = Object.values(cat.indices).filter((s) => s.id !== contrato.indiceId);
@@ -1135,16 +1181,50 @@ function renderComparativa(contrato, crono, hoy) {
     return `<section class="tarjeta"><h3 class="titulo-card">Índices alternativos</h3><div class="chips">${chips}</div></section>`;
   }
 
+  const esPers = contrato.modoCronograma === ModoCronograma.PERSONALIZADO;
+  const modoGraf = esPers ? (estado.modoGraficoComp === "acumulado" ? "acumulado" : "porcentaje") : "pesos";
   const etiquetas = crono.cuotas.map((c) => c.codigo || `C${c.numero}`);
+
+  let acumPact = 0;
+  const acumuladosPact = crono.cuotas.map((c) => {
+    acumPact += c.montoActualizado.toNumber();
+    return Number(acumPact.toFixed(2));
+  });
+
+  const valoresPactado = modoGraf === "porcentaje"
+    ? crono.cuotas.map((c) => c.variacionAcumulada.toNumber() * 100)
+    : modoGraf === "acumulado"
+      ? acumuladosPact
+      : crono.cuotas.map((c) => c.montoActualizado.toNumber());
+
   const svg = svgCurvasComparativa(
     etiquetas,
-    { nombre: crono.indice.nombre, valores: crono.cuotas.map((c) => c.montoActualizado.toNumber()) },
+    { nombre: crono.indice.nombre, valores: valoresPactado },
     comparativas.map((comp, idx) => ({
       nombre: comp.indiceAlternativoNombre,
       color: colorIndiceComparativa(comp.indiceAlternativoId, idx),
-      valores: comp.cronogramaAlternativo.cuotas.map((c) => c.montoActualizado.toNumber()),
+      valores: modoGraf === "porcentaje"
+        ? comp.cronogramaAlternativo.cuotas.map((c) => c.variacionAcumulada.toNumber() * 100)
+        : modoGraf === "acumulado"
+          ? comp.cuotas.map((c) => c.acumuladoAlternativo.toNumber())
+          : comp.cronogramaAlternativo.cuotas.map((c) => c.montoActualizado.toNumber()),
     })),
+    { modo: modoGraf },
   );
+
+  const tituloGrafico = modoGraf === "porcentaje"
+    ? "Evolución de índices (% vs. fecha base)"
+    : modoGraf === "acumulado"
+      ? "Evolución del total acumulado ($)"
+      : "Evolución cuota por cuota ($)";
+
+  const selectorModoGraf = esPers
+    ? `
+      <div class="segmentado chico" role="tablist" aria-label="Modo del gráfico comparativo">
+        <button type="button" role="tab" class="${modoGraf === "porcentaje" ? "activo" : ""}" data-modo-grafico="porcentaje">Variación %</button>
+        <button type="button" role="tab" class="${modoGraf === "acumulado" ? "activo" : ""}" data-modo-grafico="acumulado">Acumulado $</button>
+      </div>`
+    : "";
 
   const leyenda = [
     `<span class="leyenda-item"><span class="punto" style="background:var(--violeta)"></span>${escHtml(crono.indice.nombre)} (pactado)</span>`,
@@ -1155,15 +1235,17 @@ function renderComparativa(contrato, crono, hoy) {
   ].join("");
 
   const tablaActiva = comparativas.find((c) => c.indiceAlternativoId === estado.tablaIndiceId) || comparativas[0];
+  const escalaDesvioPct = calcularEscalaDesvio(
+    comparativas.map((comp) => comp.diferenciaTotalPorcentual.toNumber() * 100),
+  );
 
   const tarjetasResumen = comparativas.map((comp, idx) => {
     const col = colorIndiceComparativa(comp.indiceAlternativoId, idx);
     const sel = comp.indiceAlternativoId === tablaActiva.indiceAlternativoId;
-    const clsMonto = comp.resultadoTotal === ResultadoRelativo.GANO
-      ? "texto-gano"
-      : comp.resultadoTotal === ResultadoRelativo.PERDIO
-        ? "texto-perdio"
-        : "";
+    const difPctNum = comp.diferenciaTotalPorcentual.toNumber() * 100;
+    const anchoDesvioMitadPct = Math.abs(difPctNum) < 0.005
+      ? 0
+      : Math.min(50, Math.max(2, (Math.abs(difPctNum) / escalaDesvioPct) * 50));
     return `
       <article class="tarjeta tarjeta-clickable" style="${sel ? `border-color:${col};border-width:1.5px` : ""}" data-sel-tabla="${escHtml(comp.indiceAlternativoId)}">
         <div class="fila-entre">
@@ -1172,18 +1254,17 @@ function renderComparativa(contrato, crono, hoy) {
           </div>
           ${badgeResultadoHtml(comp.resultadoTotal)}
         </div>
-        <div class="fila-bottom">
-          <div>
-            <div class="subtexto" style="font-size:11px">Diferencia acumulada</div>
-            <div class="cifra ${clsMonto}" style="font-size:17px">
-              ${escHtml(formatoDiferenciaPesos(comp.diferenciaTotalPesos))} (${escHtml(formatoDiferenciaPct(comp.diferenciaTotalPorcentual))})
-            </div>
-          </div>
-          <div class="col-der">
-            <div class="subtexto" style="font-size:11px">Total alternativo</div>
-            <div class="cifra" style="font-size:14px">${escHtml(formatoPesos(comp.totalAlternativo))}</div>
-          </div>
-        </div>
+        ${renderBarraDesvioHtml({
+          diferenciaPesos: formatoDiferenciaPesos(comp.diferenciaTotalPesos),
+          diferenciaPct: formatoDiferenciaPct(comp.diferenciaTotalPorcentual),
+          resultado: comp.resultadoTotal,
+          escalaDesvioPct,
+          anchoDesvioMitadPct,
+          nombrePactado: crono.indice.nombre,
+          totalPactado: formatoPesos(comp.totalPactado),
+          nombreAlternativo: comp.indiceAlternativoNombre,
+          totalAlternativo: formatoPesos(comp.totalAlternativo),
+        })}
         <div class="subtexto" style="font-size:11px">${sel ? "Mostrando detalle por cuota abajo." : "Tocá para ver la tabla cuota por cuota."}</div>
       </article>`;
   }).join("");
@@ -1209,9 +1290,13 @@ function renderComparativa(contrato, crono, hoy) {
     </section>
 
     <section class="tarjeta">
-      <h3 class="titulo-card">Evolución cuota por cuota ($)</h3>
+      <div class="fila-entre" style="flex-wrap:wrap;gap:8px">
+        <h3 class="titulo-card">${escHtml(tituloGrafico)}</h3>
+        ${selectorModoGraf}
+      </div>
       <div class="leyenda">${leyenda}</div>
       <div class="grafico-caja">${svg}</div>
+      ${esPers ? `<p class="grafico-nota-eje">Eje X: secuencia cronológica de hitos (espaciado uniforme, no proporcional a días).</p>` : ""}
     </section>
 
     ${tarjetasResumen}
@@ -1342,7 +1427,7 @@ function renderPantallaDatos() {
     </section>
 
     <p class="subtexto">
-      Versión Web / PWA 1.4.1 · Siches Labs · Tipografías Inter y Space Grotesk (licencia SIL Open Font License 1.1).
+      Versión Web / PWA 1.5.0 · Siches Labs · Tipografías Inter y Space Grotesk (licencia SIL Open Font License 1.1).
       En iPhone podés instalarla desde Safari tocando Compartir → «Agregar a inicio».
     </p>`;
 }
@@ -1351,11 +1436,15 @@ function renderPantallaDatos() {
 
 function renderModal() {
   if (!estado.modal) {
+    document.title = TITULO_APP;
     $modalRoot.innerHTML = "";
     return;
   }
 
   const m = estado.modal;
+  if (m.tipo !== "informe") {
+    document.title = TITULO_APP;
+  }
 
   if (m.tipo === "ayuda") {
     let cuerpoAyuda = "";
@@ -1619,9 +1708,12 @@ function renderModal() {
     const inf = armarInformeContrato(repo.catalogo, contrato, estado.indicesComp, hoyArgentina());
     if (!inf) {
       estado.modal = null;
+      document.title = TITULO_APP;
       $modalRoot.innerHTML = "";
       return;
     }
+    // El navegador toma `document.title` como nombre sugerido al imprimir / "Guardar como PDF"
+    document.title = nombreArchivoInformePdf(inf.nombreContrato, hoyArgentina());
 
     const tieneReal = inf.cronograma.some((f) => f.montoFacturadoReal != null);
     const filasCrono = inf.cronograma.map((f) => `
@@ -1633,7 +1725,7 @@ function renderModal() {
         <td>
           ${escHtml(f.fecha)}
           ${f.desvioTexto ? `<div style="font-size:10px;color:var(--violeta);font-weight:600">${escHtml(f.desvioTexto)}</div>` : ""}
-          ${f.esEstimada ? `<div><span class="badge badge-estimada" style="font-size:9px;padding:1px 5px">Fecha estimada</span></div>` : ""}
+          ${f.mostrarFechaEstimada ? `<div><span class="badge badge-estimada" style="font-size:9px;padding:1px 5px">Fecha estimada</span></div>` : ""}
         </td>
         <td>${escHtml(f.indiceAplicado)}</td>
         <td class="num">${escHtml(f.factor)}</td>
@@ -1642,16 +1734,16 @@ function renderModal() {
         <td>${escHtml(f.estado)}${f.nota ? ` · ${escHtml(f.nota)}` : ""}</td>
       </tr>`).join("");
 
+    const modoInf = inf.esPersonalizado
+      ? (estado.modoGraficoComp === "acumulado" ? "acumulado" : "porcentaje")
+      : "pesos";
+    const tituloGraficoInf = modoInf === "porcentaje"
+      ? "Evolución de índices (% vs. fecha base)"
+      : modoInf === "acumulado"
+        ? "Evolución del total acumulado ($)"
+        : "Evolución cuota por cuota ($)";
     const svgComp = inf.comparativas.length > 0
-      ? svgCurvasComparativa(
-          inf.etiquetasCuotas,
-          { nombre: inf.indicePactadoNombre, valores: inf.montosPactadosPorCuota },
-          inf.comparativas.map((c, idx) => ({
-            nombre: c.indiceNombre,
-            color: colorIndiceComparativa(c.indiceId, idx),
-            valores: c.montosPorCuota,
-          })),
-        )
+      ? svgComparativaDesdeInforme(inf, modoInf)
       : "";
 
     const bloquesComp = inf.comparativas.map((c) => `
@@ -1661,14 +1753,17 @@ function renderModal() {
           ${badgeResultadoHtml(c.resultado)}
         </div>
         <p style="margin:0;font-size:13px">${escHtml(c.frase)}</p>
-        <div>
-          <div class="subtexto" style="margin-bottom:3px">${escHtml(inf.indicePactadoNombre)}</div>
-          <div class="barra-track"><div class="barra-fill" style="width:${(c.fraccionPactado * 100).toFixed(1)}%"></div></div>
-        </div>
-        <div>
-          <div class="subtexto" style="margin-bottom:3px">${escHtml(c.indiceNombre)} (${escHtml(c.totalAlternativo)})</div>
-          <div class="barra-track alt"><div class="barra-fill alt" style="width:${(c.fraccionAlternativo * 100).toFixed(1)}%"></div></div>
-        </div>
+        ${renderBarraDesvioHtml({
+          diferenciaPesos: c.diferenciaPesos,
+          diferenciaPct: c.diferenciaPct,
+          resultado: c.resultado,
+          escalaDesvioPct: c.escalaDesvioPct,
+          anchoDesvioMitadPct: c.anchoDesvioMitadPct,
+          nombrePactado: inf.indicePactadoNombre,
+          totalPactado: c.totalPactado,
+          nombreAlternativo: c.indiceNombre,
+          totalAlternativo: c.totalAlternativo,
+        })}
       </div>`).join("");
 
     $modalRoot.innerHTML = `
@@ -1692,7 +1787,7 @@ function renderModal() {
               <div class="fila-entre" style="gap:6px;flex-wrap:wrap">
                 <strong style="font-size:13.5px">${escHtml(inf.proximaCuota.titulo)}</strong>
                 <div style="display:flex;gap:5px;align-items:center">
-                  ${inf.proximaCuota.esEstimada ? `<span class="badge badge-estimada">Fecha estimada</span>` : ""}
+                  ${inf.proximaCuota.mostrarFechaEstimada ? `<span class="badge badge-estimada">Fecha estimada</span>` : ""}
                   ${inf.proximaCuota.esProvisoria ? `<span class="badge" style="background:var(--violeta);color:var(--crema)">PROVISORIA</span>` : ""}
                 </div>
               </div>
@@ -1733,11 +1828,20 @@ function renderModal() {
               <section style="display:flex;flex-direction:column;gap:10px">
                 <h3 class="titulo-card" style="font-size:18px">Comparativa contra índices alternativos</h3>
                 <div class="tarjeta">
+                  <div class="fila-entre" style="flex-wrap:wrap;gap:8px">
+                    <strong style="font-size:13.5px;color:var(--violeta)">${escHtml(tituloGraficoInf)}</strong>
+                    ${inf.esPersonalizado ? `
+                      <div class="segmentado chico no-print" role="tablist" aria-label="Modo del gráfico en informe">
+                        <button type="button" role="tab" class="${modoInf === "porcentaje" ? "activo" : ""}" data-modo-grafico-inf="porcentaje">Variación %</button>
+                        <button type="button" role="tab" class="${modoInf === "acumulado" ? "activo" : ""}" data-modo-grafico-inf="acumulado">Acumulado $</button>
+                      </div>` : ""}
+                  </div>
                   <div class="leyenda">
                     <span class="leyenda-item"><span class="punto" style="background:var(--violeta)"></span>${escHtml(inf.indicePactadoNombre)} (pactado)</span>
                     ${inf.comparativas.map((c, idx) => `<span class="leyenda-item"><span class="punto" style="background:${colorIndiceComparativa(c.indiceId, idx)}"></span>${escHtml(c.indiceNombre)}</span>`).join("")}
                   </div>
                   <div class="grafico-caja">${svgComp}</div>
+                  ${inf.esPersonalizado ? `<p class="grafico-nota-eje">Eje X: secuencia cronológica de hitos (espaciado uniforme, no proporcional a días).</p>` : ""}
                 </div>
                 ${bloquesComp}
               </section>` : ""}
@@ -2084,6 +2188,12 @@ function enlazarEventosContenido() {
       render();
     });
   });
+  $contenido.querySelectorAll("[data-modo-grafico]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      estado.modoGraficoComp = btn.dataset.modoGrafico;
+      render();
+    });
+  });
   $contenido.querySelectorAll("[data-sel-tabla]").forEach((el) => {
     el.addEventListener("click", () => {
       estado.tablaIndiceId = el.dataset.selTabla;
@@ -2145,8 +2255,20 @@ function enlazarEventosModal(contrato = null) {
     volverLista();
   });
 
+  $modalRoot.querySelectorAll("[data-modo-grafico-inf]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      estado.modoGraficoComp = btn.dataset.modoGraficoInf;
+      renderModal();
+    });
+  });
+
   $modalRoot.querySelectorAll("[data-accion='imprimir-pdf']").forEach((btn) => {
-    btn.addEventListener("click", () => window.print());
+    btn.addEventListener("click", () => {
+      if (contrato) {
+        document.title = nombreArchivoInformePdf(contrato.nombre, hoyArgentina());
+      }
+      window.print();
+    });
   });
 
   // Modal de cuota

@@ -1067,6 +1067,88 @@ table.tabla td.num {
   background: var(--dolar);
 }
 
+/* Barra de desvío divergente centrada en 0% */
+.desvio-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.desvio-destacado {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.desvio-pista {
+  position: relative;
+  width: 100%;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--grilla-suave);
+  overflow: hidden;
+}
+
+.desvio-centro {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  transform: translateX(-1px);
+  background: var(--violeta);
+  opacity: 0.45;
+  z-index: 2;
+}
+
+.desvio-barra {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+}
+
+.desvio-barra.gano {
+  left: 50%;
+  background: var(--dolar);
+  border-radius: 0 6px 6px 0;
+}
+
+.desvio-barra.perdio {
+  right: 50%;
+  background: var(--error-texto);
+  border-radius: 6px 0 0 6px;
+}
+
+.desvio-escala {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: var(--texto-sec);
+  font-variant-numeric: tabular-nums;
+}
+
+.grafico-nota-eje {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--texto-sec);
+}
+
+.segmentado.chico {
+  width: auto;
+  padding: 3px;
+  border-radius: 10px;
+}
+
+.segmentado.chico button {
+  padding: 6px 12px;
+  font-size: 12px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
 /* Impresión / "Guardar como PDF" desde Safari, Chrome o desktop */
 @media print {
   html {
