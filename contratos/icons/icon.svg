@@ -1,12 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512">
-  <defs>
-    <radialGradient id="brillo" cx="50%" cy="50%" r="37.5%">
-      <stop offset="0%" stop-color="#FFFFFF"/>
-      <stop offset="45%" stop-color="#FFC857"/>
-      <stop offset="100%" stop-color="#FFC857" stop-opacity="0"/>
-    </radialGradient>
-  </defs>
-  <rect width="64" height="64" fill="#4B3F72"/>
-  <circle cx="32" cy="32" r="22" fill="url(#brillo)"/>
-  <path fill="#FFF4D6" d="M32 6Q32.53 30.72 42.42 21.58Q33.28 31.47 58 32Q33.28 32.53 42.42 42.42Q32.53 33.28 32 58Q31.47 33.28 21.58 42.42Q30.72 32.53 6 32Q30.72 31.47 21.58 21.58Q31.47 30.72 32 6Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Contratos al Día">
+  <!-- Fondo violeta profundo (estilo Siches Labs) -->
+  <rect width="512" height="512" fill="#4B3F72"/>
+
+  <!-- Documento / contrato con esquina superior derecha doblada -->
+  <path
+    d="M 136 80 H 286 L 366 160 V 404 A 26 26 0 0 1 340 430 H 136 A 26 26 0 0 1 110 404 V 106 A 26 26 0 0 1 136 80 Z"
+    fill="#FAF8F3"
+    stroke="#1F1A33"
+    stroke-width="22"
+    stroke-linejoin="round"
+  />
+  <!-- Pliegue interior de la esquina doblada -->
+  <path
+    d="M 286 80 V 140 A 20 20 0 0 0 306 160 H 366 Z"
+    fill="#EAE5DA"
+    stroke="#1F1A33"
+    stroke-width="22"
+    stroke-linejoin="round"
+  />
+
+  <!-- Líneas de cláusulas del contrato -->
+  <line x1="158" y1="196" x2="296" y2="196" stroke="#1F1A33" stroke-width="18" stroke-linecap="round"/>
+  <line x1="158" y1="242" x2="246" y2="242" stroke="#1F1A33" stroke-width="18" stroke-linecap="round"/>
+
+  <!-- Línea de índice en alza (verde azulado) -->
+  <path
+    d="M 148 380 L 210 314 L 248 340 L 410 182"
+    fill="none"
+    stroke="#2A9D8F"
+    stroke-width="24"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Nodo circular sobre la tendencia alcista -->
+  <circle cx="315" cy="275" r="24" fill="#FAF8F3" stroke="#2A9D8F" stroke-width="20"/>
+
+  <!-- Destello ámbar superior derecho (referencia a Siches Labs) -->
+  <path
+    d="M 398 72 Q 402 99 428 102 Q 402 105 398 132 Q 394 105 368 102 Q 394 99 398 72 Z"
+    fill="#FFC857"
+  />
+
+  <!-- Sello circular de verificación al día (ámbar) -->
+  <circle cx="368" cy="374" r="70" fill="#FFC857" stroke="#1F1A33" stroke-width="22"/>
+  <path
+    d="M 336 375 L 359 398 L 402 351"
+    fill="none"
+    stroke="#1F1A33"
+    stroke-width="22"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
 </svg>
