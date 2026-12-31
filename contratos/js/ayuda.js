@@ -139,12 +139,13 @@ export const GUIA_CAMPOS = [
     titulo: "Índices propios (proyecciones y salarios)",
     resumen: "Creá hasta 5 índices mensuales propios de hasta 60 meses para proyectar inflación, paritarias o costos propios.",
     detalle:
-      "Desde la pestaña «Propios» (o con «+ Índice propio» en el formulario) podés crear tus series mensuales y usarlas tanto como índice pactado como para comparar:\n" +
-      "• Modos de carga: «% mensual compuesto» (cargás 2,5; 2,2; etc. y la app calcula el nivel acumulado) o «Nivel acumulado» (cargás el valor del índice directamente).\n" +
-      "• Empalme opcional: copiá los últimos meses de un índice oficial (si es diario, toma el cierre mensual) y seguí proyectando hacia adelante sin saltos.\n" +
-      "• Carga rápida: podés agregar meses de a uno, autocompletar un valor repetido o pegar columnas directamente desde Excel/CSV (AAAA-MM y valor).\n" +
-      "• Resguardo: los índices propios se guardan solo en tu navegador y se incluyen automáticamente cuando exportás o importás tu cartera .json.\n" +
-      "• Borrado seguro: la app te avisa y bloquea el borrado si un índice propio está siendo usado por algún contrato.\n\n" +
+      "Paso a paso para crear y usar un índice propio:\n" +
+      "1. Abrí la pestaña «Propios» (o tocá «+ Índice propio» desde el formulario del contrato) y pulsá «Crear mi primer índice propio» o «+ Nuevo índice».\n" +
+      "2. Completá el nombre corto (ej.: INF-PROY) y la descripción.\n" +
+      "3. Elegí el modo de carga: «% mensual compuesto» (cargás 2,5; 2,2; etc. y la app calcula el nivel acumulado) o «Nivel acumulado» (cargás el valor del índice directamente).\n" +
+      "4. Empalme opcional: copiá los últimos meses de un índice oficial (si es diario, toma el cierre mensual) para seguir proyectando hacia adelante sin saltos.\n" +
+      "5. Cargá los valores futuros: de a uno, autocompletando un valor repetido (o convirtiendo una tasa anual con «Desde % anual» → «Calcular % mensual»), o pegando columnas desde Excel/CSV (AAAA-MM y valor).\n" +
+      "6. Guardá el índice y elegilo en tu contrato como índice pactado o para comparar. Los índices propios quedan en tu navegador, se incluyen en el respaldo .json y la app bloquea el borrado si un contrato los usa.\n\n" +
       "Ejemplo simple (proyección e inflación anual):\n" +
       "• Nombre corto: INF-PROY · Descripción: Proyección inflación 2027\n" +
       "• Modo: % mensual compuesto · Empalme: últimos 12 meses de IPC\n" +
@@ -390,5 +391,13 @@ export const GUIA_INDICES = [
     queIndica: "Mide la evolución promedio de los precios de productos nacionales e importados vendidos en el mercado interno a nivel mayorista (salida de fábrica o importador).",
     comoSeConstruye: "Relevamiento mensual del INDEC sobre productos agropecuarios, mineros, manufacturados y energía eléctrica (Sistema de Índices de Precios Mayoristas).",
     mayorUso: "Contratos industriales y de manufactura, provisión de insumos y materias primas, logística, energía y acuerdos B2B mayoristas.",
+  },
+  {
+    id: "indices-propios",
+    nombre: "Índices propios (de usuario)",
+    frecuencia: "Mensual · Cargados por vos en tu navegador",
+    queIndica: "Series personalizadas de hasta 60 meses (máximo 5 índices) para proyectar inflación futura, paritarias, acuerdos internos o costos que no publica un organismo oficial.",
+    comoSeConstruye: "Desde la pestaña «Propios» podés cargar valores en modo «% mensual compuesto» (la app acumula el nivel automáticamente, con conversor opcional desde % anual) o «Nivel acumulado», con opción de empalmar los últimos meses de un índice oficial o pegar columnas desde Excel/CSV (AAAA-MM y valor). Se guardan en tu navegador y se incluyen en el respaldo .json.",
+    mayorUso: "Presupuestos a futuro, cotizaciones anuales sin ajuste, comparativas contra índices oficiales y contratos indexados por paritarias o tarifas propias.",
   },
 ];

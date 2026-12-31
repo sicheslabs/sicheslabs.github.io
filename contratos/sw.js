@@ -1,5 +1,5 @@
-const CACHE_SHELL = "contratos-shell-v13";
-const CACHE_ASSETS = "contratos-assets-v13";
+const CACHE_SHELL = "contratos-shell-v18";
+const CACHE_ASSETS = "contratos-assets-v18";
 
 const RECURSOS_PRECACHE = [
   "./",
@@ -33,7 +33,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     Promise.all([
       caches.open(CACHE_SHELL).then((c) => c.addAll(RECURSOS_PRECACHE.map((u) => new Request(u, { cache: "reload" })))),
-      caches.open(CACHE_ASSETS).then((c) => c.addAll(ASSETS_ESTATICOS)),
+      caches.open(CACHE_ASSETS).then((c) => c.addAll(ASSETS_ESTATICOS.map((u) => new Request(u, { cache: "reload" })))),
     ]).then(() => self.skipWaiting()),
   );
 });

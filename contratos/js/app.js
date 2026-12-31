@@ -490,7 +490,8 @@ function renderTopbar() {
 
   if (estado.tab === "propios") {
     $titulo.textContent = "Índices propios";
-    $topbarAcciones.innerHTML = `<span class="badge badge-propio">${repo.indicesPropios.length} / ${MAX_INDICES_PROPIOS}</span>`;
+    $topbarAcciones.innerHTML = `<span class="badge badge-propio">${repo.indicesPropios.length} / ${MAX_INDICES_PROPIOS}</span><button type="button" class="topbar-btn" data-top="ayuda-propios" aria-label="Abrir ayuda de índices propios">? Ayuda</button>`;
+    $topbarAcciones.querySelector("[data-top='ayuda-propios']")?.addEventListener("click", () => abrirAyuda("campos", "indices-propios"));
     return;
   }
 
@@ -520,6 +521,7 @@ function renderTopbar() {
       <button type="button" class="topbar-btn" data-top="mas" aria-label="Más acciones" aria-expanded="${estado.menuMasAbierto}">⋯</button>
       ${estado.menuMasAbierto ? `
         <div class="menu-mas" role="menu">
+          <button type="button" role="menuitem" data-top="exportar-excel">Exportar a Excel (.csv)</button>
           <button type="button" role="menuitem" data-top="exportar-ics">Exportar vencimientos (.ics)</button>
           <button type="button" role="menuitem" data-top="duplicar">Duplicar contrato</button>
           <button type="button" role="menuitem" data-top="archivar">${archTxt}</button>
@@ -539,6 +541,103 @@ function renderTopbar() {
     $topbarAcciones.querySelector("[data-top='mas']")?.addEventListener("click", (e) => {
       e.stopPropagation();
       estado.menuMasAbierto = !estado.menuMasAbierto;
+      renderTopbar();
+    });
+    $topbarAcciones.querySelector("[data-top='exportar-excel']")?.addEventListener("click", () => {
+      if (!contrato) return;
+      estado.menuMasAbierto = false;
+      const res = liquidarContrato(repo.catalogo, contrato, hoyArgentina());
+      if (!res.ok) {
+        mostrarToast(res.mensaje);
+        renderTopbar();
+        return;
+      }
+      const crono = res.cronograma;
+      const escCsv = (v) => {
+        const s = String(v ?? "");
+        return /[;"\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+      };
+      const decAr = (d) => (d == null ? "" : String(d.toPlainString ? d.toPlainString() : d).replace(".", ","));
+      const encabezados = [
+        "numero",
+        "id",
+        "codigo",
+        "etiqueta",
+        "fecha",
+        "fecha_baseline",
+        "fecha_indice",
+        "desvio_dias_baseline",
+        "estimada",
+        "estado",
+        "monto_base",
+        "indice",
+        "clave_indice_base",
+        "valor_indice_base",
+        "clave_indice_cuota",
+        "valor_indice_cuota",
+        "coeficiente",
+        "variacion_pct",
+        "valor_previsto",
+        "etiqueta_valor",
+        "monto_facturado_real",
+        "diferencia_facturado",
+        "nota",
+      ];
+      const filas = [encabezados.join(";")];
+      const baseClave = crono.lecturaBase?.claveAplicada || "";
+      const baseVal = crono.lecturaBase?.valor ? decAr(crono.lecturaBase.valor) : "";
+      const nomIndice = crono.indice?.nombreCorto || crono.indice?.nombre || crono.contrato.indiceId || "";
+      const esPropio = Boolean(crono.indice?.esPropio);
+      const fechaRef = hoyArgentina();
+
+      for (const c of crono.cuotas) {
+        const est = estadoDeCuota(c, fechaRef);
+        const etiquetasVal = [];
+        if (c.esProvisoria) etiquetasVal.push("PROVISORIA");
+        else etiquetasVal.push("DEFINITIVA");
+        if (esPropio) etiquetasVal.push("PROPIO");
+        if (c.esEstimada && est.id !== "PAGADA") etiquetasVal.push("FECHA ESTIMADA");
+        const varPct = c.variacionAcumulada ? decAr(c.variacionAcumulada.mul(Decimal.HUNDRED).setScale(2)) : "";
+        const fila = [
+          c.numero,
+          c.id,
+          c.codigo,
+          c.etiqueta,
+          c.fecha,
+          c.fechaBaseline || "",
+          c.fechaIndice || c.fecha,
+          c.desvioDiasBaseline == null ? "" : c.desvioDiasBaseline,
+          c.esEstimada ? "SI" : "NO",
+          est.etiqueta || est.id,
+          decAr(c.montoBase),
+          nomIndice,
+          baseClave,
+          baseVal,
+          c.lecturaIndice?.claveAplicada || "",
+          c.lecturaIndice?.valor ? decAr(c.lecturaIndice.valor) : "",
+          decAr(c.coeficiente),
+          varPct,
+          decAr(c.montoActualizado),
+          etiquetasVal.join(" · "),
+          decAr(c.montoFacturadoReal),
+          decAr(c.diferenciaFacturado),
+          c.nota || "",
+        ].map(escCsv);
+        filas.push(fila.join(";"));
+      }
+
+      const bom = "\uFEFF";
+      const blob = new Blob([bom + filas.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const slug = (contrato.nombre || "contrato").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "contrato";
+      a.href = url;
+      a.download = `${slug}-cronograma.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      mostrarToast(`Excel (.csv) exportado con ${crono.cuotas.length} fila${crono.cuotas.length === 1 ? "" : "s"}.`);
       renderTopbar();
     });
     $topbarAcciones.querySelector("[data-top='exportar-ics']")?.addEventListener("click", () => {
@@ -902,7 +1001,7 @@ function renderFormulario() {
       <section class="tarjeta">
         <div class="fila-entre">
           <h2 class="titulo-card">Cronograma personalizado (hitos de cobro)</h2>
-          <button type="button" class="btn-ayuda-inline" data-abrir-ayuda="campos:personalizado" aria-label="Ayuda cronograma personalizado" title="¿Cómo funciona el cronograma personalizado?">?</button>
+          <button type="button" class="btn-ayuda-inline" data-abrir-ayuda="campos:crear-personalizado" aria-label="Ayuda cronograma personalizado" title="¿Cómo funciona el cronograma personalizado?">?</button>
         </div>
 
         <div class="campo ${err.fechas ? "error" : ""}">
@@ -923,6 +1022,11 @@ function renderFormulario() {
         </div>
         <p class="subtexto" style="font-size:12px">
           Planilla Excel/CSV · Obligatorias: <strong>fecha</strong>, <strong>monto_base</strong>. Opcionales: <em>id, codigo, etiqueta, fecha_baseline, estimada, estado</em>.
+        </p>
+        <p class="subtexto" style="font-size:12px;margin-top:4px;display:flex;flex-wrap:wrap;gap:10px">
+          <button type="button" class="aviso-btn" style="padding:0;font-size:12px;color:var(--violeta);text-decoration:underline" data-abrir-ayuda="campos:crear-personalizado">Guía cronograma</button>
+          <button type="button" class="aviso-btn" style="padding:0;font-size:12px;color:var(--violeta);text-decoration:underline" data-abrir-ayuda="campos:importar-excel">Columnas Excel/CSV</button>
+          <button type="button" class="aviso-btn" style="padding:0;font-size:12px;color:var(--violeta);text-decoration:underline" data-abrir-ayuda="campos:importar-gantt">Gantt JSON</button>
         </p>
 
         <div class="hito-resumen-bar">
@@ -1060,7 +1164,7 @@ function renderFormulario() {
           <h2 class="titulo-card">Índice pactado y rezago</h2>
           <div style="display:flex;gap:6px;align-items:center">
             <button type="button" class="btn-mini" data-accion="nuevo-propio-inline">+ Índice propio (${repo.indicesPropios.length}/${MAX_INDICES_PROPIOS})</button>
-            <button type="button" class="btn-ayuda-inline" data-abrir-ayuda="indices:${escHtml(b.indiceId)}" aria-label="Guía de índices" title="¿Qué indica cada índice y dónde se usa?">?</button>
+            <button type="button" class="btn-ayuda-inline" data-abrir-ayuda="${serie?.esPropio ? "campos:indices-propios" : `indices:${escHtml(b.indiceId)}`}" aria-label="Guía de índices" title="¿Qué indica cada índice y dónde se usa?">?</button>
           </div>
         </div>
         ${bloqueChipsIndice}
@@ -1467,11 +1571,50 @@ function renderComparativa(contrato, crono, hoy) {
       </tr>`;
   }).join("");
 
+  const filasDivergentes = [...comparativas]
+    .sort((a, b) => b.diferenciaTotalPorcentual.toNumber() - a.diferenciaTotalPorcentual.toNumber())
+    .map((comp) => {
+      const difPctNum = comp.diferenciaTotalPorcentual.toNumber() * 100;
+      const anchoPct = Math.abs(difPctNum) < 0.005
+        ? 0
+        : Math.min(50, Math.max(2, (Math.abs(difPctNum) / escalaDesvioPct) * 50));
+      const esGano = comp.resultadoTotal === ResultadoRelativo.GANO;
+      const esPerdio = comp.resultadoTotal === ResultadoRelativo.PERDIO;
+      const clsTxt = esGano ? "texto-gano" : esPerdio ? "texto-perdio" : "";
+      const clsBarra = esGano ? "gano" : esPerdio ? "perdio" : "";
+      const esPropioAlt = Boolean(comp.cronogramaAlternativo.indice?.esPropio);
+      return `
+        <div class="desvio-bloque" style="cursor:pointer;padding:6px 0;border-bottom:1px solid var(--grilla-suave)" data-sel-tabla="${escHtml(comp.indiceAlternativoId)}">
+          <div class="fila-entre" style="gap:8px;flex-wrap:wrap">
+            <strong style="font-size:13px">${escHtml(comp.indiceAlternativoNombre)}${esPropioAlt ? ` <span class="badge badge-propio">Propio</span>` : ""}</strong>
+            <span class="${clsTxt}" style="font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums">
+              ${escHtml(formatoDiferenciaPct(comp.diferenciaTotalPorcentual))} (${escHtml(formatoDiferenciaPesos(comp.diferenciaTotalPesos))})
+            </span>
+          </div>
+          <div class="desvio-pista" role="img" aria-label="${escHtml(comp.indiceAlternativoNombre)} ${escHtml(formatoDiferenciaPct(comp.diferenciaTotalPorcentual))} vs pactado">
+            <span class="desvio-centro"></span>
+            ${anchoPct > 0 ? `<span class="desvio-barra ${clsBarra}" style="width:${anchoPct.toFixed(2)}%"></span>` : ""}
+          </div>
+        </div>`;
+    }).join("");
+  const escFmt = escalaDesvioPct.toFixed(1).replace(".", ",");
+
   return `
     <section class="tarjeta">
       <h3 class="titulo-card">Índices alternativos</h3>
       <p class="subtexto">Compará tu contrato pactado (${escHtml(crono.indice.nombre)}) contra otros índices en paralelo.</p>
       ${bloqueChips}
+    </section>
+
+    <section class="tarjeta">
+      <h3 class="titulo-card">Barras divergentes vs. ${escHtml(crono.indice.nombre)} (0%)</h3>
+      <p class="subtexto" style="margin-bottom:8px">Referencia total pactada: <strong>${escHtml(formatoPesos(crono.totalActualizado))}</strong> · Derecha = ganaste · Izquierda = perdiste.</p>
+      ${filasDivergentes}
+      <div class="desvio-escala" style="margin-top:6px">
+        <span>−${escFmt}%</span>
+        <span>0% (pactado)</span>
+        <span>+${escFmt}%</span>
+      </div>
     </section>
 
     <section class="tarjeta">
@@ -1519,6 +1662,7 @@ function renderPantallaPropios() {
           Cargá hasta <strong>${MAX_INDICES_PROPIOS} índices propios mensuales</strong> (por nivel acumulado o por % mensual compuesto),
           opcionalmente empalmados desde IPC, UVA, ICL o cualquier índice oficial para proyectar contratos futuros o comparar escenarios.
         </p>
+        <button type="button" class="btn-secundario" data-abrir-ayuda="campos:indices-propios">Ver guía paso a paso</button>
         <button type="button" class="btn-primario" data-accion="nuevo-propio">Crear mi primer índice propio</button>
       </section>`
     : lista.map((p) => {
@@ -1556,7 +1700,7 @@ function renderPantallaPropios() {
     <div class="fila-entre" style="flex-wrap:wrap;gap:8px">
       <div>
         <h2 class="titulo-sec">Índices propios</h2>
-        <p class="subtexto">Guardados solo en tu dispositivo (${lista.length} / ${MAX_INDICES_PROPIOS}). Se incluyen al exportar cartera.</p>
+        <p class="subtexto">Guardados solo en tu dispositivo (${lista.length} / ${MAX_INDICES_PROPIOS}). Se incluyen al exportar cartera. <button type="button" class="aviso-btn" style="padding:0;font-size:inherit;color:var(--violeta);text-decoration:underline" data-abrir-ayuda="campos:indices-propios">Ver guía paso a paso</button></p>
       </div>
       <button type="button" class="btn-mini primario" data-accion="nuevo-propio" ${lleno ? "disabled" : ""}>
         ${lleno ? `Límite alcanzado (${MAX_INDICES_PROPIOS}/${MAX_INDICES_PROPIOS})` : "+ Crear índice propio"}
@@ -1669,6 +1813,9 @@ function renderPantallaDatos() {
       <a class="enlace-oficial" href="${FUENTES_CONTRATOS.POLITICA_PRIVACIDAD}" target="_blank" rel="noopener noreferrer">
         Ver Política de privacidad completa (sicheslabs.com)
       </a>
+      <a class="enlace-oficial" href="https://sicheslabs.com/" target="_blank" rel="noopener noreferrer">
+        Visitar Siches Labs (sicheslabs.com)
+      </a>
     </section>
 
     <p class="subtexto">
@@ -1753,6 +1900,17 @@ function renderModal() {
             <div class="ayuda-etiqueta">Dónde tiene mayor uso</div>
             <p class="ayuda-bloque">${escHtml(ind.mayorUso)}</p>
           </div>
+          ${ind.id === "indices-propios" ? `
+            <div style="margin-top:8px">
+              ${repo.indicesPropios.length > 0 ? `
+                <div class="ayuda-etiqueta">Tus índices cargados (${repo.indicesPropios.length} / ${MAX_INDICES_PROPIOS})</div>
+                <ul class="subtexto" style="margin:4px 0 8px;padding-left:18px;font-size:12.5px;color:var(--texto)">
+                  ${repo.indicesPropios.map((p) => `<li><strong>${escHtml(p.nombreCorto || p.id)}</strong>${p.descripcion ? ` · ${escHtml(p.descripcion)}` : ""} <span class="subtexto">(${p.modoCarga === ModoCargaIndicePropio.PCT_MENSUAL ? "% mensual compuesto" : "Nivel acumulado"})</span></li>`).join("")}
+                </ul>
+              ` : `<p class="subtexto" style="margin:4px 0 8px;font-size:12.5px">Todavía no cargaste índices propios.</p>`}
+              <button type="button" class="aviso-btn" style="padding:0;font-size:12.5px;color:var(--violeta);text-decoration:underline" data-abrir-ayuda="campos:indices-propios">Ver guía paso a paso</button>
+            </div>
+          ` : ""}
         </article>`).join("");
     }
 
@@ -1891,6 +2049,17 @@ function renderModal() {
         </div>
         <div class="informe-body">
           <div class="informe-hoja">
+            <details class="tarjeta" style="padding:10px 14px">
+              <summary style="cursor:pointer;font-weight:600;font-size:13.5px;color:var(--violeta)">¿Cómo cargar un índice propio? Ver guía paso a paso</summary>
+              <ol class="subtexto" style="margin:8px 0 0;padding-left:18px;line-height:1.5;font-size:12.5px">
+                <li><strong>Nombre y descripción:</strong> elegí un nombre corto (ej. <em>INF-PROY</em>) y una descripción opcional.</li>
+                <li><strong>Modo de carga:</strong> usá <em>% mensual compuesto</em> para proyectar variaciones mensuales (la app acumula el nivel) o <em>Nivel acumulado</em> si ya tenés la serie.</li>
+                <li><strong>Empalme opcional:</strong> copiá los últimos meses de un índice oficial para seguir proyectando sin saltos.</li>
+                <li><strong>Carga rápida:</strong> sumá meses de a uno, autocompletá un valor repetido o usá <em>Desde % anual → Calcular % mensual</em>.</li>
+                <li><strong>Pegar desde Excel/CSV:</strong> pegá dos columnas (<code>AAAA-MM</code> y valor) para cargar varios meses juntos.</li>
+                <li><strong>Guardá y usalo:</strong> al guardar queda disponible en tus contratos y se incluye en el respaldo <code>.json</code>.</li>
+              </ol>
+            </details>
             <section class="tarjeta">
               <div class="grid-dos">
                 <div class="campo">
@@ -2689,6 +2858,14 @@ function enlazarEventosModal(contrato = null) {
     });
   });
 
+  $modalRoot.querySelectorAll("[data-abrir-ayuda]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const [tab, tema] = String(btn.dataset.abrirAyuda || "campos").split(":");
+      abrirAyuda(tab || "campos", tema || null);
+    });
+  });
+
   $modalRoot.querySelector("[data-accion='confirmar-descartar']")?.addEventListener("click", () => {
     ejecutarDestinoSalida(estado.modal.destino);
   });
@@ -3240,6 +3417,15 @@ $btnVolver.addEventListener("click", () => {
   } else {
     volverLista();
   }
+});
+
+$logo?.addEventListener("click", () => {
+  if (estado.vista === "formulario" && hayCambiosEnFormulario()) {
+    solicitarSalirDeFormulario("lista");
+    return;
+  }
+  estado.tab = "contratos";
+  volverLista();
 });
 
 $fab.addEventListener("click", () => abrirFormulario(null));
