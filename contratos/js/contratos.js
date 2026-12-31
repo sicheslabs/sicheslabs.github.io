@@ -779,6 +779,34 @@ export function formatearMontoEnVivo(texto) {
   return tieneComa ? `${entConMiles},${frac}` : entConMiles;
 }
 
+/**
+ * Pasa un monto pegado a formato argentino (coma decimal, sin miles), venga con punto o coma decimal:
+ * "1200000.50" -> "1200000,50", "1,200,000.50" -> "1200000,50", "1.200.000" -> "1200000".
+ */
+export function normalizarMontoPegado(texto) {
+  const limpio = String(texto ?? "").replace(/[^\d.,]/g, "").replace(/^\.+|\.+$/g, "");
+  const puntos = limpio.split(".").length - 1;
+  const comas = limpio.split(",").length - 1;
+  let decimal = "";
+  if (puntos && comas) decimal = limpio.lastIndexOf(",") > limpio.lastIndexOf(".") ? "," : ".";
+  else if (comas === 1) decimal = ",";
+  else if (puntos === 1 && !/^\d{1,3}\.\d{3}$/.test(limpio)) decimal = ".";
+  if (!decimal) return limpio.replace(/[.,]/g, "");
+  const corte = limpio.lastIndexOf(decimal);
+  return `${limpio.slice(0, corte).replace(/[.,]/g, "")},${limpio.slice(corte + 1)}`;
+}
+
+/**
+ * Resuelve un punto escrito a mano. Si después quedaron uno o dos dígitos era un decimal ("1200000.50");
+ * si quedaron más, separaba miles ("1.200"). digitosAntes: cuántos dígitos había al escribir el último punto.
+ */
+export function resolverPuntoEscrito(texto, digitosAntes) {
+  const digitos = String(texto ?? "").replace(/\./g, "");
+  const despues = digitos.length - digitosAntes;
+  if (!digitosAntes || digitos.includes(",") || despues < 1 || despues > 2) return texto;
+  return formatearMontoEnVivo(`${digitos.slice(0, digitosAntes)},${digitos.slice(digitosAntes)}`);
+}
+
 export function validarBorradorContrato(borrador, catalogo, fechaReferencia = hoyArgentina()) {
   const errores = {};
   if (!borrador.nombre || !borrador.nombre.trim()) {

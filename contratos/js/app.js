@@ -31,6 +31,8 @@ import {
   formatoNumero,
   formatoPesos,
   formatearMontoEnVivo,
+  normalizarMontoPegado,
+  resolverPuntoEscrito,
   hoyArgentina,
   liquidarContrato,
   parsearMontoEntrada,
@@ -320,6 +322,33 @@ function aplicarFormatoMontoEnInput(inputEl, onNuevoValor) {
   } catch {
     // Algunos inputs móviles no permiten setSelectionRange
   }
+}
+
+/** Conecta un campo de monto: miles en vivo, y punto decimal tanto al pegar como al escribir. */
+function enlazarCampoMonto(inputEl, onNuevoValor) {
+  if (!inputEl) return;
+  let digitosAntesDelPunto = 0;
+  inputEl.addEventListener("input", (e) => {
+    const alFinal = inputEl.selectionStart === inputEl.value.length;
+    if (e.data === "." && alFinal) digitosAntesDelPunto = inputEl.value.replace(/\D/g, "").length;
+    else if (inputEl.value.replace(/\D/g, "").length < digitosAntesDelPunto) digitosAntesDelPunto = 0;
+    aplicarFormatoMontoEnInput(inputEl, onNuevoValor);
+  });
+  inputEl.addEventListener("paste", (e) => {
+    const pegado = e.clipboardData?.getData("text");
+    if (!pegado) return;
+    e.preventDefault();
+    digitosAntesDelPunto = 0;
+    inputEl.setRangeText(normalizarMontoPegado(pegado), inputEl.selectionStart, inputEl.selectionEnd, "end");
+    aplicarFormatoMontoEnInput(inputEl, onNuevoValor);
+  });
+  inputEl.addEventListener("change", () => {
+    const resuelto = resolverPuntoEscrito(inputEl.value, digitosAntesDelPunto);
+    digitosAntesDelPunto = 0;
+    if (resuelto === inputEl.value) return;
+    inputEl.value = resuelto;
+    onNuevoValor(resuelto);
+  });
 }
 
 // --- Badges ---
@@ -1133,7 +1162,7 @@ function renderPantallaDatos() {
     </section>
 
     <p class="subtexto">
-      Versión Web / PWA 1.3.0 · Siches Labs · Tipografías Inter y Space Grotesk (licencia SIL Open Font License 1.1).
+      Versión Web / PWA 1.3.1 · Siches Labs · Tipografías Inter y Space Grotesk (licencia SIL Open Font License 1.1).
       En iPhone podés instalarla desde Safari tocando Compartir → «Agregar a inicio».
     </p>`;
 }
@@ -1566,11 +1595,9 @@ function enlazarEventosContenido() {
       });
     };
     syncText("#f-nombre", "nombre");
-    form.querySelector("#f-monto")?.addEventListener("input", (e) => {
-      aplicarFormatoMontoEnInput(e.target, (val) => {
-        estado.borrador.montoTotal = val;
-        renderTopbar();
-      });
+    enlazarCampoMonto(form.querySelector("#f-monto"), (val) => {
+      estado.borrador.montoTotal = val;
+      renderTopbar();
     });
     syncText("#f-cuotas", "cantidadCuotas");
     syncText("#f-meses-rez", "mesesRezago");
@@ -1780,11 +1807,9 @@ function enlazarEventosModal(contrato = null) {
     });
   });
 
-  $modalRoot.querySelector("#m-real-input")?.addEventListener("input", (e) => {
-    aplicarFormatoMontoEnInput(e.target, (val) => {
-      estado.modal.montoTxt = val;
-      estado.modal.error = null;
-    });
+  enlazarCampoMonto($modalRoot.querySelector("#m-real-input"), (val) => {
+    estado.modal.montoTxt = val;
+    estado.modal.error = null;
   });
 
   $modalRoot.querySelector("#m-nota-input")?.addEventListener("input", (e) => {
