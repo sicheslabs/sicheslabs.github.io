@@ -1,5 +1,5 @@
-const CACHE_SHELL = "contratos-shell-v8";
-const CACHE_ASSETS = "contratos-assets-v8";
+const CACHE_SHELL = "contratos-shell-v9";
+const CACHE_ASSETS = "contratos-assets-v9";
 
 const RECURSOS_PRECACHE = [
   "./",
@@ -30,7 +30,7 @@ const ASSETS_ESTATICOS = [
 self.addEventListener("install", (event) => {
   event.waitUntil(
     Promise.all([
-      caches.open(CACHE_SHELL).then((c) => c.addAll(RECURSOS_PRECACHE)),
+      caches.open(CACHE_SHELL).then((c) => c.addAll(RECURSOS_PRECACHE.map((u) => new Request(u, { cache: "reload" })))),
       caches.open(CACHE_ASSETS).then((c) => c.addAll(ASSETS_ESTATICOS)),
     ]).then(() => self.skipWaiting()),
   );
@@ -77,9 +77,10 @@ self.addEventListener("fetch", (event) => {
   }
 
   // HTML, CSS, JS y respaldo local: network-first para ver cambios al instante al recargar,
-  // con fallback automático a caché cuando no hay conexión.
+  // con fallback automático a caché cuando no hay conexión. «no-cache» consulta siempre al servidor:
+  // sin eso, el navegador reutiliza durante 10 minutos los archivos de la versión anterior.
   event.respondWith(
-    fetch(req)
+    fetch(req, { cache: "no-cache" })
       .then((res) => {
         if (res && res.ok) {
           const copia = res.clone();

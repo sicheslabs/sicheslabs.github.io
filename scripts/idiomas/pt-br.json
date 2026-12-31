@@ -29,7 +29,7 @@
   "privacidad": "/pt-br/politica-de-privacidade.html"
  },
  "en_espanol": "Em espanhol",
- "aviso_apps": "A calculadora na web, os dados mensais e o Cronosimple estão em português. O aplicativo para Android, por enquanto, está somente em espanhol.",
+ "aviso_apps": "A calculadora na web, os dados mensais e o Cronosimple estão em português. O aplicativo para Android e o Contratos al Día, por enquanto, estão somente em espanhol.",
  "privacidad_vieja": "A política em espanhol foi atualizada depois desta tradução. Consulte a versão em espanhol.",
  "no_encontrada": "Não encontramos esta página.",
  "ir_al_inicio": "Ir para a página inicial em português",
@@ -355,6 +355,8 @@
   "La misma calculadora en tu teléfono, con los datos guardados para usarla sin conexión y actualización automática.": "A mesma calculadora no seu celular, com os dados salvos para usar sem conexão e atualização automática.",
   "Armá cronogramas Gantt fáciles: tareas con vínculos, calendario laboral con feriados, ruta crítica e informes. Funciona en el navegador, sin instalar nada, en Windows, Mac, Linux y Chromebook. En el celular podés abrir, consultar y compartir tus cronogramas; para crearlos o editarlos, usá la computadora.": "Monte cronogramas de Gantt com facilidade: tarefas vinculadas, calendário de trabalho com feriados, caminho crítico e relatórios. Funciona no navegador, sem instalar nada, no Windows, Mac, Linux e Chromebook. No celular, você pode abrir, consultar e compartilhar seus cronogramas; para criar ou editar, use o computador.",
   "Abrir Cronosimple": "Abrir o Cronosimple",
+  "Actualizá contratos, alquileres y cuotas por IPC, UVA, ICL, CER, dólar y otros índices oficiales, y compará el resultado entre índices. Armá el cronograma de cobros a mano o importalo de Excel, y descargá el informe en PDF. Tus contratos se guardan solo en tu dispositivo.": "Atualize contratos, aluguéis e parcelas pelo IPC da Argentina, UVA, ICL, CER, dólar e outros índices oficiais, e compare o resultado entre os índices. Monte o cronograma de recebimentos à mão ou importe do Excel, e baixe o relatório em PDF. Seus contratos ficam guardados somente no seu dispositivo.",
+  "Abrir Contratos al Día": "Abrir o Contratos al Día",
   "Cómo trabajamos": "Como trabalhamos",
   "Datos oficiales": "Dados oficiais",
   "Usamos fuentes públicas y documentadas, como el INDEC y el Banco Central, y decimos siempre de dónde sale cada número.": "Usamos fontes públicas e documentadas, como o INDEC e o Banco Central da Argentina, e sempre dizemos de onde vem cada número.",
