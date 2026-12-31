@@ -11,11 +11,18 @@ import {
   noRetrocedeCatalogo,
   validarCatalogoRemoto,
 } from "./contratos.js";
+import {
+  construirCatalogoEfectivo,
+  quitarIndicePropioDeComparaciones,
+  validarLimiteIndicesPropios,
+  verificarBorradoIndicePropio,
+} from "./indices-propios.js";
 
 export const URL_INDICES_REMOTO = "https://sicheslabs.com/datos/indices-contratos.json";
 export const URL_INDICES_LOCAL = "./datos/indices-contratos.json";
 
 const KEY_CONTRATOS = "sicheslabs_contratos_lista_v1";
+const KEY_INDICES_PROPIOS = "sicheslabs_contratos_indices_propios_v1";
 const KEY_INDICES_CACHE = "sicheslabs_contratos_indices_v1";
 const KEY_ULTIMA_CONSULTA = "sicheslabs_contratos_ultima_consulta_v1";
 const KEY_ULTIMO_ERROR = "sicheslabs_contratos_ultimo_error_v1";
@@ -32,8 +39,10 @@ export class RepositorioWeb {
   constructor(storage = globalThis.localStorage) {
     this.storage = storage;
     this.respaldo = null;
+    this.catalogoOficial = null;
     this.catalogo = null;
     this.contratos = this.cargarContratosLocales();
+    this.indicesPropios = this.cargarIndicesPropiosLocales();
     const ultimoOk = Number(this._getItem(KEY_ULTIMA_CONSULTA) || "0");
     const ultimoError = this._getItem(KEY_ULTIMO_ERROR);
     this.estadoActualizacion = {
@@ -88,8 +97,57 @@ export class RepositorioWeb {
     }
   }
 
+  cargarIndicesPropiosLocales() {
+    const raw = this._getItem(KEY_INDICES_PROPIOS);
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
   persistirContratos() {
     this._setItem(KEY_CONTRATOS, JSON.stringify(this.contratos));
+  }
+
+  persistirIndicesPropios() {
+    this._setItem(KEY_INDICES_PROPIOS, JSON.stringify(this.indicesPropios));
+  }
+
+  reconstruirCatalogoEfectivo() {
+    if (!this.catalogoOficial) return;
+    this.catalogo = construirCatalogoEfectivo(this.catalogoOficial, this.indicesPropios);
+  }
+
+  guardarIndicePropio(indice) {
+    const idx = this.indicesPropios.findIndex((p) => p.id === indice.id);
+    if (idx < 0) {
+      const check = validarLimiteIndicesPropios(this.indicesPropios, null);
+      if (!check.ok) return { ok: false, mensaje: check.mensaje };
+      this.indicesPropios = [...this.indicesPropios, indice];
+    } else {
+      this.indicesPropios = this.indicesPropios.map((p, i) => (i === idx ? indice : p));
+    }
+    this.persistirIndicesPropios();
+    this.reconstruirCatalogoEfectivo();
+    this.notificar();
+    return { ok: true };
+  }
+
+  eliminarIndicePropio(indiceId) {
+    const check = verificarBorradoIndicePropio(indiceId, this.contratos);
+    if (!check.puedeBorrar) return { ok: false, mensaje: check.mensaje, check };
+    if (check.contratosComparados.length > 0) {
+      this.contratos = quitarIndicePropioDeComparaciones(indiceId, this.contratos);
+      this.persistirContratos();
+    }
+    this.indicesPropios = this.indicesPropios.filter((p) => p.id !== indiceId);
+    this.persistirIndicesPropios();
+    this.reconstruirCatalogoEfectivo();
+    this.notificar();
+    return { ok: true, limpiados: check.contratosComparados.length };
   }
 
   guardarContrato(contrato) {
@@ -109,9 +167,14 @@ export class RepositorioWeb {
     this.notificar();
   }
 
-  reemplazarCartera(nuevaLista) {
+  reemplazarCartera(nuevaLista, nuevosIndicesPropios = null) {
     this.contratos = [...nuevaLista];
     this.persistirContratos();
+    if (Array.isArray(nuevosIndicesPropios)) {
+      this.indicesPropios = [...nuevosIndicesPropios];
+      this.persistirIndicesPropios();
+      this.reconstruirCatalogoEfectivo();
+    }
     this.notificar();
   }
 
@@ -124,13 +187,14 @@ export class RepositorioWeb {
     if (!respaldo) throw new Error("El respaldo local indices-contratos.json no es válido.");
 
     this.respaldo = respaldo;
-    this.catalogo = respaldo;
+    this.catalogoOficial = respaldo;
 
     const cacheTexto = this._getItem(KEY_INDICES_CACHE);
     if (cacheTexto) {
       const cacheValido = validarCatalogoRemoto(cacheTexto, respaldo);
-      if (cacheValido) this.catalogo = cacheValido;
+      if (cacheValido) this.catalogoOficial = cacheValido;
     }
+    this.reconstruirCatalogoEfectivo();
     this.notificar();
   }
 
@@ -191,9 +255,10 @@ export class RepositorioWeb {
         return false;
       }
 
-      if (noRetrocedeCatalogo(nuevo, this.catalogo)) {
+      if (noRetrocedeCatalogo(nuevo, this.catalogoOficial)) {
         this._setItem(KEY_INDICES_CACHE, texto);
-        this.catalogo = nuevo;
+        this.catalogoOficial = nuevo;
+        this.reconstruirCatalogoEfectivo();
       }
 
       const ahora = Date.now();

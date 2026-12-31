@@ -1,5 +1,5 @@
-const CACHE_SHELL = "contratos-shell-v10";
-const CACHE_ASSETS = "contratos-assets-v10";
+const CACHE_SHELL = "contratos-shell-v13";
+const CACHE_ASSETS = "contratos-assets-v13";
 
 const RECURSOS_PRECACHE = [
   "./",
@@ -7,10 +7,12 @@ const RECURSOS_PRECACHE = [
   "./styles.css",
   "./manifest.webmanifest",
   "./js/decimal.js",
+  "./js/indices-propios.js",
   "./js/contratos.js",
   "./js/xlsx-lector.js",
   "./js/importar-cronograma.js",
   "./js/ayuda.js",
+  "./js/calendario.js",
   "./js/informe.js",
   "./js/repositorio.js",
   "./js/app.js",
