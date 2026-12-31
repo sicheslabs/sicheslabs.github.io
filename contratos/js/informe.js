@@ -95,6 +95,8 @@ export function armarInformeContrato(
     `Índice: ${crono.indice.nombre} (${rezagoTxt})`;
 
   const prox = crono.proximaCuota;
+  const proxPagada = prox ? estadoDeCuota(prox, fechaReferencia).id === "PAGADA" : false;
+  const mostrarEstimadaProx = Boolean(prox?.esEstimada) && !proxPagada;
   const nombreProx = prox && (prox.codigo || prox.etiqueta)
     ? `${prox.codigo ? `${prox.codigo} · ` : ""}${prox.etiqueta || `Hito ${prox.numero}`}`
     : (prox ? `Cuota ${prox.numero} de ${crono.cuotas.length}` : "");
@@ -105,10 +107,11 @@ export function armarInformeContrato(
         detalle:
           `Vencimiento: ${fechaCorta(prox.fecha)} · Factor ×${formatoNumero(prox.coeficiente, 4)} ` +
           `(${formatoDiferenciaPct(prox.variacionAcumulada)}) · Índice usado: ${formatoClaveIndice(prox.lecturaIndice.claveAplicada)}` +
-          (prox.esEstimada ? " · Fecha estimada" : "") +
+          (mostrarEstimadaProx ? " · Fecha estimada" : "") +
           (prox.esProvisoria ? " · Provisoria (último dato oficial disponible)" : ""),
         esProvisoria: prox.esProvisoria,
         esEstimada: Boolean(prox.esEstimada),
+        mostrarFechaEstimada: mostrarEstimadaProx,
       }
     : {
         titulo: `Contrato finalizado (${crono.cuotas.length} cuotas)`,
@@ -116,6 +119,7 @@ export function armarInformeContrato(
         detalle: `Última cuota vencida el ${fechaCorta(crono.cuotas[crono.cuotas.length - 1].fecha)} (${formatoPesos(crono.cuotas[crono.cuotas.length - 1].montoActualizado)}).`,
         esProvisoria: crono.tieneCuotasProvisorias,
         esEstimada: false,
+        mostrarFechaEstimada: false,
       };
 
   const cuotaRef = prox || crono.cuotas[crono.cuotas.length - 1];
@@ -145,8 +149,10 @@ export function armarInformeContrato(
   ];
 
   const cronograma = crono.cuotas.map((c) => {
+    const est = estadoDeCuota(c, fechaReferencia);
     const desvio = c.desvioDiasBaseline || 0;
     const desvioTexto = desvio !== 0 ? `${desvio > 0 ? "+" : "\u2212"}${Math.abs(desvio)} d vs. baseline` : "";
+    const esEstimada = Boolean(c.esEstimada);
     return {
       numero: c.numero,
       id: c.id,
@@ -156,20 +162,27 @@ export function armarInformeContrato(
       fechaBaseline: c.fechaBaseline ? fechaCorta(c.fechaBaseline) : null,
       desvioDiasBaseline: desvio,
       desvioTexto,
-      esEstimada: Boolean(c.esEstimada),
+      esEstimada,
+      mostrarFechaEstimada: esEstimada && est.id !== "PAGADA",
       indiceAplicado: formatoClaveIndice(c.lecturaIndice.claveAplicada),
       factor: `×${formatoNumero(c.coeficiente, 4)}`,
       montoBase: formatoPesos(c.montoBase),
       montoActualizado: formatoPesos(c.montoActualizado),
       montoFacturadoReal: c.montoFacturadoReal ? formatoPesos(c.montoFacturadoReal) : null,
       nota: c.nota || "",
-      estado: estadoDeCuota(c, fechaReferencia).etiqueta,
+      estadoId: est.id,
+      estado: est.etiqueta,
       esProvisoria: c.esProvisoria,
     };
   });
 
+  const escalaDesvioPct = calcularEscalaDesvio(
+    comparativasOk.map((comp) => comp.diferenciaTotalPorcentual.toNumber() * 100),
+  );
+
   const comparativas = comparativasOk.map((comp) => {
     const maxTotal = Math.max(comp.totalPactado.toNumber(), comp.totalAlternativo.toNumber(), 1);
+    const difPctNum = comp.diferenciaTotalPorcentual.toNumber() * 100;
     const verbo = comp.resultadoTotal === ResultadoRelativo.GANO
       ? "Ganaste"
       : comp.resultadoTotal === ResultadoRelativo.PERDIO
@@ -179,20 +192,37 @@ export function armarInformeContrato(
       ? `Contra ${comp.indiceAlternativoNombre} el acumulado dio el mismo resultado.`
       : `${verbo} ${formatoDiferenciaPesos(comp.diferenciaTotalPesos)} (${formatoDiferenciaPct(comp.diferenciaTotalPorcentual)}) en el total acumulado frente a ${comp.indiceAlternativoNombre}.`;
 
+    const anchoDesvioMitadPct = Math.abs(difPctNum) < 0.005
+      ? 0
+      : Math.min(50, Math.max(2, (Math.abs(difPctNum) / escalaDesvioPct) * 50));
+
     return {
       indiceId: comp.indiceAlternativoId,
       indiceNombre: comp.indiceAlternativoNombre,
+      totalPactado: formatoPesos(comp.totalPactado),
       totalAlternativo: formatoPesos(comp.totalAlternativo),
       diferenciaPesos: formatoDiferenciaPesos(comp.diferenciaTotalPesos),
       diferenciaPct: formatoDiferenciaPct(comp.diferenciaTotalPorcentual),
+      diferenciaPctNum: difPctNum,
+      escalaDesvioPct,
+      anchoDesvioMitadPct,
       resultado: comp.resultadoTotal,
       frase,
       fraccionPactado: Math.min(1, Math.max(0.02, comp.totalPactado.toNumber() / maxTotal)),
       fraccionAlternativo: Math.min(1, Math.max(0.02, comp.totalAlternativo.toNumber() / maxTotal)),
       montosPorCuota: comp.cronogramaAlternativo.cuotas.map((c) => c.montoActualizado.toNumber()),
+      variacionesPorCuota: comp.cronogramaAlternativo.cuotas.map((c) => c.variacionAcumulada.toNumber() * 100),
+      acumuladosPorCuota: comp.cuotas.map((c) => c.acumuladoAlternativo.toNumber()),
       tieneProvisorias: comp.tieneCuotasProvisorias,
     };
   });
+
+  let acumPactado = 0;
+  const acumuladosPactadoPorCuota = crono.cuotas.map((c) => {
+    acumPactado += c.montoActualizado.toNumber();
+    return Number(acumPactado.toFixed(2));
+  });
+  const variacionesPactadoPorCuota = crono.cuotas.map((c) => c.variacionAcumulada.toNumber() * 100);
 
   const notas = [];
   if (crono.tieneCuotasProvisorias) {
@@ -220,6 +250,8 @@ export function armarInformeContrato(
   return {
     titulo: "Informe de contrato",
     nombreContrato: contrato.nombre?.trim() || "Contrato sin nombre",
+    esPersonalizado,
+    modoGraficoDefecto: esPersonalizado ? "porcentaje" : "pesos",
     emitido,
     meta,
     indicePactadoNombre: crono.indice.nombre,
@@ -228,11 +260,26 @@ export function armarInformeContrato(
     cronograma,
     etiquetasCuotas: crono.cuotas.map((c) => c.codigo || `C${c.numero}`),
     montosPactadosPorCuota: crono.cuotas.map((c) => c.montoActualizado.toNumber()),
+    variacionesPactadoPorCuota,
+    acumuladosPactadoPorCuota,
+    escalaDesvioPct,
     comparativas,
     tieneProvisorias: crono.tieneCuotasProvisorias,
     notas,
     fuentes,
   };
+}
+
+/** Calcula una escala simétrica limpia (±%) para barras divergentes de desvío. */
+export function calcularEscalaDesvio(porcentajes) {
+  const maxAbs = (porcentajes || []).reduce((m, v) => Math.max(m, Math.abs(Number(v) || 0)), 0);
+  if (maxAbs <= 0) return 5;
+  const objetivo = maxAbs * 1.15;
+  const escalones = [1, 2, 3, 5, 10, 15, 20, 25, 30, 40, 50, 75, 100];
+  for (const s of escalones) {
+    if (objetivo <= s) return s;
+  }
+  return Math.ceil(objetivo / 25) * 25;
 }
 
 // --- Gráficos SVG (interpolación cúbica monótona, 1:1 con InformeContrato.kt) ---
@@ -283,28 +330,83 @@ export function trazoMonotono(xs, ys) {
   return d;
 }
 
+function formatoEjePct(valorPct) {
+  const redondeado = Math.abs(valorPct) < 0.05 ? 0 : valorPct;
+  const txt = formatoNumero(Decimal.parse(Math.abs(redondeado).toFixed(1)), 1);
+  return redondeado < 0 ? `\u2212${txt}%` : `+${txt}%`;
+}
+
+function formatoEjePesos(valor, usarCompactoMillones) {
+  if (usarCompactoMillones) {
+    const enMillones = valor / 1_000_000;
+    const decs = Math.abs(enMillones) >= 100 ? 0 : 1;
+    return `$ ${formatoNumero(Decimal.parse(enMillones.toFixed(decs)), decs)} M`;
+  }
+  return formatoPesos(Decimal.parse(valor.toFixed(2)));
+}
+
 /** Genera el gráfico SVG de curvas comparativas usado tanto en Detalle como en el Informe imprimible. */
-export function svgCurvasComparativa(etiquetas, seriePactada, seriesAlternativas) {
+export function svgCurvasComparativa(etiquetas, seriePactada, seriesAlternativas, opciones = {}) {
   const n = etiquetas.length;
   if (n === 0) return "";
+  const modo = opciones.modo || "pesos"; // "porcentaje" | "acumulado" | "pesos"
+  const esPct = modo === "porcentaje";
   const w = 640;
-  const hh = 220;
-  const izq = 82;
+  const hh = 224;
   const der = 14;
   const arr = 14;
   const aba = 28;
 
   const todos = [...seriePactada.valores, ...seriesAlternativas.flatMap((s) => s.valores)];
-  const minV = Math.max(0, Math.min(...todos)) * 0.92;
-  const maxV = Math.max(Math.max(...todos) * 1.05, minV + 1);
+  const rawMin = Math.min(...todos);
+  const rawMax = Math.max(...todos);
+
+  let minV;
+  let maxV;
+  if (esPct) {
+    const piso = Math.min(0, rawMin);
+    const techo = Math.max(0, rawMax);
+    const span = Math.max(techo - piso, 1);
+    minV = piso < 0 ? piso - span * 0.08 : 0;
+    maxV = techo + span * 0.08;
+  } else if (modo === "acumulado") {
+    minV = 0;
+    maxV = Math.max(rawMax * 1.06, 1);
+  } else {
+    minV = Math.max(0, rawMin) * 0.92;
+    maxV = Math.max(rawMax * 1.05, minV + 1);
+  }
+
+  const usarCompactoMillones = !esPct && maxV >= 1_000_000;
+  const izq = esPct ? 58 : (usarCompactoMillones ? 72 : 84);
   const y = (v) => arr + ((maxV - v) / (maxV - minV)) * (hh - arr - aba);
   const x = (i) => (n === 1 ? (izq + w - der) / 2 : izq + (i * (w - izq - der)) / (n - 1));
 
-  let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${hh}" width="100%" role="img" aria-label="Evolución comparativa por cuota">`;
-  for (const v of [minV, (minV + maxV) / 2, maxV]) {
+  const ariaLabel = opciones.ariaLabel || (
+    esPct
+      ? "Variación acumulada en porcentaje respecto de la fecha base"
+      : modo === "acumulado"
+        ? "Evolución del total acumulado actualizado en pesos"
+        : "Evolución comparativa por cuota en pesos"
+  );
+
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${hh}" width="100%" role="img" aria-label="${escHtml(ariaLabel)}">`;
+
+  const span = maxV - minV;
+  const marcas = esPct
+    ? [minV, minV + span / 3, minV + (2 * span) / 3, maxV]
+    : [minV, (minV + maxV) / 2, maxV];
+
+  for (const v of marcas) {
     const yy = f1(y(v));
+    const etiquetaY = esPct ? formatoEjePct(v) : formatoEjePesos(v, usarCompactoMillones);
     svg += `<line x1="${f1(izq)}" x2="${f1(w - der)}" y1="${yy}" y2="${yy}" stroke="#E7E3F1" stroke-width="1"/>`;
-    svg += `<text x="${f1(izq - 6)}" y="${f1(y(v) + 4)}" font-size="10" text-anchor="end" fill="#5E5873">${escHtml(formatoPesos(Decimal.parse(v.toFixed(2))))}</text>`;
+    svg += `<text x="${f1(izq - 6)}" y="${f1(y(v) + 4)}" font-size="10" text-anchor="end" fill="#5E5873">${escHtml(etiquetaY)}</text>`;
+  }
+
+  if (esPct && minV < -0.01 && maxV > 0.01) {
+    const y0 = f1(y(0));
+    svg += `<line x1="${f1(izq)}" x2="${f1(w - der)}" y1="${y0}" y2="${y0}" stroke="#4B3F72" stroke-opacity="0.35" stroke-width="1.2" stroke-dasharray="4 3"/>`;
   }
 
   const xs = Array.from({ length: n }, (_, i) => x(i));
@@ -328,11 +430,50 @@ export function svgCurvasComparativa(etiquetas, seriePactada, seriesAlternativas
   }
 
   const ult = n - 1;
-  const indicesEje = [...new Set([0, Math.floor(ult / 2), ult])];
+  const indicesEje = n > 6
+    ? [...new Set([0, Math.round(ult * 0.25), Math.round(ult * 0.5), Math.round(ult * 0.75), ult])]
+    : [...new Set([0, Math.floor(ult / 2), ult])];
   for (const i of indicesEje) {
     const anc = i === 0 ? "start" : i === ult ? "end" : "middle";
     svg += `<text x="${f1(x(i))}" y="${f1(hh - 6)}" font-size="10.5" text-anchor="${anc}" fill="#5E5873">${escHtml(etiquetas[i])}</text>`;
   }
   svg += "</svg>";
   return svg;
+}
+
+/** Arma un nombre de archivo seguro para el PDF del informe incluyendo el nombre del contrato. */
+export function nombreArchivoInformePdf(nombreContrato, fechaIso = hoyArgentina()) {
+  const limpio = String(nombreContrato ?? "")
+    .replace(/[/\\:*?"<>|]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 80) || "Contrato";
+  const sufijoFecha = /^\d{4}-\d{2}-\d{2}$/.test(String(fechaIso || "")) ? ` (${fechaIso})` : "";
+  return `Informe - ${limpio}${sufijoFecha}`;
+}
+
+/** Construye el SVG comparativo directamente desde un modelo de informe en el modo elegido. */
+export function svgComparativaDesdeInforme(inf, modoSolicitado) {
+  if (!inf || !inf.comparativas || inf.comparativas.length === 0) return "";
+  const modo = modoSolicitado || inf.modoGraficoDefecto || (inf.esPersonalizado ? "porcentaje" : "pesos");
+  const valoresPactado = modo === "porcentaje"
+    ? inf.variacionesPactadoPorCuota
+    : modo === "acumulado"
+      ? inf.acumuladosPactadoPorCuota
+      : inf.montosPactadosPorCuota;
+  const seriesAlt = inf.comparativas.map((c, idx) => ({
+    nombre: c.indiceNombre,
+    color: colorIndiceComparativa(c.indiceId, idx),
+    valores: modo === "porcentaje"
+      ? c.variacionesPorCuota
+      : modo === "acumulado"
+        ? c.acumuladosPorCuota
+        : c.montosPorCuota,
+  }));
+  return svgCurvasComparativa(
+    inf.etiquetasCuotas,
+    { nombre: inf.indicePactadoNombre, valores: valoresPactado },
+    seriesAlt,
+    { modo },
+  );
 }

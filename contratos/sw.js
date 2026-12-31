@@ -1,5 +1,5 @@
-const CACHE_SHELL = "contratos-shell-v9";
-const CACHE_ASSETS = "contratos-assets-v9";
+const CACHE_SHELL = "contratos-shell-v10";
+const CACHE_ASSETS = "contratos-assets-v10";
 
 const RECURSOS_PRECACHE = [
   "./",
