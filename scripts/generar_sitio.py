@@ -16,7 +16,7 @@ Idiomas
   Para sumar un idioma: copiar en.json y privacidad.en.html con el código nuevo y traducirlos; agregar el código a
   IDIOMAS y su carpeta al «git add» de .github/workflows/actualizar-datos.yml; crear las imágenes para compartir
   recursos/img/og-siches-labs-<código>.png y og-inflacion-acumulada-<código>.png (1200 × 630).
-  La app de Android está solo en español, y la portada lo dice en los otros idiomas. Cronosimple se abre en el
+  La app de Android y Contratos al Día están solo en español, y la portada lo dice en los otros idiomas. Cronosimple se abre en el
   idioma de la página (/cronosimple/?idioma=en o pt-br). Si cambia
   la política de privacidad en español, las traducciones muestran un aviso hasta que se actualicen y se ponga en
   su primera línea la huella que informa el generador.
@@ -110,7 +110,8 @@ CATALOGOS = {"es": ES}
 
 def cargar_idiomas():
     """Lee scripts/idiomas/<código>.json y revisa que las traducciones conserven los datos entre llaves."""
-    guardadas = re.search(r"git add (.*)", leer(".github/workflows/actualizar-datos.yml")).group(1).split()
+    # El archivo tiene un «git add» por paso: se miran todos
+    guardadas = " ".join(re.findall(r"git add (.*)", leer(".github/workflows/actualizar-datos.yml"))).split()
     for c in IDIOMAS[1:]:
         cat = dict(json.loads(leer(f"scripts/idiomas/{c}.json")), codigo=c)
         for es, t in cat["textos"].items():
@@ -951,7 +952,7 @@ def pagina_inicio(s):
     titulo = tr("Siches Labs · Apps simples y útiles")
     desc = tr("Siches Labs crea aplicaciones simples y útiles para Android y la web. Probá gratis la calculadora "
               "de inflación acumulada con datos oficiales del INDEC.")
-    # Lo que todavía está solo en español (la app de Android) se avisa en las otras versiones.
+    # Lo que todavía está solo en español (la app de Android y Contratos al Día) se avisa en las otras versiones.
     # Cronosimple está en los tres idiomas: el enlace le pasa el de la página y él lo recuerda
     en_espanol = "" if IDIOMA is ES else " · " + IDIOMA["en_espanol"]
     crono = "/cronosimple/" if IDIOMA is ES else f"/cronosimple/?idioma={IDIOMA['codigo']}"
@@ -998,6 +999,12 @@ def pagina_inicio(s):
 <h3>Cronosimple</h3>
 <p>{tr("Armá cronogramas Gantt fáciles: tareas con vínculos, calendario laboral con feriados, ruta crítica e informes. Funciona en el navegador, sin instalar nada, en Windows, Mac, Linux y Chromebook. En el celular podés abrir, consultar y compartir tus cronogramas; para crearlos o editarlos, usá la computadora.")}</p>
 <a class="boton" href="{crono}">{tr("Abrir Cronosimple")}</a>
+</article>
+<article class="tarjeta">
+<span class="etiqueta web">{tr("Disponible en la web")}{en_espanol}</span>
+<h3 lang="es">Contratos al Día</h3>
+<p>{tr("Actualizá contratos, alquileres y cuotas por IPC, UVA, ICL, CER, dólar y otros índices oficiales, y compará el resultado entre índices. Armá el cronograma de cobros a mano o importalo de Excel, y descargá el informe en PDF. Tus contratos se guardan solo en tu dispositivo.")}</p>
+<a class="boton" href="/contratos/">{tr("Abrir Contratos al Día")}</a>
 </article>
 </div>
 </div>
@@ -1094,6 +1101,7 @@ def pagina_404():
 def sitemap(fecha_datos):
     urls = [("/", fecha_datos), ("/inflacion-acumulada/", fecha_datos),
             ("/inflacion-mensual/", fecha_datos), ("/cronosimple/", dt.date(2026, 12, 26)),
+            ("/contratos/", dt.date(2026, 12, 31)),
             ("/politica-de-privacidad.html", dt.date(2026, 12, 22))]
     for c in IDIOMAS[1:]:
         urls += [(CATALOGOS[c]["rutas"][k], fecha_datos) for k in ("inicio", "acumulada", "mensual")]

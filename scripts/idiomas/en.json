@@ -29,7 +29,7 @@
   "privacidad": "/en/privacy-policy.html"
  },
  "en_espanol": "In Spanish",
- "aviso_apps": "The web calculator, the monthly figures and Cronosimple are available in English. The Android app is only available in Spanish for now.",
+ "aviso_apps": "The web calculator, the monthly figures and Cronosimple are available in English. The Android app and Contratos al Día are only available in Spanish for now.",
  "privacidad_vieja": "The Spanish policy has been updated since this translation was made. Please check the Spanish version.",
  "no_encontrada": "We couldn’t find this page.",
  "ir_al_inicio": "Go to the home page in English",
@@ -355,6 +355,8 @@
   "La misma calculadora en tu teléfono, con los datos guardados para usarla sin conexión y actualización automática.": "The same calculator on your phone, with the data stored so you can use it offline, and automatic updates.",
   "Armá cronogramas Gantt fáciles: tareas con vínculos, calendario laboral con feriados, ruta crítica e informes. Funciona en el navegador, sin instalar nada, en Windows, Mac, Linux y Chromebook. En el celular podés abrir, consultar y compartir tus cronogramas; para crearlos o editarlos, usá la computadora.": "Build Gantt charts the easy way: linked tasks, a working calendar with public holidays, critical path and reports. It runs in your browser, with nothing to install, on Windows, Mac, Linux and Chromebook. On your phone you can open, view and share your schedules; to create or edit them, use a computer.",
   "Abrir Cronosimple": "Open Cronosimple",
+  "Actualizá contratos, alquileres y cuotas por IPC, UVA, ICL, CER, dólar y otros índices oficiales, y compará el resultado entre índices. Armá el cronograma de cobros a mano o importalo de Excel, y descargá el informe en PDF. Tus contratos se guardan solo en tu dispositivo.": "Adjust contracts, rents and instalments by Argentina’s CPI (IPC), UVA, ICL, CER, the US dollar and other official indices, and compare the results across indices. Build the payment schedule by hand or import it from Excel, and download the report as a PDF. Your contracts are stored only on your device.",
+  "Abrir Contratos al Día": "Open Contratos al Día",
   "Cómo trabajamos": "How we work",
   "Datos oficiales": "Official data",
   "Usamos fuentes públicas y documentadas, como el INDEC y el Banco Central, y decimos siempre de dónde sale cada número.": "We use public, documented sources, such as INDEC and Argentina’s central bank, and we always say where each figure comes from.",

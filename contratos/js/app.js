@@ -1342,7 +1342,7 @@ function renderPantallaDatos() {
     </section>
 
     <p class="subtexto">
-      Versión Web / PWA 1.4.0 · Siches Labs · Tipografías Inter y Space Grotesk (licencia SIL Open Font License 1.1).
+      Versión Web / PWA 1.4.1 · Siches Labs · Tipografías Inter y Space Grotesk (licencia SIL Open Font License 1.1).
       En iPhone podés instalarla desde Safari tocando Compartir → «Agregar a inicio».
     </p>`;
 }
