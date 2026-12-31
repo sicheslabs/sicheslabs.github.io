@@ -1,29 +1,36 @@
-const CACHE_SHELL = "contratos-shell-v3";
-const CACHE_DATOS = "contratos-datos-v2";
+const CACHE_SHELL = "contratos-shell-v5";
+const CACHE_ASSETS = "contratos-assets-v5";
 
-const RECURSOS_SHELL = [
+const RECURSOS_PRECACHE = [
   "./",
   "./index.html",
   "./styles.css",
   "./manifest.webmanifest",
   "./js/decimal.js",
   "./js/contratos.js",
+  "./js/ayuda.js",
   "./js/informe.js",
   "./js/repositorio.js",
   "./js/app.js",
   "./js/visitas.js",
+  "./datos/indices-contratos.json",
+];
+
+const ASSETS_ESTATICOS = [
   "./fonts/inter.ttf",
   "./fonts/space_grotesk.ttf",
   "./icons/icon.svg",
   "./icons/apple-touch-icon.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
-  "./datos/indices-contratos.json",
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_SHELL).then((cache) => cache.addAll(RECURSOS_SHELL)).then(() => self.skipWaiting()),
+    Promise.all([
+      caches.open(CACHE_SHELL).then((c) => c.addAll(RECURSOS_PRECACHE)),
+      caches.open(CACHE_ASSETS).then((c) => c.addAll(ASSETS_ESTATICOS)),
+    ]).then(() => self.skipWaiting()),
   );
 });
 
@@ -33,7 +40,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k !== CACHE_SHELL && k !== CACHE_DATOS)
+            .filter((k) => k !== CACHE_SHELL && k !== CACHE_ASSETS)
             .map((k) => caches.delete(k)),
         ),
       )
@@ -46,40 +53,44 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
 
-  // Para indices-contratos.json (remoto o local): red primero y caché del último válido para uso offline.
-  if (url.pathname.endsWith("/indices-contratos.json")) {
+  // No interceptamos orígenes externos (ej. sicheslabs.com desde localhost):
+  // así RepositorioWeb recibe el estado HTTP real y usa su propio respaldo/caché.
+  if (url.origin !== self.location.origin) return;
+
+  // Fuentes e íconos: cache-first (no cambian con frecuencia).
+  if (url.pathname.includes("/fonts/") || url.pathname.includes("/icons/")) {
     event.respondWith(
-      fetch(req)
-        .then((res) => {
+      caches.match(req).then((cached) => {
+        if (cached) return cached;
+        return fetch(req).then((res) => {
           if (res && res.ok) {
             const copia = res.clone();
-            caches.open(CACHE_DATOS).then((c) => c.put(req, copia));
+            caches.open(CACHE_ASSETS).then((c) => c.put(req, copia));
           }
           return res;
-        })
-        .catch(() => caches.match(req).then((cached) => cached || caches.match("./datos/indices-contratos.json"))),
+        });
+      }),
     );
     return;
   }
 
-  // Solo cacheamos recursos del mismo origen (shell estático).
-  if (url.origin !== self.location.origin) return;
-
+  // HTML, CSS, JS y respaldo local: network-first para ver cambios al instante al recargar,
+  // con fallback automático a caché cuando no hay conexión.
   event.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) return cached;
-      return fetch(req)
-        .then((res) => {
-          if (res && res.ok) {
-            const copia = res.clone();
-            caches.open(CACHE_SHELL).then((c) => c.put(req, copia));
-          }
-          return res;
-        })
-        .catch(() => {
+    fetch(req)
+      .then((res) => {
+        if (res && res.ok) {
+          const copia = res.clone();
+          caches.open(CACHE_SHELL).then((c) => c.put(req, copia));
+        }
+        return res;
+      })
+      .catch(() =>
+        caches.match(req).then((cached) => {
+          if (cached) return cached;
           if (req.mode === "navigate") return caches.match("./index.html");
           return Response.error();
-        });
-    }),
+        }),
+      ),
   );
 });

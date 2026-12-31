@@ -735,12 +735,48 @@ export function parsearMontoEntrada(texto) {
       : limpio.replace(/,/g, "");
   } else if (limpio.includes(",")) {
     normalizado = limpio.replace(",", ".");
+  } else if (limpio.includes(".")) {
+    // En formato argentino: "1.200.000" o "1.200" son miles; "100.50" o "100.5" es decimal con punto.
+    const partes = limpio.split(".");
+    const sonMiles = partes.length > 2 || (partes.length === 2 && partes[1].length === 3 && partes[0].length >= 1 && partes[0].length <= 3);
+    normalizado = sonMiles ? partes.join("") : limpio;
   }
   try {
     return Decimal.parse(normalizado);
   } catch {
     return null;
   }
+}
+
+/**
+ * Formatea una entrada de monto en pesos argentinos a medida que el usuario escribe:
+ * agrega puntos de miles (.) y conserva la coma decimal (,) con hasta 2 decimales.
+ * Ejemplos: "1200000" -> "1.200.000", "1200000,5" -> "1.200.000,5", "0,75" -> "0,75".
+ */
+export function formatearMontoEnVivo(texto) {
+  const raw = String(texto ?? "").replace(/\./g, "");
+  let ent = "";
+  let frac = "";
+  let tieneComa = false;
+
+  for (const ch of raw) {
+    if (ch >= "0" && ch <= "9") {
+      if (tieneComa) {
+        if (frac.length < 2) frac += ch;
+      } else {
+        ent += ch;
+      }
+    } else if (ch === "," && !tieneComa) {
+      tieneComa = true;
+    }
+  }
+
+  if (!ent && !tieneComa) return "";
+  if (!ent && tieneComa) ent = "0";
+  // Quitar ceros a la izquierda innecesarios (pero conservar un único "0")
+  ent = ent.replace(/^0+(?=\d)/, "");
+  const entConMiles = ent.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return tieneComa ? `${entConMiles},${frac}` : entConMiles;
 }
 
 export function validarBorradorContrato(borrador, catalogo, fechaReferencia = hoyArgentina()) {

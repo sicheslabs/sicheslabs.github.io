@@ -30,6 +30,7 @@ import {
   formatoDiferenciaPesos,
   formatoNumero,
   formatoPesos,
+  formatearMontoEnVivo,
   hoyArgentina,
   liquidarContrato,
   parsearMontoEntrada,
@@ -37,6 +38,7 @@ import {
   sumarMesesFecha,
   validarBorradorContrato,
 } from "./contratos.js";
+import { GUIA_CAMPOS, GUIA_ETIQUETAS, GUIA_INDICES } from "./ayuda.js";
 import {
   FUENTES_CONTRATOS,
   PALETA_COMPARATIVA_HEX,
@@ -151,7 +153,7 @@ function crearBorradorDesdeContrato(c) {
   return {
     id: c.id,
     nombre: c.nombre || "",
-    montoTotal: String(c.montoTotal).replace(".", ","),
+    montoTotal: formatearMontoEnVivo(String(c.montoTotal).replace(".", ",")),
     cantidadCuotas: String(c.cantidadCuotas),
     fechaBase: c.fechaBase,
     fechaPrimeraCuota: c.fechaPrimeraCuota,
@@ -279,6 +281,47 @@ function iniciarImportarCartera() {
   $inputImportar.click();
 }
 
+function abrirAyuda(tab = "campos", temaId = null) {
+  estado.menuMasAbierto = false;
+  estado.modal = { tipo: "ayuda", tab, temaId };
+  renderTopbar();
+  renderModal();
+  if (temaId) {
+    requestAnimationFrame(() => {
+      document.getElementById(`ayuda-${temaId}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }
+}
+
+/** Aplica formato de miles en vivo conservando la posición relativa del cursor. */
+function aplicarFormatoMontoEnInput(inputEl, onNuevoValor) {
+  const valorAntes = inputEl.value;
+  const cursorAntes = inputEl.selectionStart ?? valorAntes.length;
+  // Contamos cuántos dígitos y comas había a la izquierda del cursor
+  let significativosIzq = 0;
+  for (let i = 0; i < cursorAntes; i++) {
+    const ch = valorAntes[i];
+    if ((ch >= "0" && ch <= "9") || ch === ",") significativosIzq += 1;
+  }
+
+  const formateado = formatearMontoEnVivo(valorAntes);
+  inputEl.value = formateado;
+  onNuevoValor(formateado);
+
+  let nuevaPos = 0;
+  let vistos = 0;
+  while (nuevaPos < formateado.length && vistos < significativosIzq) {
+    const ch = formateado[nuevaPos];
+    if ((ch >= "0" && ch <= "9") || ch === ",") vistos += 1;
+    nuevaPos += 1;
+  }
+  try {
+    inputEl.setSelectionRange(nuevaPos, nuevaPos);
+  } catch {
+    // Algunos inputs móviles no permiten setSelectionRange
+  }
+}
+
 // --- Badges ---
 
 function badgeResultadoHtml(res) {
@@ -309,15 +352,17 @@ function renderTopbar() {
 
   if (estado.tab === "datos") {
     $titulo.textContent = "Datos y fuentes";
-    $topbarAcciones.innerHTML = "";
+    $topbarAcciones.innerHTML = `<button type="button" class="topbar-btn" data-top="ayuda-indices" aria-label="Abrir ayuda">? Ayuda</button>`;
+    $topbarAcciones.querySelector("[data-top='ayuda-indices']")?.addEventListener("click", () => abrirAyuda("indices"));
     return;
   }
 
   if (estado.vista === "formulario") {
     $titulo.textContent = estado.editandoId ? "Editar contrato" : "Nuevo contrato";
-    $topbarAcciones.innerHTML = hayCambiosEnFormulario()
-      ? `<span class="badge badge-cambios">Sin guardar</span>`
-      : "";
+    $topbarAcciones.innerHTML = `
+      ${hayCambiosEnFormulario() ? `<span class="badge badge-cambios">Sin guardar</span>` : ""}
+      <button type="button" class="topbar-btn" data-top="ayuda-campos" aria-label="Abrir ayuda">? Ayuda</button>`;
+    $topbarAcciones.querySelector("[data-top='ayuda-campos']")?.addEventListener("click", () => abrirAyuda("campos"));
     return;
   }
 
@@ -333,6 +378,7 @@ function renderTopbar() {
         <div class="menu-mas" role="menu">
           <button type="button" role="menuitem" data-top="duplicar">Duplicar contrato</button>
           <button type="button" role="menuitem" data-top="archivar">${archTxt}</button>
+          <button type="button" role="menuitem" data-top="ayuda-campos">Guía y ayuda (?)</button>
           <button type="button" role="menuitem" class="peligro" data-top="borrar">Eliminar contrato</button>
         </div>` : ""}`;
 
@@ -356,6 +402,7 @@ function renderTopbar() {
     $topbarAcciones.querySelector("[data-top='archivar']")?.addEventListener("click", () => {
       if (contrato) ejecutarArchivarToggle(contrato.id);
     });
+    $topbarAcciones.querySelector("[data-top='ayuda-campos']")?.addEventListener("click", () => abrirAyuda("campos"));
     $topbarAcciones.querySelector("[data-top='borrar']")?.addEventListener("click", () => {
       if (contrato) {
         estado.menuMasAbierto = false;
@@ -368,7 +415,8 @@ function renderTopbar() {
   }
 
   $titulo.textContent = "Contratos al Día";
-  $topbarAcciones.innerHTML = "";
+  $topbarAcciones.innerHTML = `<button type="button" class="topbar-btn" data-top="ayuda-general" aria-label="Abrir guía de ayuda">? Ayuda</button>`;
+  $topbarAcciones.querySelector("[data-top='ayuda-general']")?.addEventListener("click", () => abrirAyuda("campos"));
 }
 
 function render() {
@@ -642,7 +690,10 @@ function renderFormulario() {
       ${conCambios ? `<div class="aviso-discreto aviso-alerta"><span>Tenés cambios sin guardar en este contrato.</span></div>` : ""}
 
       <section class="tarjeta">
-        <h2 class="titulo-card">Datos generales</h2>
+        <div class="fila-entre">
+          <h2 class="titulo-card">Datos generales</h2>
+          <button type="button" class="btn-ayuda-inline" data-abrir-ayuda="campos:monto" aria-label="Ayuda sobre monto y cuotas" title="¿Qué significa monto total y cuotas?">?</button>
+        </div>
         <div class="campo ${err.nombre ? "error" : ""}">
           <label for="f-nombre">Nombre del contrato</label>
           <input id="f-nombre" type="text" placeholder="Ej. Alquiler oficina, Servicio mensual" value="${escHtml(b.nombre)}">
@@ -651,7 +702,7 @@ function renderFormulario() {
         <div class="grid-dos">
           <div class="campo ${err.montoTotal ? "error" : ""}">
             <label for="f-monto">Monto total ($)</label>
-            <input id="f-monto" type="text" inputmode="decimal" placeholder="Ej. 1200000" value="${escHtml(b.montoTotal)}">
+            <input id="f-monto" type="text" inputmode="decimal" placeholder="Ej. 1.200.000" value="${escHtml(b.montoTotal)}">
             ${err.montoTotal ? `<p class="texto-error">${escHtml(err.montoTotal)}</p>` : ""}
           </div>
           <div class="campo ${err.cantidadCuotas ? "error" : ""}">
@@ -667,7 +718,10 @@ function renderFormulario() {
       </section>
 
       <section class="tarjeta">
-        <h2 class="titulo-card">Fechas y periodicidad</h2>
+        <div class="fila-entre">
+          <h2 class="titulo-card">Fechas y periodicidad</h2>
+          <button type="button" class="btn-ayuda-inline" data-abrir-ayuda="campos:fechas" aria-label="Ayuda sobre fecha base, primera cuota y periodicidad" title="¿Qué son fecha base, primera cuota y periodicidad?">?</button>
+        </div>
         <div class="grid-dos">
           <div class="campo ${err.fechas ? "error" : ""}">
             <label for="f-fecha-base">Fecha base</label>
@@ -679,15 +733,24 @@ function renderFormulario() {
           </div>
         </div>
         ${err.fechas ? `<p class="texto-error">${escHtml(err.fechas)}</p>` : ""}
-        <p class="subtexto" style="font-weight:600">Periodicidad</p>
+        <div class="fila-entre">
+          <p class="subtexto" style="font-weight:600">Periodicidad</p>
+          <button type="button" class="btn-ayuda-inline" data-abrir-ayuda="campos:periodicidad" aria-label="Ayuda sobre periodicidad" title="¿Qué es la periodicidad?">?</button>
+        </div>
         <div class="chips">${chipsPeriodicidad}</div>
       </section>
 
       <section class="tarjeta">
-        <h2 class="titulo-card">Índice pactado y rezago</h2>
+        <div class="fila-entre">
+          <h2 class="titulo-card">Índice pactado y rezago</h2>
+          <button type="button" class="btn-ayuda-inline" data-abrir-ayuda="indices:${escHtml(b.indiceId)}" aria-label="Guía de índices" title="¿Qué indica cada índice y dónde se usa?">?</button>
+        </div>
         <div class="chips">${chipsIndice}</div>
         ${serie ? `<p class="subtexto">Disponible desde ${escHtml(formatoClaveIndice(serie.primeraClave))} hasta ${escHtml(formatoClaveIndice(serie.ultimaClave))} (${serie.frecuencia.toLowerCase()}).</p>` : ""}
-        <p class="subtexto" style="font-weight:600">Regla de rezago</p>
+        <div class="fila-entre">
+          <p class="subtexto" style="font-weight:600">Regla de rezago</p>
+          <button type="button" class="btn-ayuda-inline" data-abrir-ayuda="campos:rezago" aria-label="Ayuda sobre regla de rezago" title="¿Qué es la regla de rezago?">?</button>
+        </div>
         <div class="chips">
           <button type="button" class="chip ${b.modoRezago === ModoRezago.ULTIMO_PUBLICADO ? "activo" : ""}" data-form-modo="${ModoRezago.ULTIMO_PUBLICADO}">
             Último publicado
@@ -762,7 +825,7 @@ function renderDetalle() {
         </div>
         <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px">
           ${badgeEstadoContratoHtml(estC)}
-          ${(prox?.esProvisoria || (!prox && crono.tieneCuotasProvisorias)) ? `<span class="badge badge-provisoria">PROVISORIA</span>` : ""}
+          ${(prox?.esProvisoria || (!prox && crono.tieneCuotasProvisorias)) ? `<button type="button" class="badge badge-provisoria" style="border:0;cursor:pointer" data-abrir-ayuda="etiquetas:provisoria" title="¿Qué significa Provisoria?">PROVISORIA ?</button>` : ""}
         </div>
       </div>
       <hr class="divisor">
@@ -972,12 +1035,17 @@ function renderPantallaDatos() {
 
   const listaIndices = Object.values(cat.indices).map((s, idx) => {
     const ultVal = s.valores[s.ultimaClave];
+    const guia = GUIA_INDICES.find((g) => g.id === s.id);
     return `
       ${idx > 0 ? `<hr class="divisor">` : ""}
       <div class="fila-entre">
-        <div>
-          <strong style="font-size:14px">${escHtml(s.nombre)}</strong>
+        <div style="flex:1;min-width:0">
+          <div style="display:flex;align-items:center;gap:6px">
+            <strong style="font-size:14px">${escHtml(s.nombre)}</strong>
+            <button type="button" class="btn-ayuda-inline" data-abrir-ayuda="indices:${escHtml(s.id)}" aria-label="Ver ficha de ${escHtml(s.nombre)}">?</button>
+          </div>
           <div class="subtexto">${escHtml(s.frecuencia === "MENSUAL" ? "Mensual" : "Diario")} · Desde ${escHtml(formatoClaveIndice(s.primeraClave))}</div>
+          ${guia ? `<div class="subtexto" style="margin-top:2px">Uso habitual: ${escHtml(guia.mayorUso)}</div>` : ""}
         </div>
         <div class="col-der">
           <div class="cifra" style="font-size:14px;color:var(--violeta)">${escHtml(formatoClaveIndice(s.ultimaClave))}</div>
@@ -994,6 +1062,20 @@ function renderPantallaDatos() {
   }
 
   return `
+    <h2 class="titulo-sec">Ayuda y guía de índices</h2>
+    <section class="tarjeta">
+      <h3 class="titulo-card">¿Qué significa cada campo, etiqueta e índice?</h3>
+      <p class="subtexto" style="font-size:13px">
+        Consultá la explicación paso a paso de fecha base, primera cuota, periodicidad, regla de rezago, el significado
+        de cada etiqueta (Provisoria, Facturada, Vigente, Ganaste/Perdiste) y la ficha completa de cada índice.
+      </p>
+      <div class="chips">
+        <button type="button" class="btn-mini" data-abrir-ayuda="campos">Campos</button>
+        <button type="button" class="btn-mini" data-abrir-ayuda="etiquetas">Etiquetas</button>
+        <button type="button" class="btn-mini primario" data-abrir-ayuda="indices">Guía de índices</button>
+      </div>
+    </section>
+
     <h2 class="titulo-sec">Cartera y respaldo</h2>
     <section class="tarjeta">
       <h3 class="titulo-card">Exportar e importar cartera (.json)</h3>
@@ -1051,7 +1133,7 @@ function renderPantallaDatos() {
     </section>
 
     <p class="subtexto">
-      Versión Web / PWA 1.2.0 · Siches Labs · Tipografías Inter y Space Grotesk (licencia SIL Open Font License 1.1).
+      Versión Web / PWA 1.3.0 · Siches Labs · Tipografías Inter y Space Grotesk (licencia SIL Open Font License 1.1).
       En iPhone podés instalarla desde Safari tocando Compartir → «Agregar a inicio».
     </p>`;
 }
@@ -1065,6 +1147,66 @@ function renderModal() {
   }
 
   const m = estado.modal;
+
+  if (m.tipo === "ayuda") {
+    let cuerpoAyuda = "";
+    if (m.tab === "campos") {
+      cuerpoAyuda = GUIA_CAMPOS.map((item) => `
+        <article id="ayuda-${escHtml(item.id)}" class="tarjeta ${m.temaId === item.id ? "ayuda-card-destacada" : ""}">
+          <h3 class="titulo-card" style="font-size:16px">${escHtml(item.titulo)}</h3>
+          <p style="margin:0;font-size:13.5px;font-weight:600">${escHtml(item.resumen)}</p>
+          <p class="ayuda-bloque subtexto" style="color:var(--texto)">${escHtml(item.detalle)}</p>
+        </article>`).join("");
+    } else if (m.tab === "etiquetas") {
+      cuerpoAyuda = GUIA_ETIQUETAS.map((et) => `
+        <article id="ayuda-${escHtml(et.id)}" class="tarjeta ${m.temaId === et.id ? "ayuda-card-destacada" : ""}">
+          <div class="fila-entre">
+            <span class="badge ${escHtml(et.clase)}">${escHtml(et.etiqueta)}</span>
+            <span class="subtexto" style="font-weight:600">${escHtml(et.categoria)}</span>
+          </div>
+          <p class="ayuda-bloque">${escHtml(et.significado)}</p>
+        </article>`).join("");
+    } else {
+      cuerpoAyuda = GUIA_INDICES.map((ind) => `
+        <article id="ayuda-${escHtml(ind.id)}" class="tarjeta ${m.temaId === ind.id ? "ayuda-card-destacada" : ""}">
+          <h3 class="titulo-card" style="font-size:16px">${escHtml(ind.nombre)}</h3>
+          <p class="subtexto" style="font-weight:600">${escHtml(ind.frecuencia)}</p>
+          <div>
+            <div class="ayuda-etiqueta">Qué indica</div>
+            <p class="ayuda-bloque">${escHtml(ind.queIndica)}</p>
+          </div>
+          <div>
+            <div class="ayuda-etiqueta">Cómo se construye</div>
+            <p class="ayuda-bloque">${escHtml(ind.comoSeConstruye)}</p>
+          </div>
+          <div>
+            <div class="ayuda-etiqueta">Dónde tiene mayor uso</div>
+            <p class="ayuda-bloque">${escHtml(ind.mayorUso)}</p>
+          </div>
+        </article>`).join("");
+    }
+
+    $modalRoot.innerHTML = `
+      <div class="informe-overlay" role="dialog" aria-modal="true" aria-label="Ayuda y guía de índices">
+        <div class="informe-header">
+          <strong style="font-family:var(--font-display);font-size:19px">Guía y ayuda</strong>
+          <button type="button" class="aviso-btn" style="color:var(--ambar);font-size:14px" data-cerrar-modal="1">Cerrar</button>
+        </div>
+        <div class="informe-body">
+          <div class="informe-hoja">
+            <div class="segmentado" role="tablist">
+              <button type="button" role="tab" class="${m.tab === "campos" ? "activo" : ""}" data-ayuda-tab="campos">Campos</button>
+              <button type="button" role="tab" class="${m.tab === "etiquetas" ? "activo" : ""}" data-ayuda-tab="etiquetas">Etiquetas</button>
+              <button type="button" role="tab" class="${m.tab === "indices" ? "activo" : ""}" data-ayuda-tab="indices">Índices</button>
+            </div>
+            ${cuerpoAyuda}
+            <button type="button" class="btn-secundario" data-cerrar-modal="1">Entendido, cerrar ayuda</button>
+          </div>
+        </div>
+      </div>`;
+    enlazarEventosModal();
+    return;
+  }
 
   if (m.tipo === "descartarForm") {
     $modalRoot.innerHTML = `
@@ -1188,7 +1330,7 @@ function renderModal() {
           </div>
           <div class="campo ${m.error ? "error" : ""}">
             <label for="m-real-input">Monto real facturado ($) · opcional</label>
-            <input id="m-real-input" type="text" inputmode="decimal" placeholder="Ej. ${escHtml(cuota.montoActualizado.toFixedString(2).replace(".", ","))}" value="${escHtml(m.montoTxt)}">
+            <input id="m-real-input" type="text" inputmode="decimal" placeholder="Ej. ${escHtml(formatearMontoEnVivo(cuota.montoActualizado.toFixedString(2).replace(".", ",")))}" value="${escHtml(m.montoTxt)}">
             ${m.error ? `<p class="texto-error">${escHtml(m.error)}</p>` : ""}
           </div>
           <div class="campo">
@@ -1406,6 +1548,14 @@ function enlazarEventosContenido() {
   $contenido.querySelector("[data-accion='reintentar-red']")?.addEventListener("click", () => repo.actualizarRemoto());
   $contenido.querySelector("[data-accion='actualizar-ahora']")?.addEventListener("click", () => repo.actualizarRemoto());
 
+  $contenido.querySelectorAll("[data-abrir-ayuda]").forEach((btn) => {
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const [tab, tema] = String(btn.dataset.abrirAyuda || "campos").split(":");
+      abrirAyuda(tab || "campos", tema || null);
+    });
+  });
+
   // Eventos del formulario
   const form = $contenido.querySelector("#form-contrato");
   if (form) {
@@ -1416,7 +1566,12 @@ function enlazarEventosContenido() {
       });
     };
     syncText("#f-nombre", "nombre");
-    syncText("#f-monto", "montoTotal");
+    form.querySelector("#f-monto")?.addEventListener("input", (e) => {
+      aplicarFormatoMontoEnInput(e.target, (val) => {
+        estado.borrador.montoTotal = val;
+        renderTopbar();
+      });
+    });
     syncText("#f-cuotas", "cantidadCuotas");
     syncText("#f-meses-rez", "mesesRezago");
     syncText("#f-dias-rez", "diasRezago");
@@ -1522,7 +1677,7 @@ function enlazarEventosContenido() {
         ? EstadoCuotaManual.PAGADA
         : EstadoCuotaManual.PENDIENTE);
       const montoTxt = cuota.montoFacturadoReal
-        ? cuota.montoFacturadoReal.stripTrailingZeros().toPlainString().replace(".", ",")
+        ? formatearMontoEnVivo(cuota.montoFacturadoReal.stripTrailingZeros().toPlainString().replace(".", ","))
         : "";
       const notaTxt = cuota.nota || "";
       estado.modal = {
@@ -1567,6 +1722,14 @@ function enlazarEventosModal(contrato = null) {
         estado.modal = null;
         renderModal();
       }
+    });
+  });
+
+  $modalRoot.querySelectorAll("[data-ayuda-tab]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      estado.modal.tab = btn.dataset.ayudaTab;
+      estado.modal.temaId = null;
+      renderModal();
     });
   });
 
@@ -1618,8 +1781,10 @@ function enlazarEventosModal(contrato = null) {
   });
 
   $modalRoot.querySelector("#m-real-input")?.addEventListener("input", (e) => {
-    estado.modal.montoTxt = e.target.value;
-    estado.modal.error = null;
+    aplicarFormatoMontoEnInput(e.target, (val) => {
+      estado.modal.montoTxt = val;
+      estado.modal.error = null;
+    });
   });
 
   $modalRoot.querySelector("#m-nota-input")?.addEventListener("input", (e) => {

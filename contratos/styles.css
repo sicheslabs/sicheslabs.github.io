@@ -425,6 +425,49 @@ html, body {
   padding: 6px 8px;
 }
 
+.btn-ayuda-inline {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 1px solid var(--borde);
+  background: var(--fondo-barra-ipc);
+  color: var(--violeta);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.btn-ayuda-inline:hover {
+  background: var(--pildora);
+  border-color: var(--ambar);
+}
+
+.ayuda-card-destacada {
+  border-color: var(--violeta);
+  border-width: 1.5px;
+  background: #FCF9FF;
+}
+
+.ayuda-etiqueta {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--violeta);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.ayuda-bloque {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+
 .toast-root {
   position: fixed;
   left: 16px;
