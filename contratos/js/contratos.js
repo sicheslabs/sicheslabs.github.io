@@ -716,7 +716,7 @@ export function contratoEjemplo(id = "ejemplo-ipc-100") {
     periodicidad: "MENSUAL",
     indiceId: "ipc",
     rezago: { meses: 1, dias: 0, diasHabiles: false, modo: ModoRezago.MESES_ATRAS },
-    indicesComparacion: ["uva", "icl"],
+    indicesComparacion: ["bna_divisa_v", "uva", "icl"],
     archivado: false,
     montosFacturados: {},
     registrosCuotas: {},

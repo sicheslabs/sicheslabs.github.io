@@ -1,7 +1,7 @@
 {
   "name": "Contratos al Día — Siches Labs",
   "short_name": "Contratos",
-  "description": "Gestioná, actualizá y compará contratos en Argentina contra IPC, UVA e ICL.",
+  "description": "Gestioná, actualizá y compará contratos en Argentina contra IPC, dólar BNA, UVA e ICL.",
   "lang": "es-AR",
   "start_url": "./",
   "scope": "./",
