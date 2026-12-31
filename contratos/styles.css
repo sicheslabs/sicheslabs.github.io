@@ -1025,6 +1025,24 @@ table.tabla td.num {
 
 /* Impresión / "Guardar como PDF" desde Safari, Chrome o desktop */
 @media print {
+  html {
+    background: #FFFFFF !important;
+  }
+
+  .toast {
+    display: none !important;
+  }
+
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+
   body {
     background: #FFFFFF !important;
     font-size: 12px;
