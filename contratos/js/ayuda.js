@@ -140,7 +140,7 @@ export const GUIA_CAMPOS = [
     resumen: "Creá hasta 5 índices mensuales propios de hasta 60 meses para proyectar inflación, paritarias o costos propios.",
     detalle:
       "Paso a paso para crear y usar un índice propio:\n" +
-      "1. Abrí la pestaña «Propios» (o tocá «+ Índice propio» desde el formulario del contrato) y pulsá «Crear mi primer índice propio» o «+ Nuevo índice».\n" +
+      "1. Abrí la pestaña «Propios» (o tocá «+ Índice propio» desde el formulario del contrato) y pulsá «Crear mi primer índice propio» o «+ Crear índice propio».\n" +
       "2. Completá el nombre corto (ej.: INF-PROY) y la descripción.\n" +
       "3. Elegí el modo de carga: «% mensual compuesto» (cargás 2,5; 2,2; etc. y la app calcula el nivel acumulado) o «Nivel acumulado» (cargás el valor del índice directamente).\n" +
       "4. Empalme opcional: copiá los últimos meses de un índice oficial (si es diario, toma el cierre mensual) para seguir proyectando hacia adelante sin saltos.\n" +
