@@ -120,6 +120,8 @@ const $toastRoot = document.getElementById("toast-root");
 const $titulo = document.getElementById("topbar-titulo");
 const $topbarAcciones = document.getElementById("topbar-acciones");
 const $btnVolver = document.getElementById("btn-volver");
+// El PDF está en la raíz del repositorio y se publica en la carpeta contratos/ del sitio.
+const URL_MANUAL = "https://sicheslabs.com/contratos/manual-de-usuario-contratos-al-dia.pdf";
 const $logo = document.getElementById("logo-destello");
 const $fab = document.getElementById("fab-nuevo");
 const $inputImportar = document.getElementById("input-importar-cartera");
@@ -1813,6 +1815,9 @@ function renderPantallaDatos() {
       <a class="enlace-oficial" href="${FUENTES_CONTRATOS.POLITICA_PRIVACIDAD}" target="_blank" rel="noopener noreferrer">
         Ver Política de privacidad completa (sicheslabs.com)
       </a>
+      <a class="enlace-oficial" href="${URL_MANUAL}" target="_blank" rel="noopener noreferrer">
+        Ver manual de usuario (PDF, 9 páginas)
+      </a>
       <a class="enlace-oficial" href="https://sicheslabs.com/" target="_blank" rel="noopener noreferrer">
         Visitar Siches Labs (sicheslabs.com)
       </a>
@@ -1927,6 +1932,7 @@ function renderModal() {
               <button type="button" role="tab" class="${m.tab === "etiquetas" ? "activo" : ""}" data-ayuda-tab="etiquetas">Etiquetas</button>
               <button type="button" role="tab" class="${m.tab === "indices" ? "activo" : ""}" data-ayuda-tab="indices">Índices</button>
             </div>
+            <a class="enlace-oficial" href="${URL_MANUAL}" target="_blank" rel="noopener noreferrer">Ver manual de usuario completo (PDF, 9 páginas)</a>
             ${cuerpoAyuda}
             <button type="button" class="btn-secundario" data-cerrar-modal="1">Entendido, cerrar ayuda</button>
           </div>
