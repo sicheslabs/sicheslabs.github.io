@@ -13,12 +13,18 @@ RAIZ = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 ARCHIVO = os.path.join(RAIZ, "datos", "indices-contratos.json")
 RESPALDO = os.path.join(RAIZ, "contratos", "datos", "indices-contratos.json")
 BCRA, BNA = "Banco Central de la República Argentina (API v4.0)", "Banco de la Nación Argentina"
+INDEC = "INDEC, serie publicada en indec.gob.ar"
 SERIES = {
     "ipc": ("IPC INDEC", "MENSUAL", "INDEC vía datos.gob.ar (148.3_INIVELNAL_DICI_M_26)"),
     "bna_divisa_v": ("Dólar BNA Divisa vendedor", "DIARIO", BNA),
     "bna_billete_v": ("Dólar BNA Billete vendedor", "DIARIO", BNA),
     "uva": ("UVA (BCRA)", "DIARIO", BCRA),
     "icl": ("ICL (BCRA)", "DIARIO", BCRA),
+    "uvi": ("UVI (BCRA)", "DIARIO", BCRA),
+    "cer": ("CER (BCRA)", "DIARIO", BCRA),
+    "a3500": ("Dólar Mayorista A3500 (BCRA)", "DIARIO", BCRA),
+    "icc": ("ICC INDEC (Costo de la construcción)", "MENSUAL", INDEC),
+    "ipim": ("IPIM INDEC (Precios mayoristas)", "MENSUAL", INDEC),
 }
 SALTO = 0.4  # variación máxima aceptada contra el último dato publicado
 
