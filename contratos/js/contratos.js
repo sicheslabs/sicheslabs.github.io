@@ -21,6 +21,11 @@ export const ModoRezago = Object.freeze({
   MESES_ATRAS: "MESES_ATRAS",
 });
 
+export const ModoCronograma = Object.freeze({
+  PERIODICO: "PERIODICO",
+  PERSONALIZADO: "PERSONALIZADO",
+});
+
 export const Periodicidad = Object.freeze({
   MENSUAL: { id: "MENSUAL", meses: 1, etiqueta: "Mensual" },
   BIMESTRAL: { id: "BIMESTRAL", meses: 2, etiqueta: "Bimestral" },
@@ -114,6 +119,16 @@ export function restarDiasFecha(isoFecha, dias) {
   const ms = Date.UTC(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10)) - dias * 86_400_000;
   const d = new Date(ms);
   return `${String(d.getUTCFullYear()).padStart(4, "0")}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+}
+
+/** Diferencia exacta en días calendario (`isoA - isoB`). Positivo si isoA es posterior a isoB. */
+export function diferenciaDiasFecha(isoA, isoB) {
+  const ma = RE_DIARIA.exec(isoA);
+  const mb = RE_DIARIA.exec(isoB);
+  if (!ma || !mb) return 0;
+  const msA = Date.UTC(parseInt(ma[1], 10), parseInt(ma[2], 10) - 1, parseInt(ma[3], 10));
+  const msB = Date.UTC(parseInt(mb[1], 10), parseInt(mb[2], 10) - 1, parseInt(mb[3], 10));
+  return Math.round((msA - msB) / 86_400_000);
 }
 
 export function restarMesesYM(isoFecha, meses) {
@@ -473,26 +488,67 @@ export function estadoDeContrato(cronograma, fechaReferencia = cronograma.fechaR
 export function duplicarContrato(contrato, nuevoId = `c-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`) {
   const baseNombre = (contrato.nombre || "Contrato").trim();
   const nombreCopia = baseNombre.endsWith("(copia)") ? baseNombre : `${baseNombre} (copia)`;
+  const modoCronograma = contrato.modoCronograma === ModoCronograma.PERSONALIZADO
+    ? ModoCronograma.PERSONALIZADO
+    : ModoCronograma.PERIODICO;
+  const cuotasPersonalizadas = Array.isArray(contrato.cuotasPersonalizadas)
+    ? contrato.cuotasPersonalizadas.map((h) => ({ ...h }))
+    : [];
   return {
     ...contrato,
     id: nuevoId,
     nombre: nombreCopia,
+    modoCronograma,
+    usarFechaBaseline: Boolean(contrato.usarFechaBaseline),
+    cuotasPersonalizadas,
     archivado: false,
     montosFacturados: {},
     registrosCuotas: {},
   };
 }
 
-/** Devuelve los números de cuota > nuevaCantidad que tienen registros o montos facturados cargados. */
-export function cuotasConRegistrosAfectados(contrato, nuevaCantidad) {
+/** Al pasar de Personalizado a Periódico, los registros de un hito no deben caer en la cuota con ese número. */
+function idsDeHitos(contrato) {
+  return new Set((contrato.cuotasPersonalizadas || []).map((h) => String(h.id)));
+}
+
+function tieneDatosRegistro(reg) {
+  return Boolean(reg && (reg.estado || (reg.montoReal != null && String(reg.montoReal).trim() !== "") || (reg.nota && reg.nota.trim())));
+}
+
+/**
+ * Devuelve las cuotas/hitos con registros cargados que se perderían al editar:
+ * - En PERIODICO: números de cuota > nuevaCantidad.
+ * - En PERSONALIZADO: IDs (o códigos/etiquetas) de hitos que desaparecen respecto de `nuevoValor` (array de hitos).
+ */
+export function cuotasConRegistrosAfectados(contrato, nuevoValor) {
+  if (contrato.modoCronograma === ModoCronograma.PERSONALIZADO || Array.isArray(nuevoValor)) {
+    const idsVigentes = new Set(
+      (Array.isArray(nuevoValor) ? nuevoValor : []).map((h) => (typeof h === "string" ? h : String(h?.id ?? ""))),
+    );
+    const afectados = new Set();
+    for (const [k, v] of Object.entries(contrato.montosFacturados || {})) {
+      if (v != null && String(v).trim() !== "" && !idsVigentes.has(String(k))) afectados.add(String(k));
+    }
+    for (const [k, reg] of Object.entries(contrato.registrosCuotas || {})) {
+      if (tieneDatosRegistro(reg) && !idsVigentes.has(String(k))) afectados.add(String(k));
+    }
+    return [...afectados].sort();
+  }
+
+  const nuevaCantidad = Number(nuevoValor);
+  const idsHitos = idsDeHitos(contrato);
   const afectados = new Set();
+  for (const [k, reg] of Object.entries(contrato.registrosCuotas || {})) {
+    if (idsHitos.has(k) && tieneDatosRegistro(reg)) afectados.add(k);
+  }
   for (const k of Object.keys(contrato.montosFacturados || {})) {
     const n = parseInt(k, 10);
-    if (n > nuevaCantidad) afectados.add(n);
+    if (n > nuevaCantidad && !idsHitos.has(k)) afectados.add(n);
   }
   for (const [k, reg] of Object.entries(contrato.registrosCuotas || {})) {
     const n = parseInt(k, 10);
-    if (n > nuevaCantidad && reg && (reg.estado || reg.montoReal != null || (reg.nota && reg.nota.trim()))) {
+    if (n > nuevaCantidad && !idsHitos.has(k) && tieneDatosRegistro(reg)) {
       afectados.add(n);
     }
   }
@@ -511,7 +567,197 @@ function resultadoDe(dif) {
   return ResultadoRelativo.EMPATO;
 }
 
+function ordenarHitosPersonalizados(hitos) {
+  return [...hitos].sort((a, b) => {
+    if (a.fecha !== b.fecha) return a.fecha < b.fecha ? -1 : 1;
+    const idA = String(a.id);
+    const idB = String(b.id);
+    return idA < idB ? -1 : idA > idB ? 1 : 0;
+  });
+}
+
+function liquidarContratoPersonalizado(catalogo, contrato, fechaReferencia) {
+  if (!esClaveDiariaValida(contrato.fechaBase)) {
+    return { ok: false, mensaje: "Ingresá una fecha base válida en formato AAAA-MM-DD." };
+  }
+  const rezago = normalizarRezago(contrato.rezago);
+  if (rezago.meses < 0 || rezago.dias < 0) {
+    return { ok: false, mensaje: "El rezago no puede ser negativo." };
+  }
+  const serie = catalogo.indices[contrato.indiceId];
+  if (!serie) {
+    return { ok: false, mensaje: `No se encontró el índice «${contrato.indiceId}» en el catálogo.` };
+  }
+
+  const rawHitos = Array.isArray(contrato.cuotasPersonalizadas) ? contrato.cuotasPersonalizadas : [];
+  if (rawHitos.length === 0) {
+    return { ok: false, mensaje: "Cargá al menos un hito de cobro en el cronograma personalizado." };
+  }
+
+  const idsVistos = new Set();
+  const validados = [];
+  for (let i = 0; i < rawHitos.length; i++) {
+    const h = rawHitos[i];
+    const id = String(h?.id ?? "").trim();
+    if (!id) {
+      return { ok: false, mensaje: `El hito #${i + 1} no tiene un identificador (id) válido.` };
+    }
+    if (idsVistos.has(id)) {
+      return { ok: false, mensaje: `Hay hitos con identificador duplicado («${id}»).` };
+    }
+    idsVistos.add(id);
+
+    if (!esClaveDiariaValida(h.fecha)) {
+      return { ok: false, mensaje: `El hito «${h.codigo || id}» tiene una fecha inválida.` };
+    }
+    if (h.fecha < contrato.fechaBase) {
+      return {
+        ok: false,
+        mensaje: `La fecha del hito «${h.codigo || id}» (${h.fecha}) no puede ser anterior a la fecha base (${contrato.fechaBase}).`,
+      };
+    }
+    const fechaBaseline = h.fechaBaseline ? String(h.fechaBaseline).trim() : null;
+    if (fechaBaseline && !esClaveDiariaValida(fechaBaseline)) {
+      return { ok: false, mensaje: `El hito «${h.codigo || id}» tiene una fecha baseline inválida.` };
+    }
+    let montoBase;
+    try {
+      montoBase = Decimal.parse(h.montoBase);
+    } catch {
+      return { ok: false, mensaje: `El hito «${h.codigo || id}» tiene un monto base inválido.` };
+    }
+    if (!montoBase.isPositive()) {
+      return { ok: false, mensaje: `El monto base del hito «${h.codigo || id}» tiene que ser mayor que cero.` };
+    }
+
+    validados.push({
+      id,
+      codigo: String(h.codigo ?? "").trim(),
+      etiqueta: String(h.etiqueta ?? "").trim(),
+      fecha: h.fecha,
+      fechaBaseline,
+      montoBase,
+      esEstimada: Boolean(h.esEstimada),
+      pctAvanceOrigen: typeof h.pctAvanceOrigen === "number" && Number.isFinite(h.pctAvanceOrigen)
+        ? h.pctAvanceOrigen
+        : null,
+    });
+  }
+
+  const rBase = resolverValorIndice(serie, contrato.fechaBase, rezago);
+  if (!rBase.ok) return { ok: false, mensaje: rBase.mensaje };
+  const lecturaBase = rBase.lectura;
+
+  const ordenados = ordenarHitosPersonalizados(validados);
+  const usarFechaBaseline = Boolean(contrato.usarFechaBaseline);
+  const montosFact = contrato.montosFacturados || {};
+  const registros = contrato.registrosCuotas || {};
+
+  // Detectar si el contrato ya usa claves por id estable (evitar fallback numérico si ya hay claves de id)
+  const hayClavesPorId = ordenados.some(
+    (h) => Object.prototype.hasOwnProperty.call(registros, h.id) || Object.prototype.hasOwnProperty.call(montosFact, h.id),
+  );
+
+  const cuotas = [];
+  let totalNominal = Decimal.ZERO.setScale(ESCALA_MONTO);
+  let totalActualizado = Decimal.ZERO.setScale(ESCALA_MONTO);
+
+  for (let i = 0; i < ordenados.length; i++) {
+    const h = ordenados[i];
+    const numero = i + 1;
+    const fechaIndice = usarFechaBaseline && h.fechaBaseline ? h.fechaBaseline : h.fecha;
+    const rCuota = resolverValorIndice(serie, fechaIndice, rezago);
+    if (!rCuota.ok) return { ok: false, mensaje: rCuota.mensaje };
+    const lecturaCuota = rCuota.lectura;
+
+    const coeficiente = lecturaCuota.valor.div(lecturaBase.valor, ESCALA_INTERNA);
+    const variacionAcumulada = coeficiente.sub(Decimal.ONE);
+    const montoActualizado = h.montoBase.mul(lecturaCuota.valor).div(lecturaBase.valor, ESCALA_MONTO);
+    const montoBaseRedondeado = h.montoBase.setScale(ESCALA_MONTO);
+
+    const reg = Object.prototype.hasOwnProperty.call(registros, h.id)
+      ? registros[h.id]
+      : (!hayClavesPorId ? (registros[numero] ?? registros[String(numero)] ?? null) : null);
+    const rawReal = reg?.montoReal ??
+      (Object.prototype.hasOwnProperty.call(montosFact, h.id)
+        ? montosFact[h.id]
+        : (!hayClavesPorId ? (montosFact[numero] ?? montosFact[String(numero)]) : null));
+
+    const montoFacturadoReal = rawReal != null && String(rawReal).trim() !== ""
+      ? Decimal.parse(rawReal).setScale(ESCALA_MONTO)
+      : null;
+    const diferenciaFacturado = montoFacturadoReal != null
+      ? montoFacturadoReal.sub(montoActualizado).setScale(ESCALA_MONTO)
+      : null;
+    const estadoManual = reg?.estado && EstadoCuotaManual[reg.estado] ? reg.estado : null;
+    const nota = typeof reg?.nota === "string" ? reg.nota : "";
+    const desvioDiasBaseline = h.fechaBaseline ? diferenciaDiasFecha(h.fecha, h.fechaBaseline) : 0;
+
+    totalNominal = totalNominal.add(montoBaseRedondeado);
+    totalActualizado = totalActualizado.add(montoActualizado);
+
+    cuotas.push({
+      numero,
+      id: h.id,
+      codigo: h.codigo,
+      etiqueta: h.etiqueta,
+      fecha: h.fecha,
+      fechaBaseline: h.fechaBaseline,
+      fechaIndice,
+      desvioDiasBaseline,
+      esEstimada: h.esEstimada,
+      pctAvanceOrigen: h.pctAvanceOrigen,
+      montoBase: montoBaseRedondeado,
+      montoActualizado,
+      coeficiente,
+      variacionAcumulada,
+      lecturaIndice: lecturaCuota,
+      esProvisoria: lecturaBase.esProvisoria || lecturaCuota.esProvisoria,
+      montoFacturadoReal,
+      diferenciaFacturado,
+      estadoManual,
+      nota,
+    });
+  }
+
+  const proximaCuota = cuotas.find((c) => {
+    const est = estadoDeCuota(c, fechaReferencia);
+    return est.id !== "PAGADA" && c.fecha >= fechaReferencia;
+  }) || cuotas.find((c) => c.fecha >= fechaReferencia) || null;
+  const cantidadProvisorias = cuotas.filter((c) => c.esProvisoria).length;
+
+  return {
+    ok: true,
+    cronograma: {
+      contrato: {
+        ...contrato,
+        modoCronograma: ModoCronograma.PERSONALIZADO,
+        usarFechaBaseline,
+        montoTotal: totalNominal,
+        cantidadCuotas: ordenados.length,
+        fechaPrimeraCuota: ordenados[0].fecha,
+        rezago,
+        archivado: Boolean(contrato.archivado),
+      },
+      indice: serie,
+      lecturaBase,
+      cuotas,
+      proximaCuota,
+      totalNominal,
+      totalActualizado,
+      fechaReferencia,
+      tieneCuotasProvisorias: cantidadProvisorias > 0,
+      cantidadProvisorias,
+      variacionTotal: variacionRelativa(totalActualizado, totalNominal),
+    },
+  };
+}
+
 export function liquidarContrato(catalogo, contrato, fechaReferencia = hoyArgentina()) {
+  if (contrato?.modoCronograma === ModoCronograma.PERSONALIZADO) {
+    return liquidarContratoPersonalizado(catalogo, contrato, fechaReferencia);
+  }
+
   const montoTotal = Decimal.parse(contrato.montoTotal);
   if (!montoTotal.isPositive()) {
     return { ok: false, mensaje: "Ingresá un monto total mayor que cero." };
@@ -579,7 +825,15 @@ export function liquidarContrato(catalogo, contrato, fechaReferencia = hoyArgent
 
     cuotas.push({
       numero: n,
+      id: String(n),
+      codigo: "",
+      etiqueta: "",
       fecha: fechaCuota,
+      fechaBaseline: null,
+      fechaIndice: fechaCuota,
+      desvioDiasBaseline: 0,
+      esEstimada: false,
+      pctAvanceOrigen: null,
       montoBase: cuotaBaseRedondeada,
       montoActualizado,
       coeficiente,
@@ -603,7 +857,15 @@ export function liquidarContrato(catalogo, contrato, fechaReferencia = hoyArgent
   return {
     ok: true,
     cronograma: {
-      contrato: { ...contrato, montoTotal, periodicidad: perObj.id, rezago, archivado: Boolean(contrato.archivado) },
+      contrato: {
+        ...contrato,
+        modoCronograma: ModoCronograma.PERIODICO,
+        usarFechaBaseline: false,
+        montoTotal,
+        periodicidad: perObj.id,
+        rezago,
+        archivado: Boolean(contrato.archivado),
+      },
       indice: serie,
       lecturaBase,
       cuotas,
@@ -653,6 +915,9 @@ export function compararContrato(
     const diferenciaAcumuladaPorcentual = variacionRelativa(acumPactado, acumAlternativo);
     return {
       numero: p.numero,
+      id: p.id,
+      codigo: p.codigo || "",
+      etiqueta: p.etiqueta || "",
       fecha: p.fecha,
       montoPactado: p.montoActualizado,
       montoAlternativo: a.montoActualizado,
@@ -809,32 +1074,12 @@ export function resolverPuntoEscrito(texto, digitosAntes) {
 
 export function validarBorradorContrato(borrador, catalogo, fechaReferencia = hoyArgentina()) {
   const errores = {};
+  const modoCronograma = borrador.modoCronograma === ModoCronograma.PERSONALIZADO
+    ? ModoCronograma.PERSONALIZADO
+    : ModoCronograma.PERIODICO;
+
   if (!borrador.nombre || !borrador.nombre.trim()) {
     errores.nombre = "Ingresá un nombre para identificar el contrato.";
-  }
-
-  const monto = parsearMontoEntrada(borrador.montoTotal);
-  if (!String(borrador.montoTotal ?? "").trim()) {
-    errores.montoTotal = "Ingresá el monto total del contrato.";
-  } else if (!monto) {
-    errores.montoTotal = "Ingresá un monto numérico válido (ej. 1200000 o 100,50).";
-  } else if (!monto.isPositive()) {
-    errores.montoTotal = "El monto total tiene que ser mayor que cero.";
-  }
-
-  const cuotas = parseInt(String(borrador.cantidadCuotas ?? "").trim(), 10);
-  if (!String(borrador.cantidadCuotas ?? "").trim()) {
-    errores.cantidadCuotas = "Ingresá la cantidad de cuotas.";
-  } else if (!Number.isInteger(cuotas) || cuotas < 1) {
-    errores.cantidadCuotas = "La cantidad de cuotas tiene que ser al menos 1.";
-  } else if (cuotas > 360) {
-    errores.cantidadCuotas = "Ingresá hasta 360 cuotas.";
-  }
-
-  if (!esClaveDiariaValida(borrador.fechaBase) || !esClaveDiariaValida(borrador.fechaPrimeraCuota)) {
-    errores.fechas = "Seleccioná fechas válidas.";
-  } else if (borrador.fechaPrimeraCuota < borrador.fechaBase) {
-    errores.fechas = "La primera cuota no puede ser anterior a la fecha base.";
   }
 
   const modo = borrador.modoRezago || ModoRezago.ULTIMO_PUBLICADO;
@@ -845,6 +1090,99 @@ export function validarBorradorContrato(borrador, catalogo, fechaReferencia = ho
       errores.rezago = "Ingresá un rezago en meses entre 0 y 24.";
     } else if (!Number.isInteger(diasRez) || diasRez < 0 || diasRez > 90) {
       errores.rezago = "Ingresá un rezago en días entre 0 y 90.";
+    }
+  }
+
+  let montoTotalStr = "";
+  let cantidadCuotas = 0;
+  let fechaPrimeraCuota = borrador.fechaPrimeraCuota;
+  let hitosNormalizados = [];
+
+  if (modoCronograma === ModoCronograma.PERSONALIZADO) {
+    if (!esClaveDiariaValida(borrador.fechaBase)) {
+      errores.fechas = "Seleccioná una fecha base válida.";
+    }
+    const rawHitos = Array.isArray(borrador.cuotasPersonalizadas) ? borrador.cuotasPersonalizadas : [];
+    if (rawHitos.length === 0) {
+      errores.hitos = "Agregá o importá al menos un hito de cobro.";
+    } else {
+      const idsVistos = new Set();
+      let suma = Decimal.ZERO;
+      for (let i = 0; i < rawHitos.length; i++) {
+        const h = rawHitos[i];
+        const id = String(h?.id ?? "").trim() || `hito-${i + 1}`;
+        if (idsVistos.has(id)) {
+          errores.hitos = `El identificador «${id}» está repetido en el cronograma.`;
+          break;
+        }
+        idsVistos.add(id);
+
+        if (!esClaveDiariaValida(h.fecha)) {
+          errores.hitos = `El hito #${i + 1} (${h.codigo || id}) tiene una fecha inválida.`;
+          break;
+        }
+        if (esClaveDiariaValida(borrador.fechaBase) && h.fecha < borrador.fechaBase) {
+          errores.hitos = `El hito #${i + 1} (${h.codigo || id}) tiene fecha anterior a la fecha base.`;
+          break;
+        }
+        const fBase = h.fechaBaseline ? String(h.fechaBaseline).trim() : null;
+        if (fBase && !esClaveDiariaValida(fBase)) {
+          errores.hitos = `El hito #${i + 1} (${h.codigo || id}) tiene una fecha baseline inválida.`;
+          break;
+        }
+        const montoH = parsearMontoEntrada(h.montoBase);
+        if (!montoH || !montoH.isPositive()) {
+          errores.hitos = `Ingresá un monto base mayor que cero para el hito #${i + 1} (${h.codigo || h.etiqueta || id}).`;
+          break;
+        }
+        suma = suma.add(montoH);
+        hitosNormalizados.push({
+          id,
+          codigo: String(h.codigo ?? "").trim(),
+          etiqueta: String(h.etiqueta ?? "").trim(),
+          fecha: h.fecha,
+          fechaBaseline: fBase,
+          montoBase: montoH.toPlainString(),
+          esEstimada: Boolean(h.esEstimada),
+          pctAvanceOrigen: typeof h.pctAvanceOrigen === "number" && Number.isFinite(h.pctAvanceOrigen)
+            ? h.pctAvanceOrigen
+            : null,
+        });
+      }
+      if (!errores.hitos) {
+        hitosNormalizados = ordenarHitosPersonalizados(hitosNormalizados);
+        montoTotalStr = suma.setScale(ESCALA_MONTO).toPlainString();
+        cantidadCuotas = hitosNormalizados.length;
+        fechaPrimeraCuota = hitosNormalizados[0].fecha;
+      }
+    }
+  } else {
+    const monto = parsearMontoEntrada(borrador.montoTotal);
+    if (!String(borrador.montoTotal ?? "").trim()) {
+      errores.montoTotal = "Ingresá el monto total del contrato.";
+    } else if (!monto) {
+      errores.montoTotal = "Ingresá un monto numérico válido (ej. 1200000 o 100,50).";
+    } else if (!monto.isPositive()) {
+      errores.montoTotal = "El monto total tiene que ser mayor que cero.";
+    } else {
+      montoTotalStr = monto.toPlainString();
+    }
+
+    const cuotas = parseInt(String(borrador.cantidadCuotas ?? "").trim(), 10);
+    if (!String(borrador.cantidadCuotas ?? "").trim()) {
+      errores.cantidadCuotas = "Ingresá la cantidad de cuotas.";
+    } else if (!Number.isInteger(cuotas) || cuotas < 1) {
+      errores.cantidadCuotas = "La cantidad de cuotas tiene que ser al menos 1.";
+    } else if (cuotas > 360) {
+      errores.cantidadCuotas = "Ingresá hasta 360 cuotas.";
+    } else {
+      cantidadCuotas = cuotas;
+    }
+
+    if (!esClaveDiariaValida(borrador.fechaBase) || !esClaveDiariaValida(borrador.fechaPrimeraCuota)) {
+      errores.fechas = "Seleccioná fechas válidas.";
+    } else if (borrador.fechaPrimeraCuota < borrador.fechaBase) {
+      errores.fechas = "La primera cuota no puede ser anterior a la fecha base.";
     }
   }
 
@@ -863,23 +1201,37 @@ export function validarBorradorContrato(borrador, catalogo, fechaReferencia = ho
     : Object.keys(catalogo.indices).filter((id) => id !== borrador.indiceId).slice(0, 2);
 
   const factFiltrados = {};
-  for (const [k, v] of Object.entries(borrador.montosFacturados || {})) {
-    const n = parseInt(k, 10);
-    if (n >= 1 && n <= cuotas) factFiltrados[n] = v;
-  }
   const regsFiltrados = {};
-  for (const [k, reg] of Object.entries(borrador.registrosCuotas || {})) {
-    const n = parseInt(k, 10);
-    if (n >= 1 && n <= cuotas && reg) regsFiltrados[n] = reg;
+  if (modoCronograma === ModoCronograma.PERSONALIZADO) {
+    const idsSet = new Set(hitosNormalizados.map((h) => h.id));
+    for (const [k, v] of Object.entries(borrador.montosFacturados || {})) {
+      if (idsSet.has(String(k))) factFiltrados[String(k)] = v;
+    }
+    for (const [k, reg] of Object.entries(borrador.registrosCuotas || {})) {
+      if (idsSet.has(String(k)) && reg) regsFiltrados[String(k)] = reg;
+    }
+  } else {
+    const idsHitos = idsDeHitos(borrador);
+    for (const [k, v] of Object.entries(borrador.montosFacturados || {})) {
+      const n = parseInt(k, 10);
+      if (n >= 1 && n <= cantidadCuotas && !idsHitos.has(k)) factFiltrados[n] = v;
+    }
+    for (const [k, reg] of Object.entries(borrador.registrosCuotas || {})) {
+      const n = parseInt(k, 10);
+      if (n >= 1 && n <= cantidadCuotas && reg && !idsHitos.has(k)) regsFiltrados[n] = reg;
+    }
   }
 
   const contrato = {
     id: borrador.id && String(borrador.id).trim() ? borrador.id : `c-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     nombre: borrador.nombre.trim(),
-    montoTotal: monto.toPlainString(),
-    cantidadCuotas: cuotas,
+    modoCronograma,
+    usarFechaBaseline: modoCronograma === ModoCronograma.PERSONALIZADO ? Boolean(borrador.usarFechaBaseline) : false,
+    cuotasPersonalizadas: modoCronograma === ModoCronograma.PERSONALIZADO ? hitosNormalizados : [],
+    montoTotal: montoTotalStr,
+    cantidadCuotas,
     fechaBase: borrador.fechaBase,
-    fechaPrimeraCuota: borrador.fechaPrimeraCuota,
+    fechaPrimeraCuota,
     periodicidad: borrador.periodicidad || "MENSUAL",
     indiceId: borrador.indiceId,
     rezago,
@@ -999,6 +1351,24 @@ export function exportarCarteraJson(contratos, ahora = new Date()) {
 
   const limpios = contratos.map((c) => {
     const rez = normalizarRezago(c.rezago);
+    const modoCronograma = c.modoCronograma === ModoCronograma.PERSONALIZADO
+      ? ModoCronograma.PERSONALIZADO
+      : ModoCronograma.PERIODICO;
+    const cuotasPers = modoCronograma === ModoCronograma.PERSONALIZADO && Array.isArray(c.cuotasPersonalizadas)
+      ? c.cuotasPersonalizadas.map((h) => ({
+          id: String(h.id),
+          codigo: String(h.codigo ?? ""),
+          etiqueta: String(h.etiqueta ?? ""),
+          fecha: h.fecha,
+          fechaBaseline: h.fechaBaseline || null,
+          montoBase: Decimal.parse(h.montoBase).toPlainString(),
+          esEstimada: Boolean(h.esEstimada),
+          pctAvanceOrigen: typeof h.pctAvanceOrigen === "number" && Number.isFinite(h.pctAvanceOrigen)
+            ? h.pctAvanceOrigen
+            : null,
+        }))
+      : [];
+
     const montosFact = {};
     for (const [k, v] of Object.entries(c.montosFacturados || {})) {
       if (v != null && String(v).trim() !== "") montosFact[String(k)] = Decimal.parse(v).toPlainString();
@@ -1012,14 +1382,17 @@ export function exportarCarteraJson(contratos, ahora = new Date()) {
         nota: typeof reg.nota === "string" ? reg.nota : "",
       };
     }
-    return {
+
+    const baseObj = {
       id: c.id,
       nombre: c.nombre,
+      modoCronograma,
+      usarFechaBaseline: modoCronograma === ModoCronograma.PERSONALIZADO ? Boolean(c.usarFechaBaseline) : false,
       montoTotal: Decimal.parse(c.montoTotal).toPlainString(),
       cantidadCuotas: c.cantidadCuotas,
       fechaBase: c.fechaBase,
       fechaPrimeraCuota: c.fechaPrimeraCuota,
-      periodicidad: typeof c.periodicidad === "string" ? c.periodicidad : c.periodicidad.id,
+      periodicidad: typeof c.periodicidad === "string" ? c.periodicidad : (c.periodicidad?.id || "MENSUAL"),
       indiceId: c.indiceId,
       rezago: { meses: rez.meses, dias: rez.dias, diasHabiles: rez.diasHabiles, modo: rez.modo },
       indicesComparacion: [...(c.indicesComparacion || [])],
@@ -1027,6 +1400,10 @@ export function exportarCarteraJson(contratos, ahora = new Date()) {
       montosFacturados: montosFact,
       registrosCuotas: regs,
     };
+    if (modoCronograma === ModoCronograma.PERSONALIZADO) {
+      baseObj.cuotasPersonalizadas = cuotasPers;
+    }
+    return baseObj;
   });
 
   return JSON.stringify(
@@ -1073,24 +1450,13 @@ export function analizarImportacionCartera(texto, actuales = [], catalogo = null
       if (typeof item.nombre !== "string" || !item.nombre.trim()) {
         return { ok: false, mensaje: `El contrato #${i + 1} no tiene nombre.` };
       }
-      let monto;
-      try {
-        monto = Decimal.parse(item.montoTotal);
-      } catch {
-        return { ok: false, mensaje: `Monto total inválido en «${item.nombre}».` };
-      }
-      if (!monto.isPositive()) {
-        return { ok: false, mensaje: `El monto total de «${item.nombre}» debe ser mayor que cero.` };
-      }
-      const cuotas = Number(item.cantidadCuotas);
-      if (!Number.isInteger(cuotas) || cuotas < 1 || cuotas > 360) {
-        return { ok: false, mensaje: `Cantidad de cuotas inválida en «${item.nombre}».` };
-      }
-      if (!esClaveDiariaValida(item.fechaBase) || !esClaveDiariaValida(item.fechaPrimeraCuota) || item.fechaPrimeraCuota < item.fechaBase) {
-        return { ok: false, mensaje: `Fechas inválidas en «${item.nombre}».` };
-      }
-      if (!Periodicidad[item.periodicidad]) {
-        return { ok: false, mensaje: `Periodicidad inválida en «${item.nombre}».` };
+      const modoCronograma = item.modoCronograma === ModoCronograma.PERSONALIZADO
+        ? ModoCronograma.PERSONALIZADO
+        : ModoCronograma.PERIODICO;
+      if (item.modoCronograma != null &&
+        item.modoCronograma !== ModoCronograma.PERIODICO &&
+        item.modoCronograma !== ModoCronograma.PERSONALIZADO) {
+        return { ok: false, mensaje: `Modo de cronograma inválido en «${item.nombre}».` };
       }
       if (typeof item.indiceId !== "string" || !item.indiceId.trim()) {
         return { ok: false, mensaje: `Índice faltante en «${item.nombre}».` };
@@ -1099,39 +1465,147 @@ export function analizarImportacionCartera(texto, actuales = [], catalogo = null
         return { ok: false, mensaje: `El índice «${item.indiceId}» de «${item.nombre}» no existe en el catálogo actual.` };
       }
 
+      let montoStr;
+      let cuotas;
+      let fechaPrimeraCuota;
+      let periodicidad = item.periodicidad || "MENSUAL";
+      let cuotasPersonalizadas = [];
+
+      if (modoCronograma === ModoCronograma.PERSONALIZADO) {
+        if (!esClaveDiariaValida(item.fechaBase)) {
+          return { ok: false, mensaje: `Fecha base inválida en «${item.nombre}».` };
+        }
+        if (!Array.isArray(item.cuotasPersonalizadas) || item.cuotasPersonalizadas.length === 0) {
+          return { ok: false, mensaje: `El contrato personalizado «${item.nombre}» no tiene hitos.` };
+        }
+        const idsHitos = new Set();
+        let sumaBase = Decimal.ZERO;
+        for (let hi = 0; hi < item.cuotasPersonalizadas.length; hi++) {
+          const h = item.cuotasPersonalizadas[hi];
+          const hId = String(h?.id ?? "").trim();
+          if (!hId || idsHitos.has(hId)) {
+            return { ok: false, mensaje: `ID de hito inválido o duplicado en «${item.nombre}».` };
+          }
+          idsHitos.add(hId);
+          if (!esClaveDiariaValida(h.fecha) || h.fecha < item.fechaBase) {
+            return { ok: false, mensaje: `Fecha inválida en hito «${h.codigo || hId}» de «${item.nombre}».` };
+          }
+          const fBl = h.fechaBaseline ? String(h.fechaBaseline).trim() : null;
+          if (fBl && !esClaveDiariaValida(fBl)) {
+            return { ok: false, mensaje: `Fecha baseline inválida en hito «${h.codigo || hId}» de «${item.nombre}».` };
+          }
+          let mH;
+          try {
+            mH = Decimal.parse(h.montoBase);
+          } catch {
+            return { ok: false, mensaje: `Monto base inválido en hito «${h.codigo || hId}» de «${item.nombre}».` };
+          }
+          if (!mH.isPositive()) {
+            return { ok: false, mensaje: `El monto base del hito «${h.codigo || hId}» debe ser > 0.` };
+          }
+          sumaBase = sumaBase.add(mH);
+          cuotasPersonalizadas.push({
+            id: hId,
+            codigo: String(h.codigo ?? "").trim(),
+            etiqueta: String(h.etiqueta ?? "").trim(),
+            fecha: h.fecha,
+            fechaBaseline: fBl,
+            montoBase: mH.toPlainString(),
+            esEstimada: Boolean(h.esEstimada),
+            pctAvanceOrigen: typeof h.pctAvanceOrigen === "number" && Number.isFinite(h.pctAvanceOrigen)
+              ? h.pctAvanceOrigen
+              : null,
+          });
+        }
+        cuotasPersonalizadas = ordenarHitosPersonalizados(cuotasPersonalizadas);
+        montoStr = sumaBase.setScale(ESCALA_MONTO).toPlainString();
+        cuotas = cuotasPersonalizadas.length;
+        fechaPrimeraCuota = cuotasPersonalizadas[0].fecha;
+        if (!Periodicidad[periodicidad]) periodicidad = "MENSUAL";
+      } else {
+        let monto;
+        try {
+          monto = Decimal.parse(item.montoTotal);
+        } catch {
+          return { ok: false, mensaje: `Monto total inválido en «${item.nombre}».` };
+        }
+        if (!monto.isPositive()) {
+          return { ok: false, mensaje: `El monto total de «${item.nombre}» debe ser mayor que cero.` };
+        }
+        cuotas = Number(item.cantidadCuotas);
+        if (!Number.isInteger(cuotas) || cuotas < 1 || cuotas > 360) {
+          return { ok: false, mensaje: `Cantidad de cuotas inválida en «${item.nombre}».` };
+        }
+        if (!esClaveDiariaValida(item.fechaBase) || !esClaveDiariaValida(item.fechaPrimeraCuota) || item.fechaPrimeraCuota < item.fechaBase) {
+          return { ok: false, mensaje: `Fechas inválidas en «${item.nombre}».` };
+        }
+        if (!Periodicidad[periodicidad]) {
+          return { ok: false, mensaje: `Periodicidad inválida en «${item.nombre}».` };
+        }
+        montoStr = monto.toPlainString();
+        fechaPrimeraCuota = item.fechaPrimeraCuota;
+      }
+
       const rez = normalizarRezago(item.rezago || {});
       const montosFact = {};
-      for (const [k, v] of Object.entries(item.montosFacturados || {})) {
-        const n = parseInt(k, 10);
-        if (n >= 1 && n <= cuotas && v != null && String(v).trim() !== "") {
-          const dec = Decimal.parse(v);
-          if (!dec.isNegative()) montosFact[n] = dec.toPlainString();
-        }
-      }
       const regs = {};
-      for (const [k, r] of Object.entries(item.registrosCuotas || {})) {
-        const n = parseInt(k, 10);
-        if (n >= 1 && n <= cuotas && r && typeof r === "object") {
-          const est = r.estado && EstadoCuotaManual[r.estado] ? r.estado : null;
-          let mReal = null;
-          if (r.montoReal != null && String(r.montoReal).trim() !== "") {
-            const dec = Decimal.parse(r.montoReal);
-            if (!dec.isNegative()) mReal = dec.toPlainString();
+
+      if (modoCronograma === ModoCronograma.PERSONALIZADO) {
+        const idsSet = new Set(cuotasPersonalizadas.map((h) => h.id));
+        for (const [k, v] of Object.entries(item.montosFacturados || {})) {
+          if (idsSet.has(String(k)) && v != null && String(v).trim() !== "") {
+            const dec = Decimal.parse(v);
+            if (!dec.isNegative()) montosFact[String(k)] = dec.toPlainString();
           }
-          const nota = typeof r.nota === "string" ? r.nota.slice(0, 180) : "";
-          regs[n] = { estado: est, montoReal: mReal, nota };
-          if (mReal != null) montosFact[n] = mReal;
+        }
+        for (const [k, r] of Object.entries(item.registrosCuotas || {})) {
+          if (idsSet.has(String(k)) && r && typeof r === "object") {
+            const est = r.estado && EstadoCuotaManual[r.estado] ? r.estado : null;
+            let mReal = null;
+            if (r.montoReal != null && String(r.montoReal).trim() !== "") {
+              const dec = Decimal.parse(r.montoReal);
+              if (!dec.isNegative()) mReal = dec.toPlainString();
+            }
+            const nota = typeof r.nota === "string" ? r.nota.slice(0, 180) : "";
+            regs[String(k)] = { estado: est, montoReal: mReal, nota };
+            if (mReal != null) montosFact[String(k)] = mReal;
+          }
+        }
+      } else {
+        for (const [k, v] of Object.entries(item.montosFacturados || {})) {
+          const n = parseInt(k, 10);
+          if (n >= 1 && n <= cuotas && v != null && String(v).trim() !== "") {
+            const dec = Decimal.parse(v);
+            if (!dec.isNegative()) montosFact[n] = dec.toPlainString();
+          }
+        }
+        for (const [k, r] of Object.entries(item.registrosCuotas || {})) {
+          const n = parseInt(k, 10);
+          if (n >= 1 && n <= cuotas && r && typeof r === "object") {
+            const est = r.estado && EstadoCuotaManual[r.estado] ? r.estado : null;
+            let mReal = null;
+            if (r.montoReal != null && String(r.montoReal).trim() !== "") {
+              const dec = Decimal.parse(r.montoReal);
+              if (!dec.isNegative()) mReal = dec.toPlainString();
+            }
+            const nota = typeof r.nota === "string" ? r.nota.slice(0, 180) : "";
+            regs[n] = { estado: est, montoReal: mReal, nota };
+            if (mReal != null) montosFact[n] = mReal;
+          }
         }
       }
 
       importados.push({
         id: typeof item.id === "string" && item.id.trim() ? item.id.trim() : `imp-${Date.now()}-${i}`,
         nombre: item.nombre.trim(),
-        montoTotal: monto.toPlainString(),
+        modoCronograma,
+        usarFechaBaseline: modoCronograma === ModoCronograma.PERSONALIZADO ? Boolean(item.usarFechaBaseline) : false,
+        cuotasPersonalizadas,
+        montoTotal: montoStr,
         cantidadCuotas: cuotas,
         fechaBase: item.fechaBase,
-        fechaPrimeraCuota: item.fechaPrimeraCuota,
-        periodicidad: item.periodicidad,
+        fechaPrimeraCuota,
+        periodicidad,
         indiceId: item.indiceId,
         rezago: { meses: rez.meses, dias: rez.dias, diasHabiles: rez.diasHabiles, modo: rez.modo },
         indicesComparacion: Array.isArray(item.indicesComparacion) ? item.indicesComparacion.filter((x) => typeof x === "string") : [],

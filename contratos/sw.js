@@ -1,5 +1,5 @@
-const CACHE_SHELL = "contratos-shell-v7";
-const CACHE_ASSETS = "contratos-assets-v7";
+const CACHE_SHELL = "contratos-shell-v8";
+const CACHE_ASSETS = "contratos-assets-v8";
 
 const RECURSOS_PRECACHE = [
   "./",
@@ -8,6 +8,8 @@ const RECURSOS_PRECACHE = [
   "./manifest.webmanifest",
   "./js/decimal.js",
   "./js/contratos.js",
+  "./js/xlsx-lector.js",
+  "./js/importar-cronograma.js",
   "./js/ayuda.js",
   "./js/informe.js",
   "./js/repositorio.js",
@@ -40,7 +42,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((k) => k !== CACHE_SHELL && k !== CACHE_ASSETS)
+            .filter((k) => k.startsWith("contratos-") && k !== CACHE_SHELL && k !== CACHE_ASSETS)
             .map((k) => caches.delete(k)),
         ),
       )

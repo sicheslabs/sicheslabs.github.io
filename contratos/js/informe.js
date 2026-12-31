@@ -83,30 +83,39 @@ export function armarInformeContrato(
     .filter((x) => x.ok)
     .map((x) => x.comparativa);
 
+  const esPersonalizado = crono.contrato.modoCronograma === "PERSONALIZADO";
   const perObj = Periodicidad[crono.contrato.periodicidad] || Periodicidad.MENSUAL;
   const emitido = `Emitido el ${fechaCorta(fechaReferencia)} · Índices actualizados al ${fechaLocal(catalogo.actualizado)}`;
   const rezagoTxt = etiquetaRezago(crono.contrato.rezago, crono.indice.frecuencia);
+  const detalleModo = esPersonalizado
+    ? `Cronograma personalizado (${crono.cuotas.length} hitos${crono.contrato.usarFechaBaseline ? " · índice por fecha baseline" : ""})`
+    : `${contrato.cantidadCuotas} cuotas (${perObj.etiqueta.toLowerCase()}) · 1ª cuota: ${fechaCorta(contrato.fechaPrimeraCuota)}`;
   const meta =
-    `Monto nominal: ${formatoPesos(crono.totalNominal)} · ${contrato.cantidadCuotas} cuotas ` +
-    `(${perObj.etiqueta.toLowerCase()}) · Base: ${fechaCorta(contrato.fechaBase)} · ` +
-    `1ª cuota: ${fechaCorta(contrato.fechaPrimeraCuota)} · Índice: ${crono.indice.nombre} (${rezagoTxt})`;
+    `Monto nominal: ${formatoPesos(crono.totalNominal)} · ${detalleModo} · Base: ${fechaCorta(contrato.fechaBase)} · ` +
+    `Índice: ${crono.indice.nombre} (${rezagoTxt})`;
 
   const prox = crono.proximaCuota;
+  const nombreProx = prox && (prox.codigo || prox.etiqueta)
+    ? `${prox.codigo ? `${prox.codigo} · ` : ""}${prox.etiqueta || `Hito ${prox.numero}`}`
+    : (prox ? `Cuota ${prox.numero} de ${crono.cuotas.length}` : "");
   const proximaCuota = prox
     ? {
-        titulo: `Próxima cuota a facturar (Cuota ${prox.numero} de ${contrato.cantidadCuotas})`,
+        titulo: `Próxima cuota a facturar (${nombreProx})`,
         monto: formatoPesos(prox.montoActualizado),
         detalle:
           `Vencimiento: ${fechaCorta(prox.fecha)} · Factor ×${formatoNumero(prox.coeficiente, 4)} ` +
           `(${formatoDiferenciaPct(prox.variacionAcumulada)}) · Índice usado: ${formatoClaveIndice(prox.lecturaIndice.claveAplicada)}` +
+          (prox.esEstimada ? " · Fecha estimada" : "") +
           (prox.esProvisoria ? " · Provisoria (último dato oficial disponible)" : ""),
         esProvisoria: prox.esProvisoria,
+        esEstimada: Boolean(prox.esEstimada),
       }
     : {
-        titulo: `Contrato finalizado (${contrato.cantidadCuotas} cuotas)`,
+        titulo: `Contrato finalizado (${crono.cuotas.length} cuotas)`,
         monto: formatoPesos(crono.totalActualizado),
         detalle: `Última cuota vencida el ${fechaCorta(crono.cuotas[crono.cuotas.length - 1].fecha)} (${formatoPesos(crono.cuotas[crono.cuotas.length - 1].montoActualizado)}).`,
         esProvisoria: crono.tieneCuotasProvisorias,
+        esEstimada: false,
       };
 
   const cuotaRef = prox || crono.cuotas[crono.cuotas.length - 1];
@@ -135,17 +144,29 @@ export function armarInformeContrato(
     },
   ];
 
-  const cronograma = crono.cuotas.map((c) => ({
-    numero: c.numero,
-    fecha: fechaCorta(c.fecha),
-    indiceAplicado: formatoClaveIndice(c.lecturaIndice.claveAplicada),
-    factor: `×${formatoNumero(c.coeficiente, 4)}`,
-    montoActualizado: formatoPesos(c.montoActualizado),
-    montoFacturadoReal: c.montoFacturadoReal ? formatoPesos(c.montoFacturadoReal) : null,
-    nota: c.nota || "",
-    estado: estadoDeCuota(c, fechaReferencia).etiqueta,
-    esProvisoria: c.esProvisoria,
-  }));
+  const cronograma = crono.cuotas.map((c) => {
+    const desvio = c.desvioDiasBaseline || 0;
+    const desvioTexto = desvio !== 0 ? `${desvio > 0 ? "+" : "\u2212"}${Math.abs(desvio)} d vs. baseline` : "";
+    return {
+      numero: c.numero,
+      id: c.id,
+      codigo: c.codigo || "",
+      etiqueta: c.etiqueta || "",
+      fecha: fechaCorta(c.fecha),
+      fechaBaseline: c.fechaBaseline ? fechaCorta(c.fechaBaseline) : null,
+      desvioDiasBaseline: desvio,
+      desvioTexto,
+      esEstimada: Boolean(c.esEstimada),
+      indiceAplicado: formatoClaveIndice(c.lecturaIndice.claveAplicada),
+      factor: `×${formatoNumero(c.coeficiente, 4)}`,
+      montoBase: formatoPesos(c.montoBase),
+      montoActualizado: formatoPesos(c.montoActualizado),
+      montoFacturadoReal: c.montoFacturadoReal ? formatoPesos(c.montoFacturadoReal) : null,
+      nota: c.nota || "",
+      estado: estadoDeCuota(c, fechaReferencia).etiqueta,
+      esProvisoria: c.esProvisoria,
+    };
+  });
 
   const comparativas = comparativasOk.map((comp) => {
     const maxTotal = Math.max(comp.totalPactado.toNumber(), comp.totalAlternativo.toNumber(), 1);
@@ -205,7 +226,7 @@ export function armarInformeContrato(
     proximaCuota,
     tarjetas,
     cronograma,
-    etiquetasCuotas: crono.cuotas.map((c) => `C${c.numero}`),
+    etiquetasCuotas: crono.cuotas.map((c) => c.codigo || `C${c.numero}`),
     montosPactadosPorCuota: crono.cuotas.map((c) => c.montoActualizado.toNumber()),
     comparativas,
     tieneProvisorias: crono.tieneCuotasProvisorias,
