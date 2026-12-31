@@ -50,6 +50,8 @@ p{margin:0}
 .tarjeta{background:var(--blanco);border:1px solid var(--borde);border-radius:20px;padding:1.5rem;display:flex;flex-direction:column;gap:.75rem}
 .tarjeta .etiqueta{align-self:flex-start;font-size:.8rem;font-weight:600;padding:.2rem .65rem;border-radius:999px;background:var(--luz);color:var(--ambar-texto)}
 .tarjeta .etiqueta.web{background:#E3F1EE;color:var(--verde-texto)}
+.tarjeta .etiqueta.gratis{background:var(--suave);color:var(--violeta)}
+.tarjeta .etiquetas{display:flex;flex-wrap:wrap;gap:.4rem}
 .tarjeta p{color:var(--piedra)}
 .tarjeta a.boton{align-self:flex-start;margin-top:auto}
 /* Pie */

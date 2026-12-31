@@ -971,7 +971,7 @@ def pagina_inicio(s):
 <div class="cont">
 <div>
 <h1>{tr("Apps simples y útiles")}</h1>
-<p>{tr("Siches Labs{tm} desarrolla herramientas digitales, aplicaciones web y soluciones de automatización con inteligencia artificial. Herramientas claras para resolver cosas de todos los días, con datos oficiales y sin vueltas. Gratis y sin registrarte.", tm='<sup class="tm">™</sup>')}</p>
+<p>{tr("Siches Labs{tm} desarrolla herramientas digitales, aplicaciones web y soluciones de automatización con inteligencia artificial. Herramientas claras para resolver cosas de todos los días, con datos oficiales y sin vueltas.", tm='<sup class="tm">™</sup>')}</p>
 <div class="acciones"><a class="boton" href="{ruta('acumulada')}">{tr("Calcular la inflación acumulada")}</a><a class="boton sec" href="#apps">{tr("Ver nuestras apps")}</a></div>
 </div>
 <div class="destello">{SIMBOLO.format(id="dst-heroe")}</div>
@@ -983,25 +983,25 @@ def pagina_inicio(s):
 <h2 id="t-apps">{tr("Nuestras apps")}</h2>
 {aviso}<div class="tarjetas">
 <article class="tarjeta">
-<span class="etiqueta web">{tr("Disponible en la web")}</span>
+<div class="etiquetas"><span class="etiqueta web">{tr("Disponible en la web")}</span><span class="etiqueta gratis">{tr("Gratis")}</span></div>
 <h3>{tr("Calculadora de inflación acumulada")}</h3>
 <p>{tr("Calculá cuánto subieron los precios entre dos meses con el IPC del INDEC, por región y rubro, y compará con el dólar oficial. Datos hasta {mes}.", mes=nombre(u))}</p>
 <a class="boton" href="{ruta('acumulada')}">{tr("Usar la calculadora")}</a>
 <p><a href="{ruta('mensual')}">{tr("Inflación de {mes}, por rubro y región", mes=nombre(u))}</a></p>
 </article>
 <article class="tarjeta">
-<span class="etiqueta">{tr("Próximamente en Google Play")}{en_espanol}</span>
+<div class="etiquetas"><span class="etiqueta">{tr("Próximamente en Google Play")}{en_espanol}</span><span class="etiqueta gratis">{tr("Gratis")}</span></div>
 <h3>{tr("Inflación acumulada para Android")}</h3>
 <p>{tr("La misma calculadora en tu teléfono, con los datos guardados para usarla sin conexión y actualización automática.")}</p>
 </article>
 <article class="tarjeta">
-<span class="etiqueta web">{tr("Disponible en la web")}</span>
+<div class="etiquetas"><span class="etiqueta web">{tr("Disponible en la web")}</span><span class="etiqueta gratis">{tr("Gratis")}</span></div>
 <h3>Cronosimple</h3>
 <p>{tr("Armá cronogramas Gantt fáciles: tareas con vínculos, calendario laboral con feriados, ruta crítica e informes. Funciona en el navegador, sin instalar nada, en Windows, Mac, Linux y Chromebook. En el celular podés abrir, consultar y compartir tus cronogramas; para crearlos o editarlos, usá la computadora.")}</p>
 <a class="boton" href="{crono}">{tr("Abrir Cronosimple")}</a>
 </article>
 <article class="tarjeta">
-<span class="etiqueta web">{tr("Disponible en la web")}{en_espanol}</span>
+<div class="etiquetas"><span class="etiqueta web">{tr("Disponible en la web")}{en_espanol}</span><span class="etiqueta gratis">{tr("Gratis")}</span></div>
 <h3 lang="es">Contratos al Día</h3>
 <p>{tr("Actualizá contratos, alquileres y cuotas por IPC, UVA, ICL, CER, dólar y otros índices oficiales, y compará el resultado entre índices. Armá el cronograma de cobros a mano o importalo de Excel, y descargá el informe en PDF. Tus contratos se guardan solo en tu dispositivo.")}</p>
 <a class="boton" href="/contratos/">{tr("Abrir Contratos al Día")}</a>
