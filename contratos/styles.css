@@ -1149,6 +1149,118 @@ table.tabla td.num {
   white-space: nowrap;
 }
 
+/* Índices propios y selector agrupado */
+.badge-propio {
+  background: #F3E8FF;
+  color: #6B21A8;
+  border: 1px solid #D8B4FE;
+  font-size: 10px;
+  padding: 2px 7px;
+}
+
+.chip .badge-propio {
+  margin-left: 4px;
+  padding: 1px 6px;
+  font-size: 9.5px;
+}
+
+.chip.activo .badge-propio,
+.chip.activo-alt .badge-propio {
+  background: rgba(255, 255, 255, 0.22);
+  color: var(--crema);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+
+.grupo-indices-titulo {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--texto-sec);
+  margin: 4px 0 2px;
+}
+
+.grilla-propio-fila {
+  display: grid;
+  grid-template-columns: minmax(112px, 1fr) minmax(96px, 1fr) auto auto;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: var(--crema);
+  border: 1px solid var(--borde);
+}
+
+.grilla-propio-fila input {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--blanco);
+  color: var(--texto);
+  font-family: inherit;
+  font-size: 14px;
+}
+
+.grilla-propio-nivel {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--violeta);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* En el celular el nivel va en un segundo renglón: en uno solo, el botón de quitar se sale de la fila. */
+@media (max-width: 480px) {
+  .grilla-propio-fila {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto;
+  }
+
+  .grilla-propio-nivel {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .grilla-propio-nivel:empty {
+    display: none;
+  }
+}
+
+.textarea-pegado {
+  width: 100%;
+  min-height: 78px;
+  padding: 8px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--blanco);
+  color: var(--texto);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  resize: vertical;
+}
+
+.select-compacto {
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--blanco);
+  color: var(--texto);
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.rezago-comp-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--grilla-suave);
+}
+
 /* Impresión / "Guardar como PDF" desde Safari, Chrome o desktop */
 @media print {
   html {

@@ -1,10 +1,89 @@
 /**
  * Contenidos de ayuda en español rioplatense:
- * 1) Qué significa cada campo y concepto del contrato.
- * 2) Qué indica cada índice, cómo se construye y dónde tiene mayor uso en Argentina.
+ * 1) Guía completa de uso, modalidades, importación y conceptos del contrato (con ejemplos simples).
+ * 2) Significado de cada etiqueta / badge que muestra la app.
+ * 3) Qué indica cada índice oficial, cómo se construye y dónde tiene mayor uso en Argentina.
  */
 
 export const GUIA_CAMPOS = [
+  {
+    id: "crear-periodico",
+    titulo: "Cómo crear un contrato Periódico",
+    resumen: "Usalo para alquileres, abonos, honorarios o cuotas fijas que vencen siempre con la misma frecuencia (mensual, bimestral, trimestral o semestral).",
+    detalle:
+      "Pasos:\n" +
+      "1. Tocá «+ Nuevo contrato» (arriba en la lista o el botón amarillo «+»).\n" +
+      "2. Escribí el nombre y dejá seleccionado el tipo «Periódico».\n" +
+      "3. Cargá el Monto total pactado (por todo el contrato, no de una sola cuota) y la Cantidad de cuotas.\n" +
+      "4. Elegí la Fecha base (firma o presupuesto original), la fecha de la Primera cuota y la Periodicidad.\n" +
+      "5. Seleccioná el Índice pactado (oficial o propio) y la Regla de rezago.\n" +
+      "6. Elegí al menos 2 índices alternativos para comparar y tocá «Guardar contrato».\n\n" +
+      "Ejemplo simple:\n" +
+      "• Nombre: Alquiler oficina\n" +
+      "• Monto total: $ 1.200.000 · Cantidad de cuotas: 12 (cuota base nominal: $ 100.000)\n" +
+      "• Fecha base: 01/04/2026 · Primera cuota: 01/05/2026 · Periodicidad: Mensual\n" +
+      "• Índice pactado: IPC INDEC · Rezago: 1 mes atrás\n" +
+      "• Comparar contra: ICL y Dólar BNA Divisa vendedor",
+  },
+  {
+    id: "crear-personalizado",
+    titulo: "Cómo crear un contrato Personalizado (por hitos)",
+    resumen: "Usalo cuando los cobros tienen fechas y montos irregulares: obras, consultoría, entregables, Gantt o planillas.",
+    detalle:
+      "Pasos:\n" +
+      "1. Tocá «+ Nuevo contrato», escribí el nombre y elegí «Personalizado» en Tipo de cronograma.\n" +
+      "2. Definí la Fecha base del contrato (referencia inicial para todos los hitos).\n" +
+      "3. Opcional: activá «Aplicar índice según fecha baseline cuando exista» si querés que el ajuste se calcule sobre la fecha original pactada aunque el hito se haya reprogramado.\n" +
+      "4. Cargá los hitos de una de estas 3 formas:\n" +
+      "   • A mano con «+ Agregar hito».\n" +
+      "   • Importando un Excel / CSV («Importar Excel / CSV»).\n" +
+      "   • Importando un cronograma Gantt en JSON («Importar Gantt (JSON)»).\n" +
+      "5. Elegí índice pactado, rezago e índices alternativos para comparar, y guardá.\n\n" +
+      "Ejemplo simple:\n" +
+      "• Hito 1 (F100) · Anticipo · 15/01/2027 · $ 5.000.000\n" +
+      "• Hito 2 (F110) · Entrega informe · 25/10/2027 · $ 3.200.000\n" +
+      "• Hito 3 (F120) · Cierre final · 25/10/2027 · $ 1.800.000 (dos hitos el mismo día se mantienen separados por su ID)",
+  },
+  {
+    id: "importar-excel",
+    titulo: "Cómo importar un Excel (.xlsx) o CSV (.csv)",
+    resumen: "Subí tu cronograma de hitos desde Excel o CSV con dos columnas obligatorias y hasta seis opcionales.",
+    detalle:
+      "Pasos:\n" +
+      "1. Dentro de un contrato en modo «Personalizado», tocá «Importar Excel / CSV» (también podés bajar un modelo con «Descargar plantilla»).\n" +
+      "2. La planilla debe tener encabezados en la primera fila. En archivos .xlsx se lee la primera hoja.\n" +
+      "3. Revisá la vista previa (cantidad de hitos, total base detectado y advertencias) y elegí si reemplazás los hitos actuales o los agregás al final.\n\n" +
+      "Columnas obligatorias:\n" +
+      "• fecha: fecha de cobro. Acepta AAAA-MM-DD (2027-01-13), DD/MM/AAAA (13/01/2027) o fecha nativa de Excel.\n" +
+      "• monto_base: importe nominal del hito (alias aceptados: monto, importe, valor_base). Acepta 2700000 o 2.700.000,00.\n\n" +
+      "Columnas opcionales:\n" +
+      "• id: identificador estable (ej. F100). Evita que se mezclen hitos con la misma fecha.\n" +
+      "• codigo: código corto visible (ej. C01, F110).\n" +
+      "• etiqueta: descripción breve del cobro (ej. Anticipo, Entrega final).\n" +
+      "• fecha_baseline: fecha original pactada para medir desvío en días.\n" +
+      "• estimada: sí/no (o true/false) para marcar fecha tentativa.\n" +
+      "• estado: Pendiente, Facturada o Pagada.\n\n" +
+      "Ejemplo CSV (separado por ; o , en UTF-8):\n" +
+      "id;codigo;etiqueta;fecha;fecha_baseline;monto_base;estimada;estado\n" +
+      "h1;C01;Anticipo;15/01/2027;15/01/2027;5000000;no;Pagada\n" +
+      "h2;C02;Entrega parcial;20/03/2027;10/03/2027;3500000;no;Pendiente\n" +
+      "h3;C03;Cierre obra;30/06/2027;;2500000;si;Pendiente",
+  },
+  {
+    id: "importar-gantt",
+    titulo: "Cómo importar un cronograma Gantt (JSON)",
+    resumen: "Traé automáticamente los hitos de cobro desde el archivo .json de tu proyecto.",
+    detalle:
+      "Pasos:\n" +
+      "1. Creá o editá un contrato en modo «Personalizado».\n" +
+      "2. Tocá «Importar Gantt (JSON)» y seleccioná tu archivo .json.\n" +
+      "3. Revisá la vista previa y confirmá si querés reemplazar los hitos existentes o sumarlos.\n\n" +
+      "Qué detecta la app automáticamente:\n" +
+      "• Filtra las tareas cuyo nombre empieza con «COBRO».\n" +
+      "• Si existe la tarea GC100 / «INICIO DEL CONTRATO», te sugiere su fecha como Fecha base.\n" +
+      "• Conserva el uid de cada tarea como ID único, bl.s como fecha baseline, est: true como «Fecha estimada» y pct: 100 como estado inicial.\n" +
+      "• Los montos base que no estén en el Gantt los podés completar directamente en la lista antes de guardar.",
+  },
   {
     id: "monto",
     titulo: "Monto total y cantidad de cuotas",
@@ -34,7 +113,7 @@ export const GUIA_CAMPOS = [
     titulo: "Regla de rezago",
     resumen: "Define cuántos meses o días hacia atrás se consulta el índice antes de la fecha de cada cuota.",
     detalle:
-      "• Último publicado: consulta el índice correspondiente a la misma fecha de la cuota. Si todavía no salió publicado, usa el último oficial disponible y marca la cuota como «Provisoria».\n" +
+      "• Último publicado (sin rezago): consulta el índice correspondiente a la misma fecha de la cuota. Si todavía no salió publicado, usa el último oficial disponible y marca la cuota como «Provisoria».\n" +
       "• Meses atrás (índices mensuales como IPC): el INDEC publica el dato de cada mes a mediados del mes siguiente. Usar 1 o 2 meses de rezago permite facturar a principio de mes con datos ya definitivos.\n" +
       "• Días atrás / Solo días hábiles (índices diarios como Dólar BNA): «1 día hábil atrás» toma la cotización de cierre del día hábil anterior al vencimiento. Si una fecha cae sábado, domingo o feriado, la app retrocede al último día hábil publicado.",
   },
@@ -56,12 +135,63 @@ export const GUIA_CAMPOS = [
       "Si activás «Aplicar índice según fecha baseline cuando exista», el índice se toma sobre la fecha original pactada (baseline) en lugar de la fecha reprogramada, y la app te muestra el desvío en días.",
   },
   {
+    id: "indices-propios",
+    titulo: "Índices propios (proyecciones y salarios)",
+    resumen: "Creá hasta 5 índices mensuales propios de hasta 60 meses para proyectar inflación, paritarias o costos propios.",
+    detalle:
+      "Desde la pestaña «Propios» (o con «+ Índice propio» en el formulario) podés crear tus series mensuales y usarlas tanto como índice pactado como para comparar:\n" +
+      "• Modos de carga: «% mensual compuesto» (cargás 2,5; 2,2; etc. y la app calcula el nivel acumulado) o «Nivel acumulado» (cargás el valor del índice directamente).\n" +
+      "• Empalme opcional: copiá los últimos meses de un índice oficial (si es diario, toma el cierre mensual) y seguí proyectando hacia adelante sin saltos.\n" +
+      "• Carga rápida: podés agregar meses de a uno, autocompletar un valor repetido o pegar columnas directamente desde Excel/CSV (AAAA-MM y valor).\n" +
+      "• Resguardo: los índices propios se guardan solo en tu navegador y se incluyen automáticamente cuando exportás o importás tu cartera .json.\n" +
+      "• Borrado seguro: la app te avisa y bloquea el borrado si un índice propio está siendo usado por algún contrato.\n\n" +
+      "Ejemplo simple (proyección e inflación anual):\n" +
+      "• Nombre corto: INF-PROY · Descripción: Proyección inflación 2027\n" +
+      "• Modo: % mensual compuesto · Empalme: últimos 12 meses de IPC\n" +
+      "• En «Desde % anual» poné 35 → «Calcular % mensual» carga 2,5324% (no 35÷12=2,92%, que compuesto daría 41,2%).\n" +
+      "• Autocompletar: 12 meses futuros.\n\n" +
+      "Ejemplo comercial (cotizar 1 año sin ajuste):\n" +
+      "• Base $ 600.000 en 6 cobros bimestrales de $ 100.000 con 35% anual (cierre de bimestre: meses 2, 4, 6, 8, 10 y 12).\n" +
+      "• Suma proyectada exacta: $ 717.402 (1.ª cuota $ 105.129 y última $ 135.000).\n" +
+      "• Si el cliente pide 6 cuotas fijas iguales sin ajuste, promediar (1.ª + última) ÷ 2 × 6 da $ 720.387 (+0,42% vs. la suma exacta).",
+  },
+  {
+    id: "comparativa-graficos",
+    titulo: "Comparativa, gráficos y rezago independiente",
+    resumen: "Evaluá en paralelo si tu índice pactado rindió mejor o peor que otros índices oficiales o propios.",
+    detalle:
+      "• En contratos Personalizados podés alternar el gráfico entre «Variación %» (muestra cuánto se movió cada índice desde la fecha base, ideal para evitar líneas encimadas) y «Acumulado $» (total acumulado a lo largo de los hitos).\n" +
+      "• Debajo de cada alternativa ves una barra divergente centrada en 0% que te muestra rápido si ganaste (derecha) o perdiste (izquierda) en porcentaje y pesos.\n" +
+      "• Rezago independiente: en cada tarjeta comparativa podés cambiar el rezago de ese índice alternativo sin tocar el contrato pactado.\n\n" +
+      "Ejemplo simple:\n" +
+      "Podés comparar tu contrato pactado en IPC (2 meses de rezago) contra un índice propio INF-PROY (sin rezago, 0 meses). En cada fecha de cobro, el IPC toma el dato de 2 meses antes y el propio toma el valor proyectado de ese mismo mes.",
+  },
+  {
     id: "operacion",
     titulo: "Estados por cuota, monto real y comparativa",
     resumen: "Controlá el seguimiento real de cobros y evaluá si el índice pactado te convino.",
     detalle:
       "• En el Cronograma podés marcar cada cuota como Pendiente, Facturada o Pagada, cargar el monto real facturado (viendo la diferencia contra lo calculado) y agregar una nota breve (ej. número de factura).\n" +
       "• En Comparativa la app recalcula tu mismo contrato en paralelo con índices alternativos y te muestra en pesos ($) y porcentaje (%) si ganaste o perdiste.",
+  },
+  {
+    id: "calendario",
+    titulo: "Agendar vencimientos en tu calendario (.ics / Google Calendar)",
+    resumen: "Llevá las fechas de cobro de cualquier contrato a Apple Calendar, Google Calendar u Outlook sin crear cuentas.",
+    detalle:
+      "Tenés dos formas de agendar vencimientos:\n" +
+      "• Todos los vencimientos pendientes de un contrato: abrí el contrato, tocá «⋯» (arriba a la derecha) y elegí «Exportar vencimientos (.ics)». Se descarga un archivo estándar con recordatorio 2 días antes; al abrirlo se importa en tu calendario y solo incluye cuotas/hitos que no estén en estado «Pagada».\n" +
+      "• Un vencimiento puntual: tocá una cuota o hito en el Cronograma y elegí «Descargar .ics» o «Google Calendar» (se abre con el título, fecha, monto calculado, índice y nota precargados).\n" +
+      "• Cada evento tiene un identificador estable: si volvés a exportar e importar el mismo contrato más adelante, se actualiza el evento en lugar de duplicarlo.",
+  },
+  {
+    id: "respaldo",
+    titulo: "Respaldo y privacidad (Exportar / Importar .json)",
+    resumen: "Todos tus datos viven en tu navegador; exportá un .json para hacer copia de seguridad o pasarlos a otro dispositivo.",
+    detalle:
+      "• «Exportar .json» descarga un archivo con todos tus contratos (incluyendo estados, montos reales y notas) y tus índices propios.\n" +
+      "• «Importar .json» te permite elegir entre «Agregar solo los nuevos» o «Actualizar existentes y agregar nuevos» sin duplicar contratos.\n" +
+      "• No hay cuentas ni servidores externos que guarden tus contratos: todo se almacena localmente en localStorage.",
   },
 ];
 
@@ -80,7 +210,23 @@ export const GUIA_ETIQUETAS = [
     clase: "badge-estimada",
     categoria: "Hito",
     significado:
-      "Indica que la fecha programada del hito es tentativa (marcada en el Gantt o en el Excel/CSV). Es independiente de PROVISORIA: un hito puede tener fecha estimada pero ya contar con índice definitivo, o al revés.",
+      "Indica que la fecha programada del hito es tentativa (marcada en el Gantt o en el Excel/CSV). Es independiente de PROVISORIA: un hito puede tener fecha estimada pero ya contar con índice definitivo, o al revés. Cuando marcás el hito como «Pagada», la etiqueta deja de mostrarse en las tarjetas e informes.",
+  },
+  {
+    id: "desvio",
+    etiqueta: "+21 d vs. baseline",
+    clase: "badge-desvio",
+    categoria: "Hito",
+    significado:
+      "Muestra cuántos días se adelantó (−) o atrasó (+) la fecha programada actual del hito respecto a su fecha baseline original.",
+  },
+  {
+    id: "propio",
+    etiqueta: "Propio",
+    clase: "badge-propio",
+    categoria: "Índice",
+    significado:
+      "Identifica un índice mensual creado por vos desde la pestaña «Propios» (por ejemplo, una proyección de inflación o paritaria) para distinguirlo de los índices oficiales.",
   },
   {
     id: "pendiente",

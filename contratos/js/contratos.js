@@ -6,6 +6,11 @@
  */
 
 import { Decimal } from "./decimal.js";
+import {
+  MAX_INDICES_PROPIOS,
+  compilarIndicePropio,
+  construirCatalogoEfectivo,
+} from "./indices-propios.js";
 
 export const ESCALA_INTERNA = 10;
 export const ESCALA_MONTO = 2;
@@ -940,6 +945,8 @@ export function compararContrato(
     comparativa: {
       indiceAlternativoId: alternativo.indice.id,
       indiceAlternativoNombre: alternativo.indice.nombre,
+      rezagoPactado: pactado.contrato.rezago,
+      rezagoAlternativo: alternativo.contrato.rezago,
       cronogramaPactado: pactado,
       cronogramaAlternativo: alternativo,
       cuotas,
@@ -953,17 +960,38 @@ export function compararContrato(
   };
 }
 
+/**
+ * Resuelve el rezago efectivo para un índice alternativo al comparar:
+ * - Si hay un rezago explícito en [rezagosPorIndice] (o `contrato.rezagosComparacion`), lo usa.
+ * - Si el índice alternativo es propio (`esPropio === true` o `id` con prefijo `propio_`),
+ *   arranca con rezago 0 (`ULTIMO_PUBLICADO` / mes exacto) en vez de heredar el rezago del oficial.
+ * - En caso contrario reutiliza el rezago del contrato.
+ */
+export function resolverRezagoComparativo(catalogo, contrato, altId, rezagosPorIndice = null) {
+  const mapa = rezagosPorIndice || contrato?.rezagosComparacion || null;
+  if (mapa && mapa[altId]) {
+    return normalizarRezago(mapa[altId]);
+  }
+  const serieAlt = catalogo?.indices?.[altId];
+  if (serieAlt?.esPropio || String(altId || "").startsWith("propio_")) {
+    return normalizarRezago({ meses: 0, dias: 0, diasHabiles: false, modo: ModoRezago.ULTIMO_PUBLICADO });
+  }
+  return normalizarRezago(contrato?.rezago);
+}
+
 export function compararConIndices(
   catalogo,
   contrato,
   indicesAlternativos = contrato.indicesComparacion || [],
   fechaReferencia = hoyArgentina(),
+  rezagosPorIndice = null,
 ) {
   const base = indicesAlternativos.length > 0 ? indicesAlternativos : Object.keys(catalogo.indices);
   const objetivos = [...new Set(base.filter((id) => id !== contrato.indiceId))];
   const resultado = {};
   for (const altId of objetivos) {
-    resultado[altId] = compararContrato(catalogo, contrato, altId, fechaReferencia);
+    const rezAlt = resolverRezagoComparativo(catalogo, contrato, altId, rezagosPorIndice);
+    resultado[altId] = compararContrato(catalogo, contrato, altId, fechaReferencia, rezAlt);
   }
   return resultado;
 }
@@ -1222,6 +1250,16 @@ export function validarBorradorContrato(borrador, catalogo, fechaReferencia = ho
     }
   }
 
+  const rezagosComp = {};
+  if (borrador.rezagosComparacion && typeof borrador.rezagosComparacion === "object") {
+    for (const [k, r] of Object.entries(borrador.rezagosComparacion)) {
+      if (k !== borrador.indiceId && r && typeof r === "object") {
+        const nr = normalizarRezago(r);
+        rezagosComp[k] = { meses: nr.meses, dias: nr.dias, diasHabiles: nr.diasHabiles, modo: nr.modo };
+      }
+    }
+  }
+
   const contrato = {
     id: borrador.id && String(borrador.id).trim() ? borrador.id : `c-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     nombre: borrador.nombre.trim(),
@@ -1236,6 +1274,7 @@ export function validarBorradorContrato(borrador, catalogo, fechaReferencia = ho
     indiceId: borrador.indiceId,
     rezago,
     indicesComparacion,
+    ...(Object.keys(rezagosComp).length > 0 ? { rezagosComparacion: rezagosComp } : {}),
     archivado: Boolean(borrador.archivado),
     montosFacturados: factFiltrados,
     registrosCuotas: regsFiltrados,
@@ -1340,7 +1379,7 @@ export function sonDatosDesactualizados(actualizadoIso, hoy = hoyArgentina(), um
 
 export const TIPO_CARTERA = "cartera-contratos-sicheslabs";
 
-export function exportarCarteraJson(contratos, ahora = new Date()) {
+export function exportarCarteraJson(contratos, ahora = new Date(), indicesPropios = []) {
   const iso = `${hoyArgentina(ahora)}T${new Intl.DateTimeFormat("en-GB", {
     timeZone: ZONA_AR,
     hour: "2-digit",
@@ -1383,6 +1422,15 @@ export function exportarCarteraJson(contratos, ahora = new Date()) {
       };
     }
 
+    const rezagosComp = {};
+    if (c.rezagosComparacion && typeof c.rezagosComparacion === "object") {
+      for (const [k, r] of Object.entries(c.rezagosComparacion)) {
+        if (!r || typeof r !== "object") continue;
+        const nr = normalizarRezago(r);
+        rezagosComp[String(k)] = { meses: nr.meses, dias: nr.dias, diasHabiles: nr.diasHabiles, modo: nr.modo };
+      }
+    }
+
     const baseObj = {
       id: c.id,
       nombre: c.nombre,
@@ -1396,6 +1444,7 @@ export function exportarCarteraJson(contratos, ahora = new Date()) {
       indiceId: c.indiceId,
       rezago: { meses: rez.meses, dias: rez.dias, diasHabiles: rez.diasHabiles, modo: rez.modo },
       indicesComparacion: [...(c.indicesComparacion || [])],
+      ...(Object.keys(rezagosComp).length > 0 ? { rezagosComparacion: rezagosComp } : {}),
       archivado: Boolean(c.archivado),
       montosFacturados: montosFact,
       registrosCuotas: regs,
@@ -1406,26 +1455,50 @@ export function exportarCarteraJson(contratos, ahora = new Date()) {
     return baseObj;
   });
 
-  return JSON.stringify(
-    {
-      version: 1,
-      tipo: TIPO_CARTERA,
-      exportado: iso,
-      contratos: limpios,
-    },
-    null,
-    2,
-  );
+  const payload = {
+    version: 1,
+    tipo: TIPO_CARTERA,
+    exportado: iso,
+    contratos: limpios,
+  };
+  if (Array.isArray(indicesPropios) && indicesPropios.length > 0) {
+    payload.indicesPropios = indicesPropios.map((p) => ({
+      id: p.id,
+      nombreCorto: p.nombreCorto,
+      descripcion: p.descripcion || "",
+      frecuencia: "MENSUAL",
+      modoCarga: p.modoCarga,
+      baseNivel: p.baseNivel ?? null,
+      empalmadoDesde: p.empalmadoDesde ? { ...p.empalmadoDesde } : null,
+      valoresEntrada: { ...(p.valoresEntrada || {}) },
+      valores: { ...(p.valores || {}) },
+      actualizado: p.actualizado || iso,
+    }));
+  }
+
+  return JSON.stringify(payload, null, 2);
+}
+
+/** En el respaldo el punto siempre es decimal: «1.877» es 1,877 y no 1877 como si se escribiera a mano. */
+function numeroDeRespaldo(v) {
+  if (v == null || String(v).trim() === "") return v;
+  try {
+    return Decimal.parse(v);
+  } catch {
+    return v;
+  }
 }
 
 /**
  * Valida un archivo JSON de cartera antes de importar y lo compara contra [actuales]
  * para detectar conflictos sin pisar ni duplicar silenciosamente.
+ * Soporta campo opcional `indicesPropios` (manteniendo 100% compatibilidad con respaldos viejos).
  */
-export function analizarImportacionCartera(texto, actuales = [], catalogo = null) {
+export function analizarImportacionCartera(texto, actuales = [], catalogo = null, indicesPropiosActuales = []) {
   try {
     const raw = JSON.parse(texto);
     let listaRaw;
+    let indicesPropiosRaw = [];
     if (Array.isArray(raw)) {
       listaRaw = raw;
     } else if (raw && typeof raw === "object" && raw.version === 1 && Array.isArray(raw.contratos)) {
@@ -1433,13 +1506,70 @@ export function analizarImportacionCartera(texto, actuales = [], catalogo = null
         return { ok: false, mensaje: "El archivo no corresponde a una cartera de Contratos al Día." };
       }
       listaRaw = raw.contratos;
+      if (raw.indicesPropios != null) {
+        if (!Array.isArray(raw.indicesPropios)) {
+          return { ok: false, mensaje: "El campo indicesPropios del archivo tiene un formato inválido." };
+        }
+        indicesPropiosRaw = raw.indicesPropios;
+      }
     } else {
       return { ok: false, mensaje: "Formato de archivo inválido. Esperaba un respaldo .json de Contratos al Día." };
     }
 
-    if (listaRaw.length === 0) {
-      return { ok: false, mensaje: "El archivo no contiene contratos para importar." };
+    if (listaRaw.length === 0 && indicesPropiosRaw.length === 0) {
+      return { ok: false, mensaje: "El archivo no contiene contratos ni índices propios para importar." };
     }
+
+    // Validar y compilar los índices propios del respaldo antes de validar contratos
+    const indicesPropiosImportados = [];
+    const idsPropiosVistos = new Set();
+    for (let i = 0; i < indicesPropiosRaw.length; i++) {
+      const itemP = indicesPropiosRaw[i];
+      if (!itemP || typeof itemP !== "object") {
+        return { ok: false, mensaje: `Índice propio #${i + 1} con formato inválido.` };
+      }
+      const comp = compilarIndicePropio(
+        {
+          ...itemP,
+          baseNivel: numeroDeRespaldo(itemP.baseNivel),
+          valoresEntrada: itemP.valoresEntrada && typeof itemP.valoresEntrada === "object" && !Array.isArray(itemP.valoresEntrada)
+            ? Object.fromEntries(Object.entries(itemP.valoresEntrada).map(([k, v]) => [k, numeroDeRespaldo(v)]))
+            : itemP.valoresEntrada,
+        },
+        catalogo,
+        [],
+      );
+      if (!comp.ok) {
+        return { ok: false, mensaje: `Índice propio #${i + 1} (${itemP.nombreCorto || itemP.id || "sin nombre"}): ${comp.mensaje}` };
+      }
+      if (idsPropiosVistos.has(comp.indice.id)) {
+        return { ok: false, mensaje: `El archivo contiene un índice propio duplicado («${comp.indice.id}»).` };
+      }
+      idsPropiosVistos.add(comp.indice.id);
+      indicesPropiosImportados.push(comp.indice);
+    }
+
+    if (indicesPropiosImportados.length > MAX_INDICES_PROPIOS) {
+      return {
+        ok: false,
+        mensaje: `El archivo contiene ${indicesPropiosImportados.length} índices propios y el máximo permitido es ${MAX_INDICES_PROPIOS}.`,
+      };
+    }
+
+    const idsPropiosActuales = new Set((indicesPropiosActuales || []).map((p) => p.id));
+    const indicesPropiosNuevos = indicesPropiosImportados.filter((p) => !idsPropiosActuales.has(p.id));
+    const indicesPropiosExistentes = indicesPropiosImportados.filter((p) => idsPropiosActuales.has(p.id));
+
+    if ((indicesPropiosActuales || []).length + indicesPropiosNuevos.length > MAX_INDICES_PROPIOS) {
+      return {
+        ok: false,
+        mensaje: `Al importar se superarían los ${MAX_INDICES_PROPIOS} índices propios permitidos (tenés ${indicesPropiosActuales.length} y el archivo suma ${indicesPropiosNuevos.length} nuevos).`,
+      };
+    }
+
+    const catalogoEfectivo = catalogo
+      ? construirCatalogoEfectivo(catalogo, [...(indicesPropiosActuales || []), ...indicesPropiosImportados])
+      : null;
 
     const importados = [];
     for (let i = 0; i < listaRaw.length; i++) {
@@ -1461,7 +1591,7 @@ export function analizarImportacionCartera(texto, actuales = [], catalogo = null
       if (typeof item.indiceId !== "string" || !item.indiceId.trim()) {
         return { ok: false, mensaje: `Índice faltante en «${item.nombre}».` };
       }
-      if (catalogo && !catalogo.indices[item.indiceId]) {
+      if (catalogoEfectivo && !catalogoEfectivo.indices[item.indiceId]) {
         return { ok: false, mensaje: `El índice «${item.indiceId}» de «${item.nombre}» no existe en el catálogo actual.` };
       }
 
@@ -1595,6 +1725,15 @@ export function analizarImportacionCartera(texto, actuales = [], catalogo = null
         }
       }
 
+      const rezagosCompImp = {};
+      if (item.rezagosComparacion && typeof item.rezagosComparacion === "object") {
+        for (const [k, r] of Object.entries(item.rezagosComparacion)) {
+          if (!r || typeof r !== "object") continue;
+          const nr = normalizarRezago(r);
+          rezagosCompImp[String(k)] = { meses: nr.meses, dias: nr.dias, diasHabiles: nr.diasHabiles, modo: nr.modo };
+        }
+      }
+
       importados.push({
         id: typeof item.id === "string" && item.id.trim() ? item.id.trim() : `imp-${Date.now()}-${i}`,
         nombre: item.nombre.trim(),
@@ -1609,6 +1748,7 @@ export function analizarImportacionCartera(texto, actuales = [], catalogo = null
         indiceId: item.indiceId,
         rezago: { meses: rez.meses, dias: rez.dias, diasHabiles: rez.diasHabiles, modo: rez.modo },
         indicesComparacion: Array.isArray(item.indicesComparacion) ? item.indicesComparacion.filter((x) => typeof x === "string") : [],
+        ...(Object.keys(rezagosCompImp).length > 0 ? { rezagosComparacion: rezagosCompImp } : {}),
         archivado: Boolean(item.archivado),
         montosFacturados: montosFact,
         registrosCuotas: regs,
@@ -1624,6 +1764,9 @@ export function analizarImportacionCartera(texto, actuales = [], catalogo = null
       importados,
       nuevos,
       existentes,
+      indicesPropiosImportados,
+      indicesPropiosNuevos,
+      indicesPropiosExistentes,
       exportado: typeof raw?.exportado === "string" ? raw.exportado : null,
     };
   } catch {
@@ -1632,7 +1775,13 @@ export function analizarImportacionCartera(texto, actuales = [], catalogo = null
 }
 
 /** Aplica la importación según estrategia: "solo_nuevos" o "actualizar_existentes". */
-export function aplicarImportacionCartera(actuales, importados, estrategia = "solo_nuevos") {
+export function aplicarImportacionCartera(
+  actuales,
+  importados,
+  estrategia = "solo_nuevos",
+  indicesPropiosActuales = [],
+  indicesPropiosImportados = [],
+) {
   const mapa = new Map(actuales.map((c) => [c.id, c]));
   let agregados = 0;
   let actualizados = 0;
@@ -1650,10 +1799,35 @@ export function aplicarImportacionCartera(actuales, importados, estrategia = "so
       agregados += 1;
     }
   }
+
+  const mapaProp = new Map((indicesPropiosActuales || []).map((p) => [p.id, p]));
+  let indicesAgregados = 0;
+  let indicesActualizados = 0;
+  let indicesOmitidos = 0;
+  for (const p of indicesPropiosImportados || []) {
+    if (mapaProp.has(p.id)) {
+      if (estrategia === "actualizar_existentes") {
+        mapaProp.set(p.id, p);
+        indicesActualizados += 1;
+      } else {
+        indicesOmitidos += 1;
+      }
+    } else if (mapaProp.size < MAX_INDICES_PROPIOS) {
+      mapaProp.set(p.id, p);
+      indicesAgregados += 1;
+    } else {
+      indicesOmitidos += 1;
+    }
+  }
+
   return {
     contratos: [...mapa.values()],
     agregados,
     actualizados,
     omitidos,
+    indicesPropios: [...mapaProp.values()],
+    indicesAgregados,
+    indicesActualizados,
+    indicesOmitidos,
   };
 }

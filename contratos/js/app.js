@@ -38,16 +38,36 @@ import {
   hoyArgentina,
   liquidarContrato,
   parsearMontoEntrada,
+  resolverRezagoComparativo,
   sonDatosDesactualizados,
   sumarMesesFecha,
   validarBorradorContrato,
 } from "./contratos.js";
+import {
+  MAX_INDICES_PROPIOS,
+  MAX_MESES_INDICE_PROPIO,
+  ModoCargaIndicePropio,
+  compilarIndicePropio,
+  empalmarDesdeIndice,
+  generarAutocompletarMeses,
+  parsearPegadoMensual,
+  siguienteMesYM,
+  validarLimiteIndicesPropios,
+  verificarBorradoIndicePropio,
+} from "./indices-propios.js";
 import {
   extraerHitosGanttJson,
   generarPlantillaCsv,
   importarArchivoExcelOCsv,
 } from "./importar-cronograma.js";
 import { GUIA_CAMPOS, GUIA_ETIQUETAS, GUIA_INDICES } from "./ayuda.js";
+import {
+  descargarIcs,
+  generarIcsContrato,
+  generarIcsCuota,
+  nombreArchivoIcs,
+  urlGoogleCalendarCuota,
+} from "./calendario.js";
 import {
   FUENTES_CONTRATOS,
   armarInformeContrato,
@@ -204,6 +224,7 @@ function crearBorradorDesdeContrato(c) {
     diasRezago: String(c.rezago?.dias ?? 1),
     diasHabiles: Boolean(c.rezago?.diasHabiles),
     indicesComparacion: [...(c.indicesComparacion || [])],
+    rezagosComparacion: c.rezagosComparacion ? structuredClone(c.rezagosComparacion) : {},
     archivado: Boolean(c.archivado),
     montosFacturados: { ...(c.montosFacturados || {}) },
     registrosCuotas: structuredClone(c.registrosCuotas || {}),
@@ -255,8 +276,8 @@ function ejecutarDestinoSalida(destino) {
   estado.modal = null;
   if (destino === "detalle" && estado.editandoId) {
     abrirDetalle(estado.editandoId);
-  } else if (destino === "datos") {
-    estado.tab = "datos";
+  } else if (destino === "datos" || destino === "propios") {
+    estado.tab = destino;
     estado.vista = "lista";
     render();
   } else {
@@ -299,11 +320,11 @@ function ejecutarArchivarToggle(id) {
 }
 
 function ejecutarExportarCartera() {
-  if (repo.contratos.length === 0) {
-    mostrarToast("No hay contratos guardados para exportar.");
+  if (repo.contratos.length === 0 && repo.indicesPropios.length === 0) {
+    mostrarToast("No hay contratos ni índices propios guardados para exportar.");
     return;
   }
-  const contenido = exportarCarteraJson(repo.contratos);
+  const contenido = exportarCarteraJson(repo.contratos, new Date(), repo.indicesPropios);
   const blob = new Blob([contenido], { type: "application/json;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -313,7 +334,57 @@ function ejecutarExportarCartera() {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  mostrarToast(`Cartera exportada (${repo.contratos.length} contrato${repo.contratos.length === 1 ? "" : "s"}).`);
+  const extraProp = repo.indicesPropios.length > 0
+    ? ` y ${repo.indicesPropios.length} índice${repo.indicesPropios.length === 1 ? "" : "s"} propio${repo.indicesPropios.length === 1 ? "" : "s"}`
+    : "";
+  mostrarToast(`Cartera exportada (${repo.contratos.length} contrato${repo.contratos.length === 1 ? "" : "s"}${extraProp}).`);
+}
+
+function abrirEditorIndicePropio(indiceExistente = null) {
+  if (!indiceExistente) {
+    const check = validarLimiteIndicesPropios(repo.indicesPropios, null);
+    if (!check.ok) {
+      mostrarToast(check.mensaje);
+      return;
+    }
+  }
+  const mesActual = hoyArgentina().slice(0, 7);
+  const filas = indiceExistente
+    ? Object.entries(indiceExistente.valoresEntrada || {})
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+        .map(([clave, valor]) => ({ clave, valor: String(valor).replace(".", ",") }))
+    : [{ clave: mesActual, valor: "" }];
+
+  const valoresEmpalmados = {};
+  if (indiceExistente?.empalmadoDesde && indiceExistente.valores) {
+    for (const [k, v] of Object.entries(indiceExistente.valores)) {
+      if (k <= indiceExistente.empalmadoDesde.hastaClave) {
+        valoresEmpalmados[k] = v;
+      }
+    }
+  }
+
+  const oficiales = Object.keys(repo.catalogoOficial?.indices || {});
+  estado.modal = {
+    tipo: "editorPropio",
+    editandoId: indiceExistente?.id || null,
+    nombreCorto: indiceExistente?.nombreCorto || "",
+    descripcion: indiceExistente?.descripcion || "",
+    modoCarga: indiceExistente?.modoCarga || ModoCargaIndicePropio.PCT_MENSUAL,
+    baseNivel: indiceExistente?.baseNivel ? String(indiceExistente.baseNivel).replace(".", ",") : "100",
+    empalmadoDesde: indiceExistente?.empalmadoDesde ? { ...indiceExistente.empalmadoDesde } : null,
+    valoresEmpalmados,
+    avisoEmpalme: null,
+    empalmeOrigenId: indiceExistente?.empalmadoDesde?.indiceId || (oficiales.includes("ipc") ? "ipc" : oficiales[0] || ""),
+    empalmeMeses: "12",
+    filas,
+    autoAnual: "",
+    autoValor: "2,5",
+    autoCantidad: "12",
+    textoPegado: "",
+    error: null,
+  };
+  renderModal();
 }
 
 function iniciarImportarCartera() {
@@ -417,6 +488,12 @@ function renderTopbar() {
   $btnVolver.classList.toggle("oculto", !enSub);
   $logo.classList.toggle("oculto", enSub);
 
+  if (estado.tab === "propios") {
+    $titulo.textContent = "Índices propios";
+    $topbarAcciones.innerHTML = `<span class="badge badge-propio">${repo.indicesPropios.length} / ${MAX_INDICES_PROPIOS}</span>`;
+    return;
+  }
+
   if (estado.tab === "datos") {
     $titulo.textContent = "Datos y fuentes";
     $topbarAcciones.innerHTML = `<button type="button" class="topbar-btn" data-top="ayuda-indices" aria-label="Abrir ayuda">? Ayuda</button>`;
@@ -443,6 +520,7 @@ function renderTopbar() {
       <button type="button" class="topbar-btn" data-top="mas" aria-label="Más acciones" aria-expanded="${estado.menuMasAbierto}">⋯</button>
       ${estado.menuMasAbierto ? `
         <div class="menu-mas" role="menu">
+          <button type="button" role="menuitem" data-top="exportar-ics">Exportar vencimientos (.ics)</button>
           <button type="button" role="menuitem" data-top="duplicar">Duplicar contrato</button>
           <button type="button" role="menuitem" data-top="archivar">${archTxt}</button>
           <button type="button" role="menuitem" data-top="ayuda-campos">Guía y ayuda (?)</button>
@@ -461,6 +539,25 @@ function renderTopbar() {
     $topbarAcciones.querySelector("[data-top='mas']")?.addEventListener("click", (e) => {
       e.stopPropagation();
       estado.menuMasAbierto = !estado.menuMasAbierto;
+      renderTopbar();
+    });
+    $topbarAcciones.querySelector("[data-top='exportar-ics']")?.addEventListener("click", () => {
+      if (!contrato) return;
+      estado.menuMasAbierto = false;
+      const res = liquidarContrato(repo.catalogo, contrato, hoyArgentina());
+      if (!res.ok) {
+        mostrarToast(res.mensaje);
+        renderTopbar();
+        return;
+      }
+      const cal = generarIcsContrato(res.cronograma, { soloNoPagadas: true, diasAviso: 2 });
+      if (!cal.ok) {
+        mostrarToast(cal.mensaje);
+        renderTopbar();
+        return;
+      }
+      descargarIcs(cal.ics, nombreArchivoIcs(contrato.nombre));
+      mostrarToast(`Calendario exportado (${cal.cantidad} vencimiento${cal.cantidad === 1 ? "" : "s"}).`);
       renderTopbar();
     });
     $topbarAcciones.querySelector("[data-top='duplicar']")?.addEventListener("click", () => {
@@ -499,7 +596,9 @@ function render() {
   $fab.classList.toggle("oculto", !mostrarFab);
 
   let html = "";
-  if (estado.tab === "datos") {
+  if (estado.tab === "propios") {
+    html = renderPantallaPropios();
+  } else if (estado.tab === "datos") {
     html = renderPantallaDatos();
   } else if (estado.vista === "formulario") {
     html = renderFormulario();
@@ -688,7 +787,8 @@ function renderLista() {
         <h2 class="titulo-sec">Tus contratos</h2>
         <p class="subtexto">Datos oficiales al ${escHtml(fechaLocal(repo.catalogo.actualizado))}</p>
       </div>
-      <div style="display:flex;gap:6px">
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button type="button" class="btn-mini primario" data-accion="nuevo-contrato">+ Nuevo contrato</button>
         <button type="button" class="btn-mini" data-accion="exportar-cartera">Exportar .json</button>
         <button type="button" class="btn-mini" data-accion="importar-cartera">Importar .json</button>
       </div>
@@ -709,6 +809,28 @@ function calcularResumenHitosBorrador(hitos) {
     else sinMonto += 1;
   }
   return { cantidad: (hitos || []).length, totalBase: suma.setScale(2), sinMonto };
+}
+
+function renderChipsIndicesAgrupados(series, { esActivo, attr, claseActivo, estiloFn = null }) {
+  const oficiales = series.filter((s) => !s.esPropio);
+  const propios = series.filter((s) => Boolean(s.esPropio));
+
+  const renderUno = (s, idx) => {
+    const activo = esActivo(s);
+    const estilo = estiloFn ? estiloFn(s, idx, activo) : "";
+    const cls = activo && !estilo ? claseActivo : "";
+    const badge = s.esPropio ? `<span class="badge badge-propio">Propio</span>` : "";
+    return `
+      <button type="button" class="chip ${cls}" ${estilo} ${attr}="${escHtml(s.id)}">
+        ${escHtml(s.nombre)}${badge}
+      </button>`;
+  };
+
+  let html = `<div class="grupo-indices-titulo">Oficiales</div><div class="chips">${oficiales.map(renderUno).join("")}</div>`;
+  if (propios.length > 0) {
+    html += `<div class="grupo-indices-titulo" style="margin-top:6px">Propios (${propios.length}/${MAX_INDICES_PROPIOS})</div><div class="chips">${propios.map((s, i) => renderUno(s, oficiales.length + i)).join("")}</div>`;
+  }
+  return html;
 }
 
 function renderFormulario() {
@@ -735,20 +857,21 @@ function renderFormulario() {
       ${escHtml(p.etiqueta)}
     </button>`).join("");
 
-  const chipsIndice = Object.values(cat.indices).map((s) => `
-    <button type="button" class="chip ${b.indiceId === s.id ? "activo" : ""}" data-form-indice="${escHtml(s.id)}">
-      ${escHtml(s.nombre)}
-    </button>`).join("");
+  const todasSeries = Object.values(cat.indices);
+  const bloqueChipsIndice = renderChipsIndicesAgrupados(todasSeries, {
+    esActivo: (s) => b.indiceId === s.id,
+    attr: "data-form-indice",
+    claseActivo: "activo",
+  });
 
-  const chipsComp = Object.values(cat.indices)
-    .filter((s) => s.id !== b.indiceId)
-    .map((s) => {
-      const activo = (b.indicesComparacion || []).includes(s.id);
-      return `
-        <button type="button" class="chip ${activo ? "activo-alt" : ""}" data-form-comp="${escHtml(s.id)}">
-          ${escHtml(s.nombre)}
-        </button>`;
-    }).join("");
+  const bloqueChipsComp = renderChipsIndicesAgrupados(
+    todasSeries.filter((s) => s.id !== b.indiceId),
+    {
+      esActivo: (s) => (b.indicesComparacion || []).includes(s.id),
+      attr: "data-form-comp",
+      claseActivo: "activo-alt",
+    },
+  );
 
   const bloqueRezagoDetalle = b.modoRezago === ModoRezago.MESES_ATRAS
     ? (esMensual
@@ -935,10 +1058,13 @@ function renderFormulario() {
       <section class="tarjeta">
         <div class="fila-entre">
           <h2 class="titulo-card">Índice pactado y rezago</h2>
-          <button type="button" class="btn-ayuda-inline" data-abrir-ayuda="indices:${escHtml(b.indiceId)}" aria-label="Guía de índices" title="¿Qué indica cada índice y dónde se usa?">?</button>
+          <div style="display:flex;gap:6px;align-items:center">
+            <button type="button" class="btn-mini" data-accion="nuevo-propio-inline">+ Índice propio (${repo.indicesPropios.length}/${MAX_INDICES_PROPIOS})</button>
+            <button type="button" class="btn-ayuda-inline" data-abrir-ayuda="indices:${escHtml(b.indiceId)}" aria-label="Guía de índices" title="¿Qué indica cada índice y dónde se usa?">?</button>
+          </div>
         </div>
-        <div class="chips">${chipsIndice}</div>
-        ${serie ? `<p class="subtexto">Disponible desde ${escHtml(formatoClaveIndice(serie.primeraClave))} hasta ${escHtml(formatoClaveIndice(serie.ultimaClave))} (${serie.frecuencia.toLowerCase()}).</p>` : ""}
+        ${bloqueChipsIndice}
+        ${serie ? `<p class="subtexto">Disponible desde ${escHtml(formatoClaveIndice(serie.primeraClave))} hasta ${escHtml(formatoClaveIndice(serie.ultimaClave))} (${serie.frecuencia.toLowerCase()}${serie.esPropio ? " · índice propio" : ""}).</p>` : ""}
         <div class="fila-entre">
           <p class="subtexto" style="font-weight:600">Regla de rezago</p>
           <button type="button" class="btn-ayuda-inline" data-abrir-ayuda="campos:rezago" aria-label="Ayuda sobre regla de rezago" title="¿Qué es la regla de rezago?">?</button>
@@ -958,7 +1084,7 @@ function renderFormulario() {
       <section class="tarjeta">
         <h2 class="titulo-card">Comparar en paralelo contra</h2>
         <p class="subtexto">Elegí al menos 2 índices alternativos para ver si ganaste o perdiste.</p>
-        <div class="chips">${chipsComp}</div>
+        ${bloqueChipsComp}
       </section>
 
       ${err.general ? `<div class="aviso-discreto aviso-error"><span>${escHtml(err.general)}</span></div>` : ""}
@@ -1161,24 +1287,54 @@ function renderBarraDesvioHtml({
     </div>`;
 }
 
+function etiquetaRezagoCortaUi(rez, freq) {
+  const t = etiquetaRezago(rez, freq);
+  return t === "Último publicado" ? "sin rezago" : t;
+}
+
+function claveSelectRezagoAlt(rez, freq) {
+  if (!rez || rez.modo === ModoRezago.ULTIMO_PUBLICADO) return "0";
+  if (freq === FrecuenciaIndice.MENSUAL) return `m:${rez.meses || 0}`;
+  return `d:${rez.dias || 0}:${rez.diasHabiles ? 1 : 0}`;
+}
+
+function parsearSelectRezagoAlt(valor) {
+  if (valor === "0") {
+    return { meses: 0, dias: 0, diasHabiles: false, modo: ModoRezago.ULTIMO_PUBLICADO };
+  }
+  if (valor.startsWith("m:")) {
+    const meses = parseInt(valor.slice(2), 10) || 1;
+    return { meses, dias: 0, diasHabiles: false, modo: ModoRezago.MESES_ATRAS };
+  }
+  if (valor.startsWith("d:")) {
+    const [, dStr, hStr] = valor.split(":");
+    return { meses: 0, dias: parseInt(dStr, 10) || 1, diasHabiles: hStr === "1", modo: ModoRezago.MESES_ATRAS };
+  }
+  return null;
+}
+
 function renderComparativa(contrato, crono, hoy) {
   const cat = repo.catalogo;
   const disponibles = Object.values(cat.indices).filter((s) => s.id !== contrato.indiceId);
   const efectivos = estado.indicesComp.filter((id) => disponibles.some((s) => s.id === id));
   const idsUsar = efectivos.length > 0 ? efectivos : disponibles.slice(0, 2).map((s) => s.id);
 
-  const mapa = compararConIndices(cat, contrato, idsUsar, hoy);
+  const mapa = compararConIndices(cat, contrato, idsUsar, hoy, contrato.rezagosComparacion || null);
   const comparativas = Object.values(mapa).filter((x) => x.ok).map((x) => x.comparativa);
 
-  const chips = disponibles.map((s, idx) => {
-    const activo = idsUsar.includes(s.id);
-    const col = colorIndiceComparativa(s.id, idx);
-    const estilo = activo ? `style="background:${col};border-color:${col};color:#FAF8F3"` : "";
-    return `<button type="button" class="chip" ${estilo} data-toggle-comp="${escHtml(s.id)}">${escHtml(s.nombre)}</button>`;
-  }).join("");
+  const bloqueChips = renderChipsIndicesAgrupados(disponibles, {
+    esActivo: (s) => idsUsar.includes(s.id),
+    attr: "data-toggle-comp",
+    claseActivo: "activo",
+    estiloFn: (s, idx, activo) => {
+      if (!activo) return "";
+      const col = colorIndiceComparativa(s.id, idx);
+      return `style="background:${col};border-color:${col};color:#FAF8F3"`;
+    },
+  });
 
   if (comparativas.length === 0) {
-    return `<section class="tarjeta"><h3 class="titulo-card">Índices alternativos</h3><div class="chips">${chips}</div></section>`;
+    return `<section class="tarjeta"><h3 class="titulo-card">Índices alternativos</h3>${bloqueChips}</section>`;
   }
 
   const esPers = contrato.modoCronograma === ModoCronograma.PERSONALIZADO;
@@ -1238,10 +1394,29 @@ function renderComparativa(contrato, crono, hoy) {
   const escalaDesvioPct = calcularEscalaDesvio(
     comparativas.map((comp) => comp.diferenciaTotalPorcentual.toNumber() * 100),
   );
+  const rezPactCorto = etiquetaRezagoCortaUi(crono.contrato.rezago, crono.indice.frecuencia);
 
   const tarjetasResumen = comparativas.map((comp, idx) => {
     const col = colorIndiceComparativa(comp.indiceAlternativoId, idx);
     const sel = comp.indiceAlternativoId === tablaActiva.indiceAlternativoId;
+    const serieAlt = comp.cronogramaAlternativo.indice;
+    const rezAltEfectivo = resolverRezagoComparativo(cat, contrato, comp.indiceAlternativoId, contrato.rezagosComparacion || null);
+    const rezAltCorto = etiquetaRezagoCortaUi(rezAltEfectivo, serieAlt.frecuencia);
+    const claveSel = claveSelectRezagoAlt(rezAltEfectivo, serieAlt.frecuencia);
+    const opcionesRezAlt = serieAlt.frecuencia === FrecuenciaIndice.MENSUAL
+      ? [
+          ["0", "Sin rezago (0 m)"],
+          ["m:1", "1 mes atrás"],
+          ["m:2", "2 meses atrás"],
+          ["m:3", "3 meses atrás"],
+        ]
+      : [
+          ["0", "Sin rezago (0 d)"],
+          ["d:1:1", "1 día hábil atrás"],
+          ["d:2:1", "2 días hábiles atrás"],
+          ["d:1:0", "1 día corrido atrás"],
+        ];
+
     const difPctNum = comp.diferenciaTotalPorcentual.toNumber() * 100;
     const anchoDesvioMitadPct = Math.abs(difPctNum) < 0.005
       ? 0
@@ -1251,8 +1426,12 @@ function renderComparativa(contrato, crono, hoy) {
         <div class="fila-entre">
           <div class="leyenda-item" style="font-family:var(--font-display);font-size:16px">
             <span class="punto" style="background:${col}"></span>vs ${escHtml(comp.indiceAlternativoNombre)}
+            ${serieAlt.esPropio ? `<span class="badge badge-propio">Propio</span>` : ""}
           </div>
           ${badgeResultadoHtml(comp.resultadoTotal)}
+        </div>
+        <div class="subtexto" style="font-size:11.5px">
+          ${escHtml(crono.indice.nombre)} (${escHtml(rezPactCorto)}) vs ${escHtml(comp.indiceAlternativoNombre)} (${escHtml(rezAltCorto)})
         </div>
         ${renderBarraDesvioHtml({
           diferenciaPesos: formatoDiferenciaPesos(comp.diferenciaTotalPesos),
@@ -1265,6 +1444,12 @@ function renderComparativa(contrato, crono, hoy) {
           nombreAlternativo: comp.indiceAlternativoNombre,
           totalAlternativo: formatoPesos(comp.totalAlternativo),
         })}
+        <div class="rezago-comp-bar">
+          <span class="subtexto" style="font-size:11px">Rezago de ${escHtml(comp.indiceAlternativoNombre)}:</span>
+          <select class="select-compacto" data-rezago-comp-alt="${escHtml(comp.indiceAlternativoId)}" aria-label="Rezago comparativo para ${escHtml(comp.indiceAlternativoNombre)}">
+            ${opcionesRezAlt.map(([v, etq]) => `<option value="${v}" ${claveSel === v ? "selected" : ""}>${escHtml(etq)}</option>`).join("")}
+          </select>
+        </div>
         <div class="subtexto" style="font-size:11px">${sel ? "Mostrando detalle por cuota abajo." : "Tocá para ver la tabla cuota por cuota."}</div>
       </article>`;
   }).join("");
@@ -1286,7 +1471,7 @@ function renderComparativa(contrato, crono, hoy) {
     <section class="tarjeta">
       <h3 class="titulo-card">Índices alternativos</h3>
       <p class="subtexto">Compará tu contrato pactado (${escHtml(crono.indice.nombre)}) contra otros índices en paralelo.</p>
-      <div class="chips">${chips}</div>
+      ${bloqueChips}
     </section>
 
     <section class="tarjeta">
@@ -1318,6 +1503,66 @@ function renderComparativa(contrato, crono, hoy) {
         </table>
       </div>
     </section>`;
+}
+
+// --- Pantalla 3B: Índices propios (máximo 5 por usuario) ---
+
+function renderPantallaPropios() {
+  const lista = repo.indicesPropios || [];
+  const lleno = lista.length >= MAX_INDICES_PROPIOS;
+
+  const tarjetas = lista.length === 0
+    ? `
+      <section class="tarjeta">
+        <h3 class="titulo-card">Creá tus propios índices o proyecciones</h3>
+        <p class="subtexto" style="font-size:13.5px;line-height:1.5">
+          Cargá hasta <strong>${MAX_INDICES_PROPIOS} índices propios mensuales</strong> (por nivel acumulado o por % mensual compuesto),
+          opcionalmente empalmados desde IPC, UVA, ICL o cualquier índice oficial para proyectar contratos futuros o comparar escenarios.
+        </p>
+        <button type="button" class="btn-primario" data-accion="nuevo-propio">Crear mi primer índice propio</button>
+      </section>`
+    : lista.map((p) => {
+        const claves = Object.keys(p.valores || {}).sort();
+        const primera = claves[0];
+        const ultima = claves[claves.length - 1];
+        const cantEntrada = Object.keys(p.valoresEntrada || {}).length;
+        const modoTxt = p.modoCarga === ModoCargaIndicePropio.PCT_MENSUAL ? "% mensual compuesto" : "Nivel acumulado";
+        const origenEmp = p.empalmadoDesde
+          ? (repo.catalogoOficial?.indices?.[p.empalmadoDesde.indiceId]?.nombre || p.empalmadoDesde.indiceId)
+          : null;
+        return `
+          <article class="tarjeta">
+            <div class="fila-top">
+              <div style="min-width:0;flex:1">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                  <h3 class="titulo-card" style="color:var(--texto);font-size:17px">${escHtml(p.nombreCorto)}</h3>
+                  <span class="badge badge-propio">Propio</span>
+                  ${p.empalmadoDesde ? `<span class="badge badge-vigente">Empalmado · ${escHtml(origenEmp)}</span>` : ""}
+                </div>
+                ${p.descripcion ? `<p class="subtexto" style="margin-top:2px">${escHtml(p.descripcion)}</p>` : ""}
+                <p class="subtexto" style="margin-top:4px">
+                  ${escHtml(modoTxt)} · ${escHtml(formatoClaveIndice(primera))} → ${escHtml(formatoClaveIndice(ultima))} · <strong>${cantEntrada}/${MAX_MESES_INDICE_PROPIO}</strong> meses cargados
+                </p>
+              </div>
+            </div>
+            <div class="acciones-tarjeta">
+              <button type="button" class="btn-mini primario" data-editar-propio="${escHtml(p.id)}">Editar</button>
+              <button type="button" class="btn-mini peligro" data-borrar-propio="${escHtml(p.id)}">Eliminar</button>
+            </div>
+          </article>`;
+      }).join("");
+
+  return `
+    <div class="fila-entre" style="flex-wrap:wrap;gap:8px">
+      <div>
+        <h2 class="titulo-sec">Índices propios</h2>
+        <p class="subtexto">Guardados solo en tu dispositivo (${lista.length} / ${MAX_INDICES_PROPIOS}). Se incluyen al exportar cartera.</p>
+      </div>
+      <button type="button" class="btn-mini primario" data-accion="nuevo-propio" ${lleno ? "disabled" : ""}>
+        ${lleno ? `Límite alcanzado (${MAX_INDICES_PROPIOS}/${MAX_INDICES_PROPIOS})` : "+ Crear índice propio"}
+      </button>
+    </div>
+    ${tarjetas}`;
 }
 
 // --- Pantalla 4: Datos, Fuentes y Respaldo de Cartera ---
@@ -1427,12 +1672,39 @@ function renderPantallaDatos() {
     </section>
 
     <p class="subtexto">
-      Versión Web / PWA 1.5.0 · Siches Labs · Tipografías Inter y Space Grotesk (licencia SIL Open Font License 1.1).
+      Versión Web / PWA 1.6.0 · Siches Labs · Tipografías Inter y Space Grotesk (licencia SIL Open Font License 1.1).
       En iPhone podés instalarla desde Safari tocando Compartir → «Agregar a inicio».
     </p>`;
 }
 
 // --- Modales ---
+
+/** Niveles compuestos mes a mes para la vista previa del editor (solo en modo % mensual). */
+function calcularPreviewNiveles(m) {
+  const previewNiveles = new Map();
+  if (m.modoCarga === ModoCargaIndicePropio.PCT_MENSUAL) {
+    const baseStr = m.empalmadoDesde && m.valoresEmpalmados?.[m.empalmadoDesde.hastaClave]
+      ? m.valoresEmpalmados[m.empalmadoDesde.hastaClave]
+      : (m.baseNivel || "100");
+    const baseDec = parsearMontoEntrada(baseStr);
+    if (baseDec && baseDec.isPositive()) {
+      const ordenadas = [...m.filas]
+        .filter((f) => /^\d{4}-\d{2}$/.test(f.clave))
+        .sort((a, b) => (a.clave < b.clave ? -1 : a.clave > b.clave ? 1 : 0));
+      let prev = baseDec;
+      for (const f of ordenadas) {
+        const limpio = String(f.valor ?? "").replace(/%/g, "").replace(/\u2212/g, "-").trim();
+        const neg = limpio.startsWith("-");
+        const mag = parsearMontoEntrada(limpio.replace(/^[+-]/, ""));
+        const pct = mag ? (neg ? mag.neg() : mag) : null;
+        if (!pct || pct.cmp(Decimal.parse("-100")) <= 0) break;
+        prev = prev.mul(Decimal.ONE.add(pct.div(Decimal.HUNDRED, 10))).setScale(10);
+        previewNiveles.set(f.clave, formatoNumero(prev, 2));
+      }
+    }
+  }
+  return previewNiveles;
+}
 
 function renderModal() {
   if (!estado.modal) {
@@ -1592,21 +1864,177 @@ function renderModal() {
     return;
   }
 
+  if (m.tipo === "editorPropio") {
+    const oficiales = Object.values(repo.catalogoOficial?.indices || {});
+    const esPct = m.modoCarga === ModoCargaIndicePropio.PCT_MENSUAL;
+    const empOrigenNombre = m.empalmadoDesde
+      ? (repo.catalogoOficial?.indices?.[m.empalmadoDesde.indiceId]?.nombre || m.empalmadoDesde.indiceId)
+      : "";
+    const cantEmpalmados = Object.keys(m.valoresEmpalmados || {}).length;
+
+    // Vista previa en vivo de niveles compilados para modo PCT_MENSUAL
+    const previewNiveles = calcularPreviewNiveles(m);
+
+    const filasHtml = m.filas.map((f, idx) => `
+      <div class="grilla-propio-fila" data-propio-fila="${idx}">
+        <input type="month" data-propio-clave="${idx}" value="${escHtml(f.clave)}" aria-label="Mes AAAA-MM fila ${idx + 1}">
+        <input type="text" inputmode="decimal" data-propio-valor="${idx}" placeholder="${esPct ? "Ej. 2,5" : "Ej. 105,4"}" value="${escHtml(f.valor)}" aria-label="${esPct ? "Porcentaje mensual" : "Nivel"} fila ${idx + 1}">
+        <span class="grilla-propio-nivel">${esPct ? (previewNiveles.get(f.clave) ? `→ ${escHtml(previewNiveles.get(f.clave))}` : "—") : ""}</span>
+        <button type="button" class="btn-mini peligro" data-propio-quitar-fila="${idx}" aria-label="Quitar mes">×</button>
+      </div>`).join("");
+
+    $modalRoot.innerHTML = `
+      <div class="informe-overlay" role="dialog" aria-modal="true" aria-label="Editor de índice propio">
+        <div class="informe-header">
+          <strong style="font-family:var(--font-display);font-size:19px">${m.editandoId ? "Editar índice propio" : "Nuevo índice propio"}</strong>
+          <button type="button" class="aviso-btn" style="color:var(--ambar);font-size:14px" data-cerrar-modal="1">Cerrar</button>
+        </div>
+        <div class="informe-body">
+          <div class="informe-hoja">
+            <section class="tarjeta">
+              <div class="grid-dos">
+                <div class="campo">
+                  <label for="p-nombre-corto">Nombre corto (máx. 20)</label>
+                  <input id="p-nombre-corto" type="text" maxlength="20" placeholder="Ej. INF-PROY, SAL-27" value="${escHtml(m.nombreCorto)}">
+                </div>
+                <div class="campo">
+                  <label for="p-descripcion">Descripción (opcional)</label>
+                  <input id="p-descripcion" type="text" maxlength="160" placeholder="Ej. Proyección REM 2027" value="${escHtml(m.descripcion)}">
+                </div>
+              </div>
+
+              <div>
+                <p class="subtexto" style="font-weight:600;margin-bottom:6px">Modo de carga</p>
+                <div class="segmentado" role="tablist">
+                  <button type="button" role="tab" class="${!esPct ? "activo" : ""}" data-propio-modo="${ModoCargaIndicePropio.NIVEL}">Nivel acumulado</button>
+                  <button type="button" role="tab" class="${esPct ? "activo" : ""}" data-propio-modo="${ModoCargaIndicePropio.PCT_MENSUAL}">% mensual compuesto</button>
+                </div>
+              </div>
+
+              ${esPct && !m.empalmadoDesde ? `
+                <div class="campo">
+                  <label for="p-base-nivel">Nivel base inicial (antes del 1.er mes cargado)</label>
+                  <input id="p-base-nivel" type="text" inputmode="decimal" placeholder="100" value="${escHtml(m.baseNivel)}">
+                </div>` : ""}
+            </section>
+
+            <section class="tarjeta">
+              <div class="fila-entre">
+                <h3 class="titulo-card">Empalmar desde índice oficial (opcional)</h3>
+                ${m.empalmadoDesde ? `<button type="button" class="btn-mini peligro" data-propio-quitar-empalme="1">Quitar empalme</button>` : ""}
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+                <select id="p-empalme-origen" class="select-compacto" style="flex:1;min-width:170px">
+                  ${oficiales.map((s) => `<option value="${escHtml(s.id)}" ${m.empalmeOrigenId === s.id ? "selected" : ""}>${escHtml(s.nombre)} (${s.frecuencia.toLowerCase()})</option>`).join("")}
+                </select>
+                <input id="p-empalme-meses" type="number" min="1" max="60" value="${escHtml(m.empalmeMeses)}" style="width:78px;min-height:36px;padding:6px 8px;border:1px solid var(--borde);border-radius:10px" aria-label="Cantidad de meses a empalmar">
+                <button type="button" class="btn-mini primario" data-propio-empalmar="1">Aplicar empalme</button>
+              </div>
+              ${m.empalmadoDesde ? `
+                <div class="aviso-discreto aviso-alerta">
+                  <span>Empalmado desde <strong>${escHtml(empOrigenNombre)}</strong> hasta <strong>${escHtml(formatoClaveIndice(m.empalmadoDesde.hastaClave))}</strong> (${cantEmpalmados} mes(es) base · nivel de cierre ${escHtml(m.baseNivel)}).</span>
+                </div>` : ""}
+              ${m.avisoEmpalme ? `<p class="subtexto" style="color:var(--violeta);font-weight:600">${escHtml(m.avisoEmpalme)}</p>` : ""}
+            </section>
+
+            <section class="tarjeta">
+              <div class="fila-entre">
+                <h3 class="titulo-card">Valores mensuales (${esPct ? "% mensual" : "Nivel"})</h3>
+                <span class="badge ${m.filas.length > MAX_MESES_INDICE_PROPIO ? "badge-perdio" : "badge-vigente"}">${m.filas.length} / ${MAX_MESES_INDICE_PROPIO} meses</span>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:6px">
+                ${filasHtml}
+              </div>
+
+              <button type="button" class="btn-secundario" data-propio-agregar-mes="1">+ Agregar mes</button>
+
+              <hr class="divisor">
+              <div style="display:flex;flex-direction:column;gap:6px">
+                <div class="subtexto" style="font-weight:600">Autocompletar valor repetido</div>
+                ${esPct ? `
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                    <span class="subtexto" style="font-size:12px">Desde % anual:</span>
+                    <input id="p-auto-anual" type="text" inputmode="decimal" value="${escHtml(m.autoAnual || "")}" placeholder="Ej. 35" style="width:76px;min-height:36px;padding:6px 8px;border:1px solid var(--borde);border-radius:10px" aria-label="Inflación anual estimada en porcentaje">
+                    <button type="button" class="btn-mini" data-propio-calc-anual="1">Calcular % mensual</button>
+                  </div>` : ""}
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                  <input id="p-auto-val" type="text" inputmode="decimal" value="${escHtml(m.autoValor)}" placeholder="${esPct ? "2,5" : "100"}" style="width:92px;min-height:36px;padding:6px 8px;border:1px solid var(--borde);border-radius:10px" aria-label="Valor a repetir">
+                  <span class="subtexto">durante</span>
+                  <input id="p-auto-cant" type="number" min="1" max="60" value="${escHtml(m.autoCantidad)}" style="width:72px;min-height:36px;padding:6px 8px;border:1px solid var(--borde);border-radius:10px" aria-label="Meses a autocompletar">
+                  <span class="subtexto">meses</span>
+                  <button type="button" class="btn-mini" data-propio-autocompletar="1">Autocompletar</button>
+                </div>
+              </div>
+
+              <hr class="divisor">
+              <div style="display:flex;flex-direction:column;gap:6px">
+                <div class="subtexto" style="font-weight:600">Pegar desde Excel / CSV</div>
+                <p class="subtexto" style="font-size:11.5px">Pegá dos columnas (<code>AAAA-MM&lt;tab&gt;valor</code>) o una columna de valores consecutivos desde el mes siguiente al último cargado.</p>
+                <textarea id="p-texto-pegado" class="textarea-pegado" placeholder="2026-12\t2,5&#10;2027-01\t2,2">${escHtml(m.textoPegado)}</textarea>
+                <button type="button" class="btn-mini" style="align-self:flex-start" data-propio-pegar="1">Cargar datos pegados</button>
+              </div>
+            </section>
+
+            ${m.error ? `<div class="aviso-discreto aviso-error"><span>${escHtml(m.error)}</span></div>` : ""}
+
+            <div class="grid-dos">
+              <button type="button" class="btn-secundario" data-cerrar-modal="1">Cancelar</button>
+              <button type="button" class="btn-primario" data-propio-guardar="1">Guardar índice propio</button>
+            </div>
+          </div>
+        </div>
+      </div>`;
+    enlazarEventosModal();
+    return;
+  }
+
+  if (m.tipo === "borrarPropio") {
+    const ind = repo.indicesPropios.find((p) => p.id === m.indiceId);
+    if (!ind) {
+      estado.modal = null;
+      $modalRoot.innerHTML = "";
+      return;
+    }
+    const check = verificarBorradoIndicePropio(ind.id, repo.contratos);
+    $modalRoot.innerHTML = `
+      <div class="modal-backdrop" data-cerrar-modal="1">
+        <div class="modal-card" role="dialog" aria-modal="true">
+          <h3 class="titulo-card" style="color:var(--texto);font-size:18px">${check.puedeBorrar ? "Eliminar índice propio" : "No se puede eliminar"}</h3>
+          <p class="subtexto" style="font-size:14px">
+            ${check.puedeBorrar
+              ? `¿Querés eliminar «${escHtml(ind.nombreCorto)}»?${check.mensaje ? ` ${escHtml(check.mensaje)}` : ""}`
+              : escHtml(check.mensaje)}
+          </p>
+          <div class="${check.puedeBorrar ? "grid-dos" : ""}">
+            <button type="button" class="btn-secundario" data-cerrar-modal="1">${check.puedeBorrar ? "Cancelar" : "Entendido"}</button>
+            ${check.puedeBorrar ? `<button type="button" class="btn-peligro" data-accion="confirmar-borrar-propio">Eliminar</button>` : ""}
+          </div>
+        </div>
+      </div>`;
+    enlazarEventosModal();
+    return;
+  }
+
   if (m.tipo === "importar") {
     const an = m.analisis;
+    const nProp = (an.indicesPropiosImportados || []).length;
+    const nPropNuevos = (an.indicesPropiosNuevos || []).length;
+    const nPropExist = (an.indicesPropiosExistentes || []).length;
+    const hayNuevos = an.nuevos.length > 0 || nPropNuevos > 0;
+    const hayExist = an.existentes.length > 0 || nPropExist > 0;
     $modalRoot.innerHTML = `
       <div class="modal-backdrop" data-cerrar-modal="1">
         <div class="modal-card" role="dialog" aria-modal="true">
           <h3 class="titulo-card" style="color:var(--texto);font-size:18px">Importar cartera</h3>
           <p class="subtexto" style="font-size:14px">
-            Se validaron <strong>${an.importados.length}</strong> contrato${an.importados.length === 1 ? "" : "s"}:
-            <strong>${an.nuevos.length}</strong> nuevo${an.nuevos.length === 1 ? "" : "s"} y
-            <strong>${an.existentes.length}</strong> que ya existe${an.existentes.length === 1 ? "" : "n"} en tu cartera.
+            Se validaron <strong>${an.importados.length}</strong> contrato${an.importados.length === 1 ? "" : "s"}
+            (${an.nuevos.length} nuevo${an.nuevos.length === 1 ? "" : "s"}, ${an.existentes.length} existente${an.existentes.length === 1 ? "" : "s"})${nProp > 0 ? ` y <strong>${nProp}</strong> índice${nProp === 1 ? "" : "s"} propio${nProp === 1 ? "" : "s"}` : ""}.
           </p>
-          ${an.existentes.length > 0 ? `<p class="subtexto" style="font-size:12.5px">Elegí si querés sumar solo los nuevos o actualizar también los existentes (nunca duplica).</p>` : ""}
+          ${hayExist ? `<p class="subtexto" style="font-size:12.5px">Elegí si querés sumar solo los nuevos o actualizar también los existentes (nunca duplica).</p>` : ""}
           <div style="display:flex;flex-direction:column;gap:8px">
-            ${an.nuevos.length > 0 ? `<button type="button" class="btn-primario" data-accion="importar-solo-nuevos">Agregar solo los nuevos (${an.nuevos.length})</button>` : ""}
-            ${an.existentes.length > 0 ? `<button type="button" class="btn-secundario" data-accion="importar-actualizar">Actualizar existentes y agregar nuevos (${an.importados.length})</button>` : ""}
+            ${hayNuevos ? `<button type="button" class="btn-primario" data-accion="importar-solo-nuevos">Agregar solo los nuevos</button>` : ""}
+            ${hayExist ? `<button type="button" class="btn-secundario" data-accion="importar-actualizar">Actualizar existentes y agregar nuevos</button>` : ""}
             <button type="button" class="btn-mini" style="align-self:center" data-cerrar-modal="1">Cancelar</button>
           </div>
         </div>
@@ -1693,6 +2121,11 @@ function renderModal() {
             <label for="m-nota-input">Nota breve · opcional (nro. factura, fecha cobro)</label>
             <input id="m-nota-input" type="text" maxlength="160" placeholder="Ej. FC A 0001-00004521 · Cobrada 05/06" value="${escHtml(m.notaTxt)}">
           </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:8px 0;border-top:1px solid var(--borde)">
+            <span class="subtexto" style="font-size:12px;font-weight:600;margin-right:auto">Agendar vencimiento:</span>
+            <button type="button" class="btn-mini" data-accion="cuota-ics">Descargar .ics</button>
+            <a class="btn-mini primario" href="${escHtml(urlGoogleCalendarCuota(res.cronograma, cuota))}" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Google Calendar</a>
+          </div>
           <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
             ${(cuota.montoFacturadoReal || cuota.nota || cuota.estadoManual) ? `<button type="button" class="btn-peligro" data-accion="limpiar-cuota">Restablecer</button>` : ""}
             <button type="button" class="btn-secundario" style="width:auto" data-cerrar-modal="1">Cancelar</button>
@@ -1749,9 +2182,10 @@ function renderModal() {
     const bloquesComp = inf.comparativas.map((c) => `
       <div class="tarjeta">
         <div class="fila-entre">
-          <strong>vs ${escHtml(c.indiceNombre)}</strong>
+          <strong>vs ${escHtml(c.indiceNombre)}${c.esPropio ? ` <span class="badge badge-propio">Propio</span>` : ""}</strong>
           ${badgeResultadoHtml(c.resultado)}
         </div>
+        <div class="subtexto" style="font-size:11.5px">${escHtml(c.leyendaRezago)}</div>
         <p style="margin:0;font-size:13px">${escHtml(c.frase)}</p>
         ${renderBarraDesvioHtml({
           diferenciaPesos: c.diferenciaPesos,
@@ -1913,7 +2347,9 @@ function enlazarEventosContenido() {
     });
   });
 
-  $contenido.querySelector("[data-accion='nuevo-contrato']")?.addEventListener("click", () => abrirFormulario(null));
+  $contenido.querySelectorAll("[data-accion='nuevo-contrato']").forEach((btn) => {
+    btn.addEventListener("click", () => abrirFormulario(null));
+  });
   $contenido.querySelector("[data-accion='cargar-ejemplo']")?.addEventListener("click", () => {
     const ej = contratoEjemplo();
     repo.guardarContrato(ej);
@@ -1928,6 +2364,23 @@ function enlazarEventosContenido() {
   });
   $contenido.querySelector("[data-accion='reintentar-red']")?.addEventListener("click", () => repo.actualizarRemoto());
   $contenido.querySelector("[data-accion='actualizar-ahora']")?.addEventListener("click", () => repo.actualizarRemoto());
+
+  // Acciones de pantalla Índices propios y acceso rápido desde formulario
+  $contenido.querySelectorAll("[data-accion='nuevo-propio'], [data-accion='nuevo-propio-inline']").forEach((btn) => {
+    btn.addEventListener("click", () => abrirEditorIndicePropio(null));
+  });
+  $contenido.querySelectorAll("[data-editar-propio]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const ind = repo.indicesPropios.find((p) => p.id === btn.dataset.editarPropio);
+      if (ind) abrirEditorIndicePropio(ind);
+    });
+  });
+  $contenido.querySelectorAll("[data-borrar-propio]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      estado.modal = { tipo: "borrarPropio", indiceId: btn.dataset.borrarPropio };
+      renderModal();
+    });
+  });
 
   $contenido.querySelectorAll("[data-abrir-ayuda]").forEach((btn) => {
     btn.addEventListener("click", (e) => {
@@ -2081,6 +2534,9 @@ function enlazarEventosContenido() {
         const nuevo = btn.dataset.formIndice;
         estado.borrador.indiceId = nuevo;
         estado.borrador.indicesComparacion = (estado.borrador.indicesComparacion || []).filter((id) => id !== nuevo);
+        if (repo.catalogo?.indices?.[nuevo]?.esPropio) {
+          estado.borrador.modoRezago = ModoRezago.ULTIMO_PUBLICADO;
+        }
         render();
       });
     });
@@ -2194,8 +2650,21 @@ function enlazarEventosContenido() {
       render();
     });
   });
+  $contenido.querySelectorAll("[data-rezago-comp-alt]").forEach((sel) => {
+    sel.addEventListener("click", (e) => e.stopPropagation());
+    sel.addEventListener("change", (e) => {
+      e.stopPropagation();
+      const altId = sel.dataset.rezagoCompAlt;
+      const nuevoRez = parsearSelectRezagoAlt(e.target.value);
+      const contrato = repo.contratos.find((x) => x.id === estado.contratoId);
+      if (!contrato || !nuevoRez) return;
+      const mapaRez = { ...(contrato.rezagosComparacion || {}), [altId]: nuevoRez };
+      repo.guardarContrato({ ...contrato, rezagosComparacion: mapaRez });
+    });
+  });
   $contenido.querySelectorAll("[data-sel-tabla]").forEach((el) => {
-    el.addEventListener("click", () => {
+    el.addEventListener("click", (e) => {
+      if (e.target.closest("[data-rezago-comp-alt]")) return;
       estado.tablaIndiceId = el.dataset.selTabla;
       render();
     });
@@ -2232,20 +2701,288 @@ function enlazarEventosModal(contrato = null) {
   });
 
   $modalRoot.querySelector("[data-accion='importar-solo-nuevos']")?.addEventListener("click", () => {
-    const res = aplicarImportacionCartera(repo.contratos, estado.modal.analisis.importados, "solo_nuevos");
-    repo.reemplazarCartera(res.contratos);
+    const an = estado.modal.analisis;
+    const res = aplicarImportacionCartera(
+      repo.contratos,
+      an.importados,
+      "solo_nuevos",
+      repo.indicesPropios,
+      an.indicesPropiosImportados || [],
+    );
+    repo.reemplazarCartera(res.contratos, res.indicesPropios);
     estado.modal = null;
-    mostrarToast(`Importación lista: ${res.agregados} nuevo(s), ${res.omitidos} omitido(s).`);
+    const extraP = res.indicesAgregados > 0 ? `, ${res.indicesAgregados} índice(s) propio(s)` : "";
+    mostrarToast(`Importación lista: ${res.agregados} nuevo(s), ${res.omitidos} omitido(s)${extraP}.`);
     render();
   });
 
   $modalRoot.querySelector("[data-accion='importar-actualizar']")?.addEventListener("click", () => {
-    const res = aplicarImportacionCartera(repo.contratos, estado.modal.analisis.importados, "actualizar_existentes");
-    repo.reemplazarCartera(res.contratos);
+    const an = estado.modal.analisis;
+    const res = aplicarImportacionCartera(
+      repo.contratos,
+      an.importados,
+      "actualizar_existentes",
+      repo.indicesPropios,
+      an.indicesPropiosImportados || [],
+    );
+    repo.reemplazarCartera(res.contratos, res.indicesPropios);
     estado.modal = null;
-    mostrarToast(`Importación lista: ${res.agregados} nuevo(s), ${res.actualizados} actualizado(s).`);
+    const extraP = (res.indicesAgregados + res.indicesActualizados) > 0
+      ? `, ${res.indicesAgregados + res.indicesActualizados} índice(s) propio(s)`
+      : "";
+    mostrarToast(`Importación lista: ${res.agregados} nuevo(s), ${res.actualizados} actualizado(s)${extraP}.`);
     render();
   });
+
+  $modalRoot.querySelector("[data-accion='confirmar-borrar-propio']")?.addEventListener("click", () => {
+    const id = estado.modal?.indiceId;
+    if (!id) return;
+    const res = repo.eliminarIndicePropio(id);
+    if (!res.ok) {
+      mostrarToast(res.mensaje);
+      renderModal();
+      return;
+    }
+    estado.modal = null;
+    mostrarToast("Índice propio eliminado");
+    render();
+  });
+
+  // Eventos del editor de índice propio
+  if (estado.modal?.tipo === "editorPropio") {
+    const m = estado.modal;
+    $modalRoot.querySelector("#p-nombre-corto")?.addEventListener("input", (e) => {
+      m.nombreCorto = e.target.value;
+      m.error = null;
+    });
+    $modalRoot.querySelector("#p-descripcion")?.addEventListener("input", (e) => {
+      m.descripcion = e.target.value;
+    });
+    $modalRoot.querySelector("#p-base-nivel")?.addEventListener("input", (e) => {
+      m.baseNivel = e.target.value;
+      m.error = null;
+    });
+    $modalRoot.querySelector("#p-empalme-origen")?.addEventListener("change", (e) => {
+      m.empalmeOrigenId = e.target.value;
+    });
+    $modalRoot.querySelector("#p-empalme-meses")?.addEventListener("input", (e) => {
+      m.empalmeMeses = e.target.value;
+    });
+    $modalRoot.querySelector("#p-auto-anual")?.addEventListener("input", (e) => {
+      m.autoAnual = e.target.value;
+    });
+    $modalRoot.querySelector("[data-propio-calc-anual]")?.addEventListener("click", () => {
+      const limpio = String(m.autoAnual || "").replace(/%/g, "").replace(/\u2212/g, "-").trim();
+      const neg = limpio.startsWith("-");
+      const mag = parsearMontoEntrada(limpio.replace(/^[+-]/, ""));
+      const anualNum = mag ? (neg ? -mag.toNumber() : mag.toNumber()) : NaN;
+      if (!Number.isFinite(anualNum) || anualNum <= -100 || anualNum > 10000) {
+        m.error = "Ingresá un % anual válido (ej. 35 o 30).";
+        renderModal();
+        return;
+      }
+      const mensualPct = (Math.pow(1 + anualNum / 100, 1 / 12) - 1) * 100;
+      const formateado = mensualPct.toFixed(4).replace(".", ",");
+      m.autoValor = formateado;
+      m.error = null;
+      mostrarToast(`${anualNum.toString().replace(".", ",")}% anual ≈ ${formateado}% mensual compuesto`);
+      renderModal();
+    });
+    $modalRoot.querySelector("#p-auto-val")?.addEventListener("input", (e) => {
+      m.autoValor = e.target.value;
+    });
+    $modalRoot.querySelector("#p-auto-cant")?.addEventListener("input", (e) => {
+      m.autoCantidad = e.target.value;
+    });
+    $modalRoot.querySelector("#p-texto-pegado")?.addEventListener("input", (e) => {
+      m.textoPegado = e.target.value;
+    });
+
+    $modalRoot.querySelectorAll("[data-propio-modo]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        m.modoCarga = btn.dataset.propioModo;
+        m.error = null;
+        renderModal();
+      });
+    });
+
+    $modalRoot.querySelector("[data-propio-empalmar]")?.addEventListener("click", () => {
+      const serie = repo.catalogoOficial?.indices?.[m.empalmeOrigenId];
+      const cant = parseInt(m.empalmeMeses, 10) || 12;
+      const emp = empalmarDesdeIndice(serie, null, cant);
+      if (!emp.ok) {
+        m.error = emp.mensaje;
+        renderModal();
+        return;
+      }
+      m.empalmadoDesde = emp.empalmadoDesde;
+      m.valoresEmpalmados = emp.valoresEmpalmados;
+      m.baseNivel = String(emp.baseNivel).replace(".", ",");
+      m.avisoEmpalme = emp.aviso;
+      m.error = null;
+      if (m.modoCarga === ModoCargaIndicePropio.NIVEL) {
+        m.filas = Object.entries(emp.valoresEmpalmados)
+          .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+          .map(([clave, valor]) => ({ clave, valor: String(valor).replace(".", ",") }));
+      } else {
+        const mesSig = siguienteMesYM(emp.empalmadoDesde.hastaClave);
+        const proyectadas = m.filas.filter((f) => f.clave > emp.empalmadoDesde.hastaClave && String(f.valor).trim() !== "");
+        m.filas = proyectadas.length > 0 ? proyectadas : [{ clave: mesSig, valor: "" }];
+      }
+      mostrarToast(`Empalmado desde ${serie.nombre} (${emp.cantidadCopiada} meses)`);
+      renderModal();
+    });
+
+    $modalRoot.querySelector("[data-propio-quitar-empalme]")?.addEventListener("click", () => {
+      m.empalmadoDesde = null;
+      m.valoresEmpalmados = {};
+      m.avisoEmpalme = null;
+      m.baseNivel = "100";
+      renderModal();
+    });
+
+    // Actualiza la vista previa sin redibujar: si se redibuja al salir del campo, se pierde el toque en «Guardar».
+    const actualizarPreview = () => {
+      const niveles = calcularPreviewNiveles(m);
+      $modalRoot.querySelectorAll("[data-propio-fila]").forEach((fila) => {
+        const f = m.filas[parseInt(fila.dataset.propioFila, 10)];
+        const nivel = f && niveles.get(f.clave);
+        fila.querySelector(".grilla-propio-nivel").textContent = nivel ? `→ ${nivel}` : "—";
+      });
+    };
+
+    $modalRoot.querySelectorAll("[data-propio-clave]").forEach((inp) => {
+      inp.addEventListener("change", (e) => {
+        const idx = parseInt(inp.dataset.propioClave, 10);
+        if (m.filas[idx]) {
+          m.filas[idx].clave = e.target.value;
+          if (m.modoCarga === ModoCargaIndicePropio.PCT_MENSUAL) actualizarPreview();
+        }
+      });
+    });
+
+    $modalRoot.querySelectorAll("[data-propio-valor]").forEach((inp) => {
+      inp.addEventListener("input", (e) => {
+        const idx = parseInt(inp.dataset.propioValor, 10);
+        if (m.filas[idx]) {
+          m.filas[idx].valor = e.target.value;
+          m.error = null;
+        }
+      });
+      inp.addEventListener("blur", () => {
+        if (m.modoCarga === ModoCargaIndicePropio.PCT_MENSUAL) actualizarPreview();
+      });
+    });
+
+    $modalRoot.querySelectorAll("[data-propio-quitar-fila]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = parseInt(btn.dataset.propioQuitarFila, 10);
+        if (Number.isInteger(idx) && idx >= 0) {
+          m.filas.splice(idx, 1);
+          renderModal();
+        }
+      });
+    });
+
+    $modalRoot.querySelector("[data-propio-agregar-mes]")?.addEventListener("click", () => {
+      if (m.filas.length >= MAX_MESES_INDICE_PROPIO) {
+        m.error = `Máximo ${MAX_MESES_INDICE_PROPIO} meses por índice propio.`;
+        renderModal();
+        return;
+      }
+      const ultima = m.filas.length > 0
+        ? m.filas[m.filas.length - 1].clave
+        : (m.empalmadoDesde ? m.empalmadoDesde.hastaClave : hoyArgentina().slice(0, 7));
+      const next = m.filas.length > 0 || m.empalmadoDesde ? siguienteMesYM(ultima) : ultima;
+      m.filas.push({ clave: next, valor: "" });
+      m.error = null;
+      renderModal();
+    });
+
+    $modalRoot.querySelector("[data-propio-autocompletar]")?.addEventListener("click", () => {
+      const filasConValor = m.filas.filter((f) => String(f.valor).trim() !== "");
+      const refClave = filasConValor.length > 0
+        ? siguienteMesYM(filasConValor[filasConValor.length - 1].clave)
+        : (m.empalmadoDesde ? siguienteMesYM(m.empalmadoDesde.hastaClave) : (m.filas[0]?.clave || hoyArgentina().slice(0, 7)));
+      const gen = generarAutocompletarMeses(refClave, m.autoCantidad, m.autoValor);
+      if (!gen.ok) {
+        m.error = gen.mensaje;
+        renderModal();
+        return;
+      }
+      const mapa = new Map(filasConValor.map((f) => [f.clave, f.valor]));
+      for (const item of gen.entradas) mapa.set(item.clave, item.valor);
+      m.filas = [...mapa.entries()]
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+        .map(([clave, valor]) => ({ clave, valor }));
+      m.error = null;
+      renderModal();
+    });
+
+    $modalRoot.querySelector("[data-propio-pegar]")?.addEventListener("click", () => {
+      const filasConValor = m.filas.filter((f) => String(f.valor).trim() !== "");
+      const mesInicio = filasConValor.length > 0
+        ? siguienteMesYM(filasConValor[filasConValor.length - 1].clave)
+        : (m.empalmadoDesde ? siguienteMesYM(m.empalmadoDesde.hastaClave) : (m.filas[0]?.clave || hoyArgentina().slice(0, 7)));
+      const res = parsearPegadoMensual(m.textoPegado, mesInicio, m.modoCarga);
+      if (!res.ok) {
+        m.error = res.mensaje;
+        renderModal();
+        return;
+      }
+      const mapa = new Map(filasConValor.map((f) => [f.clave, f.valor]));
+      for (const item of res.entradas) mapa.set(item.clave, String(item.valor).replace(".", ","));
+      m.filas = [...mapa.entries()]
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+        .map(([clave, valor]) => ({ clave, valor }));
+      m.textoPegado = "";
+      m.error = null;
+      mostrarToast(`${res.entradas.length} mes(es) cargados desde el portapapeles`);
+      renderModal();
+    });
+
+    $modalRoot.querySelector("[data-propio-guardar]")?.addEventListener("click", () => {
+      const valoresEntrada = {};
+      for (const f of m.filas) {
+        const k = String(f.clave || "").trim();
+        if (!k && !String(f.valor || "").trim()) continue;
+        if (Object.prototype.hasOwnProperty.call(valoresEntrada, k)) {
+          m.error = `El mes ${k} está duplicado en la grilla.`;
+          renderModal();
+          return;
+        }
+        valoresEntrada[k] = f.valor;
+      }
+      const comp = compilarIndicePropio(
+        {
+          id: m.editandoId,
+          nombreCorto: m.nombreCorto,
+          descripcion: m.descripcion,
+          modoCarga: m.modoCarga,
+          baseNivel: m.baseNivel,
+          empalmadoDesde: m.empalmadoDesde,
+          valoresEmpalmados: m.valoresEmpalmados,
+          valoresEntrada,
+        },
+        repo.catalogoOficial,
+        repo.indicesPropios,
+      );
+      if (!comp.ok) {
+        m.error = comp.mensaje;
+        renderModal();
+        return;
+      }
+      const guardado = repo.guardarIndicePropio(comp.indice);
+      if (!guardado.ok) {
+        m.error = guardado.mensaje;
+        renderModal();
+        return;
+      }
+      estado.modal = null;
+      mostrarToast(m.editandoId ? `Índice «${comp.indice.nombreCorto}» actualizado` : `Índice propio «${comp.indice.nombreCorto}» creado`);
+      render();
+    });
+  }
 
   $modalRoot.querySelector("[data-accion='confirmar-borrar']")?.addEventListener("click", () => {
     if (!contrato) return;
@@ -2371,6 +3108,19 @@ function enlazarEventosModal(contrato = null) {
     render();
   });
 
+  $modalRoot.querySelector("[data-accion='cuota-ics']")?.addEventListener("click", () => {
+    if (!contrato) return;
+    const m = estado.modal;
+    const res = liquidarContrato(repo.catalogo, contrato, hoyArgentina());
+    const cuota = res.ok
+      ? res.cronograma.cuotas.find((x) => (m.cuotaId != null ? String(x.id) === String(m.cuotaId) : x.numero === m.numero))
+      : null;
+    if (!cuota) return;
+    const ics = generarIcsCuota(res.cronograma, cuota, { diasAviso: 2 });
+    descargarIcs(ics, nombreArchivoIcs(contrato.nombre, cuota.codigo || `c${cuota.numero}`));
+    mostrarToast(`Evento .ics descargado para ${cuota.codigo || `cuota #${cuota.numero}`}.`);
+  });
+
   $modalRoot.querySelector("[data-accion='guardar-cuota']")?.addEventListener("click", () => {
     if (!contrato) return;
     const m = estado.modal;
@@ -2412,7 +3162,7 @@ $inputImportar.addEventListener("change", async (e) => {
   if (!file) return;
   try {
     const texto = await file.text();
-    const analisis = analizarImportacionCartera(texto, repo.contratos, repo.catalogo);
+    const analisis = analizarImportacionCartera(texto, repo.contratos, repo.catalogoOficial, repo.indicesPropios);
     if (!analisis.ok) {
       mostrarToast(analisis.mensaje);
       return;
@@ -2498,7 +3248,7 @@ $navItems.forEach((btn) => {
   btn.addEventListener("click", () => {
     const target = btn.dataset.tab;
     if (estado.vista === "formulario" && hayCambiosEnFormulario()) {
-      solicitarSalirDeFormulario(target === "datos" ? "datos" : "lista");
+      solicitarSalirDeFormulario(target === "datos" || target === "propios" ? target : "lista");
       return;
     }
     estado.tab = target;

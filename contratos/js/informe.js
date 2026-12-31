@@ -67,6 +67,7 @@ export function armarInformeContrato(
   contrato,
   indicesAlternativos = [],
   fechaReferencia = hoyArgentina(),
+  rezagosAlternativos = null,
 ) {
   const r = liquidarContrato(catalogo, contrato, fechaReferencia);
   if (!r.ok) return null;
@@ -78,7 +79,13 @@ export function armarInformeContrato(
       ? contrato.indicesComparacion
       : Object.keys(catalogo.indices).filter((id) => id !== contrato.indiceId).slice(0, 3));
 
-  const compMapa = compararConIndices(catalogo, contrato, alternativosElegidos, fechaReferencia);
+  const compMapa = compararConIndices(
+    catalogo,
+    contrato,
+    alternativosElegidos,
+    fechaReferencia,
+    rezagosAlternativos || contrato.rezagosComparacion || null,
+  );
   const comparativasOk = Object.values(compMapa)
     .filter((x) => x.ok)
     .map((x) => x.comparativa);
@@ -180,6 +187,12 @@ export function armarInformeContrato(
     comparativasOk.map((comp) => comp.diferenciaTotalPorcentual.toNumber() * 100),
   );
 
+  const etiquetaRezagoCorta = (rez, freq) => {
+    const t = etiquetaRezago(rez, freq);
+    return t === "Último publicado" ? "sin rezago" : t;
+  };
+  const rezPactCorto = etiquetaRezagoCorta(crono.contrato.rezago, crono.indice.frecuencia);
+
   const comparativas = comparativasOk.map((comp) => {
     const maxTotal = Math.max(comp.totalPactado.toNumber(), comp.totalAlternativo.toNumber(), 1);
     const difPctNum = comp.diferenciaTotalPorcentual.toNumber() * 100;
@@ -196,9 +209,19 @@ export function armarInformeContrato(
       ? 0
       : Math.min(50, Math.max(2, (Math.abs(difPctNum) / escalaDesvioPct) * 50));
 
+    const rezAltCorto = etiquetaRezagoCorta(
+      comp.rezagoAlternativo || comp.cronogramaAlternativo.contrato.rezago,
+      comp.cronogramaAlternativo.indice.frecuencia,
+    );
+    const leyendaRezago = `${crono.indice.nombre} (${rezPactCorto}) vs ${comp.indiceAlternativoNombre} (${rezAltCorto})`;
+
     return {
       indiceId: comp.indiceAlternativoId,
       indiceNombre: comp.indiceAlternativoNombre,
+      esPropio: Boolean(comp.cronogramaAlternativo.indice.esPropio),
+      etiquetaRezagoPactado: rezPactCorto,
+      etiquetaRezagoAlternativo: rezAltCorto,
+      leyendaRezago,
       totalPactado: formatoPesos(comp.totalPactado),
       totalAlternativo: formatoPesos(comp.totalAlternativo),
       diferenciaPesos: formatoDiferenciaPesos(comp.diferenciaTotalPesos),
@@ -224,7 +247,13 @@ export function armarInformeContrato(
   });
   const variacionesPactadoPorCuota = crono.cuotas.map((c) => c.variacionAcumulada.toNumber() * 100);
 
+  const usaIndicePropio = Boolean(crono.indice.esPropio) ||
+    comparativasOk.some((c) => Boolean(c.cronogramaAlternativo.indice.esPropio));
+
   const notas = [];
+  if (usaIndicePropio) {
+    notas.push("Incluye valores cargados manualmente por el usuario (índice propio).");
+  }
   if (crono.tieneCuotasProvisorias) {
     notas.push(
       `Las cuotas marcadas como «Provisoria» se calcularon con el último dato oficial disponible al ${fechaLocal(catalogo.actualizado)} y deberán reliquidarse cuando se publique el índice definitivo.`
@@ -255,6 +284,8 @@ export function armarInformeContrato(
     emitido,
     meta,
     indicePactadoNombre: crono.indice.nombre,
+    indicePactadoEsPropio: Boolean(crono.indice.esPropio),
+    usaIndicePropio,
     proximaCuota,
     tarjetas,
     cronograma,
