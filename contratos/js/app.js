@@ -43,8 +43,8 @@ import {
 import { GUIA_CAMPOS, GUIA_ETIQUETAS, GUIA_INDICES } from "./ayuda.js";
 import {
   FUENTES_CONTRATOS,
-  PALETA_COMPARATIVA_HEX,
   armarInformeContrato,
+  colorIndiceComparativa,
   escHtml,
   svgCurvasComparativa,
 } from "./informe.js";
@@ -946,7 +946,7 @@ function renderComparativa(contrato, crono, hoy) {
 
   const chips = disponibles.map((s, idx) => {
     const activo = idsUsar.includes(s.id);
-    const col = PALETA_COMPARATIVA_HEX[idx % PALETA_COMPARATIVA_HEX.length];
+    const col = colorIndiceComparativa(s.id, idx);
     const estilo = activo ? `style="background:${col};border-color:${col};color:#FAF8F3"` : "";
     return `<button type="button" class="chip" ${estilo} data-toggle-comp="${escHtml(s.id)}">${escHtml(s.nombre)}</button>`;
   }).join("");
@@ -961,7 +961,7 @@ function renderComparativa(contrato, crono, hoy) {
     { nombre: crono.indice.nombre, valores: crono.cuotas.map((c) => c.montoActualizado.toNumber()) },
     comparativas.map((comp, idx) => ({
       nombre: comp.indiceAlternativoNombre,
-      color: PALETA_COMPARATIVA_HEX[idx % PALETA_COMPARATIVA_HEX.length],
+      color: colorIndiceComparativa(comp.indiceAlternativoId, idx),
       valores: comp.cronogramaAlternativo.cuotas.map((c) => c.montoActualizado.toNumber()),
     })),
   );
@@ -969,7 +969,7 @@ function renderComparativa(contrato, crono, hoy) {
   const leyenda = [
     `<span class="leyenda-item"><span class="punto" style="background:var(--violeta)"></span>${escHtml(crono.indice.nombre)} (pactado)</span>`,
     ...comparativas.map((comp, idx) => {
-      const col = PALETA_COMPARATIVA_HEX[idx % PALETA_COMPARATIVA_HEX.length];
+      const col = colorIndiceComparativa(comp.indiceAlternativoId, idx);
       return `<span class="leyenda-item"><span class="punto" style="background:${col}"></span>${escHtml(comp.indiceAlternativoNombre)}</span>`;
     }),
   ].join("");
@@ -977,7 +977,7 @@ function renderComparativa(contrato, crono, hoy) {
   const tablaActiva = comparativas.find((c) => c.indiceAlternativoId === estado.tablaIndiceId) || comparativas[0];
 
   const tarjetasResumen = comparativas.map((comp, idx) => {
-    const col = PALETA_COMPARATIVA_HEX[idx % PALETA_COMPARATIVA_HEX.length];
+    const col = colorIndiceComparativa(comp.indiceAlternativoId, idx);
     const sel = comp.indiceAlternativoId === tablaActiva.indiceAlternativoId;
     const clsMonto = comp.resultadoTotal === ResultadoRelativo.GANO
       ? "texto-gano"
@@ -1140,10 +1140,10 @@ function renderPantallaDatos() {
     <section class="tarjeta">
       <h3 class="titulo-card">Fuentes oficiales de los datos</h3>
       <p class="subtexto">Los índices se obtienen de organismos públicos y entidades oficiales de la República Argentina:</p>
-      <a class="enlace-oficial" href="${FUENTES_CONTRATOS.INDEC}" target="_blank" rel="noopener noreferrer">INDEC: Índice de Precios al Consumidor (indec.gob.ar)</a>
+      <a class="enlace-oficial" href="${FUENTES_CONTRATOS.INDEC}" target="_blank" rel="noopener noreferrer">INDEC: IPC, ICC (Construcción) e IPIM (Mayorista) (indec.gob.ar)</a>
       <a class="enlace-oficial" href="${FUENTES_CONTRATOS.DATOS_GOB}" target="_blank" rel="noopener noreferrer">datos.gob.ar: API de series de tiempo del IPC</a>
-      <a class="enlace-oficial" href="${FUENTES_CONTRATOS.BCRA}" target="_blank" rel="noopener noreferrer">BCRA: Estadísticas e indicadores — UVA e ICL (bcra.gob.ar)</a>
-      ${cat.indices.bna_divisa_v || cat.indices.bna_billete_v ? `<a class="enlace-oficial" href="${FUENTES_CONTRATOS.BNA}" target="_blank" rel="noopener noreferrer">Banco de la Nación Argentina (BNA): Dólar divisa y billete (bna.com.ar)</a>` : ""}
+      <a class="enlace-oficial" href="${FUENTES_CONTRATOS.BCRA}" target="_blank" rel="noopener noreferrer">BCRA: UVA, UVI, ICL, CER y Dólar Mayorista A3500 (bcra.gob.ar)</a>
+      <a class="enlace-oficial" href="${FUENTES_CONTRATOS.BNA}" target="_blank" rel="noopener noreferrer">Banco de la Nación Argentina (BNA): Dólar divisa y billete (bna.com.ar)</a>
       <hr class="divisor">
       <p style="margin:0;font-size:13px;font-weight:600">${escHtml(FUENTES_CONTRATOS.AVISO_INDEPENDIENTE)}</p>
     </section>
@@ -1162,7 +1162,7 @@ function renderPantallaDatos() {
     </section>
 
     <p class="subtexto">
-      Versión Web / PWA 1.3.1 · Siches Labs · Tipografías Inter y Space Grotesk (licencia SIL Open Font License 1.1).
+      Versión Web / PWA 1.3.2 · Siches Labs · Tipografías Inter y Space Grotesk (licencia SIL Open Font License 1.1).
       En iPhone podés instalarla desde Safari tocando Compartir → «Agregar a inicio».
     </p>`;
 }
@@ -1403,7 +1403,7 @@ function renderModal() {
           { nombre: inf.indicePactadoNombre, valores: inf.montosPactadosPorCuota },
           inf.comparativas.map((c, idx) => ({
             nombre: c.indiceNombre,
-            color: PALETA_COMPARATIVA_HEX[idx % PALETA_COMPARATIVA_HEX.length],
+            color: colorIndiceComparativa(c.indiceId, idx),
             valores: c.montosPorCuota,
           })),
         )
@@ -1487,7 +1487,7 @@ function renderModal() {
                 <div class="tarjeta">
                   <div class="leyenda">
                     <span class="leyenda-item"><span class="punto" style="background:var(--violeta)"></span>${escHtml(inf.indicePactadoNombre)} (pactado)</span>
-                    ${inf.comparativas.map((c, idx) => `<span class="leyenda-item"><span class="punto" style="background:${PALETA_COMPARATIVA_HEX[idx % PALETA_COMPARATIVA_HEX.length]}"></span>${escHtml(c.indiceNombre)}</span>`).join("")}
+                    ${inf.comparativas.map((c, idx) => `<span class="leyenda-item"><span class="punto" style="background:${colorIndiceComparativa(c.indiceId, idx)}"></span>${escHtml(c.indiceNombre)}</span>`).join("")}
                   </div>
                   <div class="grafico-caja">${svgComp}</div>
                 </div>

@@ -32,7 +32,35 @@ export const FUENTES_CONTRATOS = Object.freeze({
     "representa al INDEC, al BCRA, al Banco Nación ni a ningún otro organismo público.",
 });
 
-export const PALETA_COMPARATIVA_HEX = ["#2A9D8F", "#C78200", "#3B6EB5", "#B85042"];
+export const PALETA_COMPARATIVA_HEX = [
+  "#2A9D8F", // Verde azulado (dólar)
+  "#C78200", // Ámbar oscuro
+  "#3B6EB5", // Azul acero
+  "#B85042", // Terracota
+  "#6C8E3E", // Oliva
+  "#8E4A85", // Ciruela
+  "#0F766E", // Petróleo
+  "#B45309", // Cobre
+  "#4F46E5", // Índigo
+];
+
+const COLOR_POR_INDICE = Object.freeze({
+  bna_divisa_v: "#2A9D8F",
+  bna_billete_v: "#0F766E",
+  a3500: "#3B6EB5",
+  uva: "#C78200",
+  uvi: "#B45309",
+  icl: "#B85042",
+  cer: "#8E4A85",
+  icc: "#6C8E3E",
+  ipim: "#4F46E5",
+  ipc: "#475569",
+});
+
+/** Devuelve un color estable y distinguible para cada índice alternativo en chips, curvas y PDF. */
+export function colorIndiceComparativa(indiceId, indiceFallback = 0) {
+  return COLOR_POR_INDICE[indiceId] || PALETA_COMPARATIVA_HEX[indiceFallback % PALETA_COMPARATIVA_HEX.length];
+}
 
 export function armarInformeContrato(
   catalogo,

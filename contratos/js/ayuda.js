@@ -189,15 +189,43 @@ export const GUIA_INDICES = [
     mayorUso: "Acuerdos entre particulares, alquileres temporarios, compraventa de bienes y cuotas pactadas «al dólar vendedor Banco Nación».",
   },
   {
-    id: "otros",
-    nombre: "Otros índices habituales (CER, UVI, ICC e IPIM)",
-    frecuencia: "BCRA e INDEC (todavía no disponibles en la app)",
-    queIndica: "Referencias sectoriales para construcción, precios mayoristas y financiamiento indexado.",
-    comoSeConstruye:
-      "• CER (BCRA, diario): traslada la variación del IPC mes a mes en forma diaria.\n" +
-      "• UVI (BCRA, diario): se ajusta por el costo de la construcción (ICC).\n" +
-      "• ICC (INDEC, mensual): mide materiales, mano de obra y gastos generales de obra.\n" +
-      "• IPIM (INDEC, mensual): mide la evolución de precios internos al por mayor.",
-    mayorUso: "Construcción y arquitectura (ICC / UVI), contratos industriales y proveedores mayoristas (IPIM), y créditos o refinanciaciones comerciales (CER).",
+    id: "a3500",
+    nombre: "Dólar Mayorista A3500 (BCRA)",
+    frecuencia: "Diario (días hábiles) · Publica BCRA",
+    queIndica: "Tipo de cambio de referencia oficial del mercado mayorista de cambios (Comunicación «A» 3500).",
+    comoSeConstruye: "Lo calcula el Banco Central cada día hábil a partir de las cotizaciones mayoristas que releva durante la rueda cambiaria.",
+    mayorUso: "Contratos comerciales B2B, operaciones de comercio exterior, acuerdos corporativos, contratos «dollar-linked» y contratos de obra o energía vinculados al dólar oficial mayorista.",
+  },
+  {
+    id: "uvi",
+    nombre: "UVI (Unidad de Vivienda)",
+    frecuencia: "Diario · Publica BCRA",
+    queIndica: "Unidad de cuenta diaria que sigue el costo promedio de construir un metro cuadrado de vivienda.",
+    comoSeConstruye: "Publicada diariamente por el BCRA a partir de la variación del Índice del Costo de la Construcción (ICC) del INDEC (Ley 27.271).",
+    mayorUso: "Planes de ahorro y financiamiento de vivienda, boletos de compraventa de pozo, desarrollos inmobiliarios y contratos de obra.",
+  },
+  {
+    id: "cer",
+    nombre: "CER (Coeficiente de Estabilización de Referencia)",
+    frecuencia: "Diario · Publica BCRA",
+    queIndica: "Coeficiente diario que traslada de forma continua la variación mensual de la inflación minorista.",
+    comoSeConstruye: "Elaborado y publicado diariamente por el BCRA a partir de la tasa de variación mensual del IPC del INDEC con rezago técnico.",
+    mayorUso: "Bonos y deuda soberana/corporativa indexada, créditos comerciales, refinanciaciones de saldos y acuerdos financieros ajustables por inflación diaria.",
+  },
+  {
+    id: "icc",
+    nombre: "ICC INDEC (Costo de la Construcción)",
+    frecuencia: "Mensual · Publica INDEC",
+    queIndica: "Mide la variación mensual del costo de construcción privada de edificios residenciales (Nivel General en el Gran Buenos Aires).",
+    comoSeConstruye: "Relevamiento mensual del INDEC que pondera tres capítulos: Materiales, Mano de obra y Gastos generales.",
+    mayorUso: "Contratos de obra, arquitectura e ingeniería, reformas, cuotas de fideicomisos y desarrollos inmobiliarios en construcción.",
+  },
+  {
+    id: "ipim",
+    nombre: "IPIM INDEC (Precios Internos al por Mayor)",
+    frecuencia: "Mensual · Publica INDEC",
+    queIndica: "Mide la evolución promedio de los precios de productos nacionales e importados vendidos en el mercado interno a nivel mayorista (salida de fábrica o importador).",
+    comoSeConstruye: "Relevamiento mensual del INDEC sobre productos agropecuarios, mineros, manufacturados y energía eléctrica (Sistema de Índices de Precios Mayoristas).",
+    mayorUso: "Contratos industriales y de manufactura, provisión de insumos y materias primas, logística, energía y acuerdos B2B mayoristas.",
   },
 ];
