@@ -1,0 +1,1121 @@
+/**
+ * Motor financiero de Contratos al Día (réplica exacta de Contratos.kt y FormatoIndices).
+ * - Cálculos en aritmética decimal exacta (BigInt via Decimal, escala interna 10, montos a 2 decimales HALF_UP).
+ * - Rezagos (ULTIMO_PUBLICADO, MESES_ATRAS, días corridos y hábiles), retroceso en días no hábiles y marca esProvisoria.
+ * - Zona horaria oficial: America/Argentina/Buenos_Aires.
+ */
+
+import { Decimal } from "./decimal.js";
+
+export const ESCALA_INTERNA = 10;
+export const ESCALA_MONTO = 2;
+export const ZONA_AR = "America/Argentina/Buenos_Aires";
+
+export const FrecuenciaIndice = Object.freeze({
+  MENSUAL: "MENSUAL",
+  DIARIO: "DIARIO",
+});
+
+export const ModoRezago = Object.freeze({
+  ULTIMO_PUBLICADO: "ULTIMO_PUBLICADO",
+  MESES_ATRAS: "MESES_ATRAS",
+});
+
+export const Periodicidad = Object.freeze({
+  MENSUAL: { id: "MENSUAL", meses: 1, etiqueta: "Mensual" },
+  BIMESTRAL: { id: "BIMESTRAL", meses: 2, etiqueta: "Bimestral" },
+  TRIMESTRAL: { id: "TRIMESTRAL", meses: 3, etiqueta: "Trimestral" },
+  CUATRIMESTRAL: { id: "CUATRIMESTRAL", meses: 4, etiqueta: "Cuatrimestral" },
+  SEMESTRAL: { id: "SEMESTRAL", meses: 6, etiqueta: "Semestral" },
+  ANUAL: { id: "ANUAL", meses: 12, etiqueta: "Anual" },
+});
+
+export const ResultadoRelativo = Object.freeze({
+  GANO: "GANO",
+  PERDIO: "PERDIO",
+  EMPATO: "EMPATO",
+});
+
+export const EstadoCuota = Object.freeze({
+  PAGADA: { id: "PAGADA", etiqueta: "Pagada" },
+  FACTURADA: { id: "FACTURADA", etiqueta: "Facturada" },
+  PENDIENTE: { id: "PENDIENTE", etiqueta: "Pendiente" },
+  PROVISORIA: { id: "PROVISORIA", etiqueta: "Provisoria" },
+});
+
+export const EstadoCuotaManual = Object.freeze({
+  PENDIENTE: "PENDIENTE",
+  FACTURADA: "FACTURADA",
+  PAGADA: "PAGADA",
+});
+
+export const EstadoContrato = Object.freeze({
+  VIGENTE: { id: "VIGENTE", etiqueta: "Vigente" },
+  FINALIZADO: { id: "FINALIZADO", etiqueta: "Finalizado" },
+  ARCHIVADO: { id: "ARCHIVADO", etiqueta: "Archivado" },
+});
+
+// --- Utilidades de fechas calendario (sin desfasajes por zona horaria local) ---
+
+const RE_MENSUAL = /^(\d{4})-(\d{2})$/;
+const RE_DIARIA = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+function diasDelMes(anio, mes) {
+  return new Date(Date.UTC(anio, mes, 0)).getUTCDate();
+}
+
+export function esClaveMensualValida(clave) {
+  const m = RE_MENSUAL.exec(clave);
+  if (!m) return false;
+  const mes = parseInt(m[2], 10);
+  return mes >= 1 && mes <= 12;
+}
+
+export function esClaveDiariaValida(clave) {
+  const m = RE_DIARIA.exec(clave);
+  if (!m) return false;
+  const anio = parseInt(m[1], 10);
+  const mes = parseInt(m[2], 10);
+  const dia = parseInt(m[3], 10);
+  if (mes < 1 || mes > 12) return false;
+  return dia >= 1 && dia <= diasDelMes(anio, mes);
+}
+
+export function hoyArgentina(ahora = new Date()) {
+  const partes = new Intl.DateTimeFormat("en-CA", {
+    timeZone: ZONA_AR,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(ahora);
+  const y = partes.find((p) => p.type === "year").value;
+  const m = partes.find((p) => p.type === "month").value;
+  const d = partes.find((p) => p.type === "day").value;
+  return `${y}-${m}-${d}`;
+}
+
+/** Replica java.time.LocalDate.plusMonths (ajusta fin de mes al último día válido). */
+export function sumarMesesFecha(isoFecha, meses) {
+  const m = RE_DIARIA.exec(isoFecha);
+  if (!m) throw new Error(`Fecha ISO inválida: ${isoFecha}`);
+  const anio0 = parseInt(m[1], 10);
+  const mes0 = parseInt(m[2], 10);
+  const dia0 = parseInt(m[3], 10);
+  const totalMeses = anio0 * 12 + (mes0 - 1) + meses;
+  const anio = Math.floor(totalMeses / 12);
+  const mes = ((totalMeses % 12) + 12) % 12 + 1;
+  const dia = Math.min(dia0, diasDelMes(anio, mes));
+  return `${String(anio).padStart(4, "0")}-${String(mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
+}
+
+export function restarDiasFecha(isoFecha, dias) {
+  const m = RE_DIARIA.exec(isoFecha);
+  if (!m) throw new Error(`Fecha ISO inválida: ${isoFecha}`);
+  const ms = Date.UTC(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10)) - dias * 86_400_000;
+  const d = new Date(ms);
+  return `${String(d.getUTCFullYear()).padStart(4, "0")}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+}
+
+export function restarMesesYM(isoFecha, meses) {
+  const m = RE_DIARIA.exec(isoFecha);
+  if (!m) throw new Error(`Fecha ISO inválida: ${isoFecha}`);
+  const total = parseInt(m[1], 10) * 12 + (parseInt(m[2], 10) - 1) - meses;
+  const anio = Math.floor(total / 12);
+  const mes = ((total % 12) + 12) % 12 + 1;
+  return `${String(anio).padStart(4, "0")}-${String(mes).padStart(2, "0")}`;
+}
+
+// --- Regla de rezago ---
+
+export function normalizarRezago(rezago = {}) {
+  const meses = Number.isInteger(rezago.meses) ? rezago.meses : 0;
+  const dias = Number.isInteger(rezago.dias) ? rezago.dias : 0;
+  const diasHabiles = Boolean(rezago.diasHabiles);
+  const modo = rezago.modo || (meses > 0 || dias > 0 ? ModoRezago.MESES_ATRAS : ModoRezago.ULTIMO_PUBLICADO);
+  return {
+    meses,
+    dias,
+    diasHabiles,
+    modo,
+    mesesEfectivos: modo === ModoRezago.ULTIMO_PUBLICADO ? 0 : meses,
+    diasEfectivos: modo === ModoRezago.ULTIMO_PUBLICADO ? 0 : dias,
+  };
+}
+
+export function etiquetaRezago(rezago, frecuencia) {
+  const r = normalizarRezago(rezago);
+  if (r.modo === ModoRezago.ULTIMO_PUBLICADO) return "Último publicado";
+  if (frecuencia === FrecuenciaIndice.MENSUAL) {
+    if (r.mesesEfectivos === 0) return "Último publicado";
+    return r.mesesEfectivos === 1 ? "1 mes atrás" : `${r.mesesEfectivos} meses atrás`;
+  }
+  if (r.diasEfectivos === 0) return "Último publicado";
+  if (r.diasHabiles) {
+    return r.diasEfectivos === 1 ? "1 día hábil atrás" : `${r.diasEfectivos} días hábiles atrás`;
+  }
+  return r.diasEfectivos === 1 ? "1 día corrido atrás" : `${r.diasEfectivos} días corridos atrás`;
+}
+
+// --- Lectura y validación estricta de indices-contratos.json (equivalente a FormatoIndices) ---
+
+function esFechaIsoValida(iso) {
+  if (typeof iso !== "string" || !iso.trim()) return false;
+  if (iso.length === 10) return esClaveDiariaValida(iso);
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(iso)) return false;
+  const t = Date.parse(iso);
+  return Number.isFinite(t);
+}
+
+/**
+ * Parsea `indices-contratos.json` preservando los valores numéricos como strings exactos
+ * para convertirlos directamente a [Decimal] sin pérdida por IEEE-754.
+ */
+export function leerCatalogoIndices(texto) {
+  try {
+    const raw = JSON.parse(texto, (_k, val, ctx) => {
+      if (typeof val === "number") {
+        return { __numRaw: ctx && typeof ctx.source === "string" ? ctx.source : String(val) };
+      }
+      return val;
+    });
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+    if (!raw.version || raw.version.__numRaw !== "1") return null;
+    if (!esFechaIsoValida(raw.actualizado)) return null;
+    if (!raw.indices || typeof raw.indices !== "object" || Array.isArray(raw.indices)) return null;
+
+    const entries = Object.entries(raw.indices);
+    if (entries.length === 0) return null;
+
+    const indices = {};
+    for (const [id, item] of entries) {
+      if (!id.trim() || !item || typeof item !== "object" || Array.isArray(item)) return null;
+      if (typeof item.nombre !== "string" || !item.nombre.trim()) return null;
+      if (typeof item.frecuencia !== "string") return null;
+      const frecuencia = item.frecuencia.toUpperCase();
+      if (frecuencia !== FrecuenciaIndice.MENSUAL && frecuencia !== FrecuenciaIndice.DIARIO) return null;
+      if (!item.valores || typeof item.valores !== "object" || Array.isArray(item.valores)) return null;
+
+      const pares = Object.entries(item.valores);
+      if (pares.length === 0) return null;
+
+      const valores = {};
+      for (const [clave, v] of pares) {
+        const claveOk = frecuencia === FrecuenciaIndice.MENSUAL
+          ? esClaveMensualValida(clave)
+          : esClaveDiariaValida(clave);
+        if (!claveOk) return null;
+        if (!v || typeof v !== "object" || typeof v.__numRaw !== "string") return null;
+        const dec = Decimal.parse(v.__numRaw);
+        if (!dec.isPositive()) return null;
+        valores[clave] = dec;
+      }
+
+      const clavesOrdenadas = Object.keys(valores).sort();
+      indices[id] = {
+        id,
+        nombre: item.nombre,
+        frecuencia,
+        fuente: typeof item.fuente === "string" ? item.fuente : "",
+        valores,
+        clavesOrdenadas,
+        primeraClave: clavesOrdenadas[0],
+        ultimaClave: clavesOrdenadas[clavesOrdenadas.length - 1],
+      };
+    }
+
+    return {
+      version: 1,
+      actualizado: raw.actualizado,
+      indices,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function noRetrocedeCatalogo(nuevo, actual) {
+  for (const [id, serieActual] of Object.entries(actual.indices)) {
+    const serieNueva = nuevo.indices[id];
+    if (!serieNueva) return false;
+    if (serieNueva.frecuencia !== serieActual.frecuencia) return false;
+    if (serieNueva.clavesOrdenadas.length < serieActual.clavesOrdenadas.length) return false;
+    if (serieActual.ultimaClave && serieNueva.ultimaClave < serieActual.ultimaClave) return false;
+  }
+  return true;
+}
+
+export function validarCatalogoRemoto(texto, respaldo) {
+  const candidato = leerCatalogoIndices(texto);
+  if (!candidato) return null;
+  return noRetrocedeCatalogo(candidato, respaldo) ? candidato : null;
+}
+
+// --- Búsqueda binaria en claves ordenadas ---
+
+/** Devuelve el mayor índice i tal que arr[i] <= target, o -1 si no existe. */
+function floorIndex(arr, target) {
+  let lo = 0;
+  let hi = arr.length - 1;
+  let ans = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (arr[mid] <= target) {
+      ans = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return ans;
+}
+
+/** Devuelve el mayor índice i tal que arr[i] < target, o -1 si no existe. */
+function lowerIndex(arr, target) {
+  let lo = 0;
+  let hi = arr.length - 1;
+  let ans = -1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (arr[mid] < target) {
+      ans = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return ans;
+}
+
+// --- Resolución de valores de índice (1:1 con resolverValorIndice en Contratos.kt) ---
+
+export function resolverValorIndice(serie, fechaIso, rezagoInput = {}) {
+  const rezago = normalizarRezago(rezagoInput);
+  if (rezago.meses < 0 || rezago.dias < 0) {
+    return { ok: false, mensaje: "El rezago no puede ser negativo." };
+  }
+  const claves = serie.clavesOrdenadas;
+  if (!claves || claves.length === 0) {
+    return { ok: false, mensaje: `El índice ${serie.nombre} no tiene datos cargados.` };
+  }
+
+  if (serie.frecuencia === FrecuenciaIndice.MENSUAL) {
+    const claveObjetivo = restarMesesYM(fechaIso, rezago.mesesEfectivos);
+    const primera = claves[0];
+    const ultima = claves[claves.length - 1];
+
+    if (claveObjetivo < primera) {
+      return {
+        ok: false,
+        mensaje: `No hay datos de ${serie.nombre} para ${claveObjetivo} (disponible desde ${primera}).`,
+      };
+    }
+    if (claveObjetivo > ultima) {
+      return {
+        ok: true,
+        lectura: {
+          claveObjetivo,
+          claveAplicada: ultima,
+          valor: serie.valores[ultima],
+          esProvisoria: true,
+          ajustadaPorDiaNoHabil: false,
+        },
+      };
+    }
+    if (serie.valores[claveObjetivo]) {
+      return {
+        ok: true,
+        lectura: {
+          claveObjetivo,
+          claveAplicada: claveObjetivo,
+          valor: serie.valores[claveObjetivo],
+          esProvisoria: false,
+          ajustadaPorDiaNoHabil: false,
+        },
+      };
+    }
+    const idx = floorIndex(claves, claveObjetivo);
+    if (idx < 0) {
+      return { ok: false, mensaje: `No se encontró un dato previo de ${serie.nombre} para ${claveObjetivo}.` };
+    }
+    const claveAplicada = claves[idx];
+    return {
+      ok: true,
+      lectura: {
+        claveObjetivo,
+        claveAplicada,
+        valor: serie.valores[claveAplicada],
+        esProvisoria: false,
+        ajustadaPorDiaNoHabil: false,
+      },
+    };
+  }
+
+  // Frecuencia DIARIO
+  const primera = claves[0];
+  const ultima = claves[claves.length - 1];
+
+  if (rezago.diasEfectivos > 0 && rezago.diasHabiles) {
+    const diaPrevio = restarDiasFecha(fechaIso, 1);
+    if (diaPrevio > ultima) {
+      return {
+        ok: true,
+        lectura: {
+          claveObjetivo: fechaIso,
+          claveAplicada: ultima,
+          valor: serie.valores[ultima],
+          esProvisoria: true,
+          ajustadaPorDiaNoHabil: false,
+        },
+      };
+    }
+    let idx = lowerIndex(claves, fechaIso);
+    if (idx < 0) {
+      return {
+        ok: false,
+        mensaje: `No hay suficientes días hábiles anteriores de ${serie.nombre} para ${fechaIso} (disponible desde ${primera}).`,
+      };
+    }
+    const destinoIdx = idx - (rezago.diasEfectivos - 1);
+    if (destinoIdx < 0) {
+      return {
+        ok: false,
+        mensaje: `No hay suficientes días hábiles anteriores de ${serie.nombre} para ${fechaIso} (disponible desde ${primera}).`,
+      };
+    }
+    const claveAplicada = claves[destinoIdx];
+    return {
+      ok: true,
+      lectura: {
+        claveObjetivo: fechaIso,
+        claveAplicada,
+        valor: serie.valores[claveAplicada],
+        esProvisoria: false,
+        ajustadaPorDiaNoHabil: false,
+      },
+    };
+  }
+
+  const claveObjetivo = restarDiasFecha(fechaIso, rezago.diasEfectivos);
+  if (claveObjetivo < primera) {
+    return {
+      ok: false,
+      mensaje: `No hay datos de ${serie.nombre} para ${claveObjetivo} (disponible desde ${primera}).`,
+    };
+  }
+  if (claveObjetivo > ultima) {
+    return {
+      ok: true,
+      lectura: {
+        claveObjetivo,
+        claveAplicada: ultima,
+        valor: serie.valores[ultima],
+        esProvisoria: true,
+        ajustadaPorDiaNoHabil: false,
+      },
+    };
+  }
+  if (serie.valores[claveObjetivo]) {
+    return {
+      ok: true,
+      lectura: {
+        claveObjetivo,
+        claveAplicada: claveObjetivo,
+        valor: serie.valores[claveObjetivo],
+        esProvisoria: false,
+        ajustadaPorDiaNoHabil: false,
+      },
+    };
+  }
+  const idx = floorIndex(claves, claveObjetivo);
+  if (idx < 0) {
+    return { ok: false, mensaje: `No hay dato hábil anterior de ${serie.nombre} para ${claveObjetivo}.` };
+  }
+  const claveAplicada = claves[idx];
+  return {
+    ok: true,
+    lectura: {
+      claveObjetivo,
+      claveAplicada,
+      valor: serie.valores[claveAplicada],
+      esProvisoria: false,
+      ajustadaPorDiaNoHabil: true,
+    },
+  };
+}
+
+// --- Liquidación de contrato (1:1 con liquidarContrato en Contratos.kt) ---
+
+export function estadoDeCuota(cuota, fechaReferencia) {
+  if (cuota.estadoManual === EstadoCuotaManual.PAGADA) return EstadoCuota.PAGADA;
+  if (cuota.estadoManual === EstadoCuotaManual.FACTURADA) return EstadoCuota.FACTURADA;
+  if (cuota.estadoManual === EstadoCuotaManual.PENDIENTE) {
+    return cuota.esProvisoria ? EstadoCuota.PROVISORIA : EstadoCuota.PENDIENTE;
+  }
+  if (cuota.montoFacturadoReal != null) return EstadoCuota.PAGADA;
+  if (cuota.esProvisoria) return EstadoCuota.PROVISORIA;
+  if (cuota.fecha < fechaReferencia) return EstadoCuota.PAGADA;
+  return EstadoCuota.PENDIENTE;
+}
+
+export function contarCuotasPagas(cronograma, fechaReferencia = cronograma.fechaReferencia) {
+  return cronograma.cuotas.filter((c) => estadoDeCuota(c, fechaReferencia).id === "PAGADA").length;
+}
+
+export function estadoDeContrato(cronograma, fechaReferencia = cronograma.fechaReferencia) {
+  if (cronograma.contrato.archivado) return EstadoContrato.ARCHIVADO;
+  const pagas = contarCuotasPagas(cronograma, fechaReferencia);
+  if (pagas >= cronograma.cuotas.length || cronograma.proximaCuota == null) {
+    return EstadoContrato.FINALIZADO;
+  }
+  return EstadoContrato.VIGENTE;
+}
+
+export function duplicarContrato(contrato, nuevoId = `c-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`) {
+  const baseNombre = (contrato.nombre || "Contrato").trim();
+  const nombreCopia = baseNombre.endsWith("(copia)") ? baseNombre : `${baseNombre} (copia)`;
+  return {
+    ...contrato,
+    id: nuevoId,
+    nombre: nombreCopia,
+    archivado: false,
+    montosFacturados: {},
+    registrosCuotas: {},
+  };
+}
+
+/** Devuelve los números de cuota > nuevaCantidad que tienen registros o montos facturados cargados. */
+export function cuotasConRegistrosAfectados(contrato, nuevaCantidad) {
+  const afectados = new Set();
+  for (const k of Object.keys(contrato.montosFacturados || {})) {
+    const n = parseInt(k, 10);
+    if (n > nuevaCantidad) afectados.add(n);
+  }
+  for (const [k, reg] of Object.entries(contrato.registrosCuotas || {})) {
+    const n = parseInt(k, 10);
+    if (n > nuevaCantidad && reg && (reg.estado || reg.montoReal != null || (reg.nota && reg.nota.trim()))) {
+      afectados.add(n);
+    }
+  }
+  return [...afectados].sort((a, b) => a - b);
+}
+
+export function variacionRelativa(actual, referencia) {
+  if (referencia.isZero()) return Decimal.ZERO.setScale(ESCALA_INTERNA);
+  return actual.sub(referencia).div(referencia, ESCALA_INTERNA);
+}
+
+function resultadoDe(dif) {
+  const s = dif.sign();
+  if (s > 0) return ResultadoRelativo.GANO;
+  if (s < 0) return ResultadoRelativo.PERDIO;
+  return ResultadoRelativo.EMPATO;
+}
+
+export function liquidarContrato(catalogo, contrato, fechaReferencia = hoyArgentina()) {
+  const montoTotal = Decimal.parse(contrato.montoTotal);
+  if (!montoTotal.isPositive()) {
+    return { ok: false, mensaje: "Ingresá un monto total mayor que cero." };
+  }
+  if (!Number.isInteger(contrato.cantidadCuotas) || contrato.cantidadCuotas < 1) {
+    return { ok: false, mensaje: "La cantidad de cuotas tiene que ser al menos 1." };
+  }
+  if (!esClaveDiariaValida(contrato.fechaBase) || !esClaveDiariaValida(contrato.fechaPrimeraCuota)) {
+    return { ok: false, mensaje: "Ingresá fechas válidas en formato AAAA-MM-DD." };
+  }
+  if (contrato.fechaPrimeraCuota < contrato.fechaBase) {
+    return { ok: false, mensaje: "La fecha de la primera cuota no puede ser anterior a la fecha base." };
+  }
+  const rezago = normalizarRezago(contrato.rezago);
+  if (rezago.meses < 0 || rezago.dias < 0) {
+    return { ok: false, mensaje: "El rezago no puede ser negativo." };
+  }
+  const perObj = typeof contrato.periodicidad === "string"
+    ? Periodicidad[contrato.periodicidad]
+    : contrato.periodicidad || Periodicidad.MENSUAL;
+  if (!perObj) {
+    return { ok: false, mensaje: "Periodicidad no válida." };
+  }
+
+  const serie = catalogo.indices[contrato.indiceId];
+  if (!serie) {
+    return { ok: false, mensaje: `No se encontró el índice «${contrato.indiceId}» en el catálogo.` };
+  }
+
+  const rBase = resolverValorIndice(serie, contrato.fechaBase, rezago);
+  if (!rBase.ok) return { ok: false, mensaje: rBase.mensaje };
+  const lecturaBase = rBase.lectura;
+
+  const cantDec = Decimal.fromInt(contrato.cantidadCuotas);
+  const cuotaBaseRedondeada = montoTotal.div(cantDec, ESCALA_MONTO);
+  const denominador = lecturaBase.valor.mul(cantDec);
+  const montosFact = contrato.montosFacturados || {};
+  const registros = contrato.registrosCuotas || {};
+
+  const cuotas = [];
+  let totalActualizado = Decimal.ZERO.setScale(ESCALA_MONTO);
+
+  for (let n = 1; n <= contrato.cantidadCuotas; n++) {
+    const fechaCuota = sumarMesesFecha(contrato.fechaPrimeraCuota, (n - 1) * perObj.meses);
+    const rCuota = resolverValorIndice(serie, fechaCuota, rezago);
+    if (!rCuota.ok) return { ok: false, mensaje: rCuota.mensaje };
+    const lecturaCuota = rCuota.lectura;
+
+    const coeficiente = lecturaCuota.valor.div(lecturaBase.valor, ESCALA_INTERNA);
+    const variacionAcumulada = coeficiente.sub(Decimal.ONE);
+    const montoActualizado = montoTotal.mul(lecturaCuota.valor).div(denominador, ESCALA_MONTO);
+
+    const reg = registros[n] ?? registros[String(n)] ?? null;
+    const rawReal = reg?.montoReal ?? montosFact[n] ?? montosFact[String(n)];
+    const montoFacturadoReal = rawReal != null && String(rawReal).trim() !== ""
+      ? Decimal.parse(rawReal).setScale(ESCALA_MONTO)
+      : null;
+    const diferenciaFacturado = montoFacturadoReal != null
+      ? montoFacturadoReal.sub(montoActualizado).setScale(ESCALA_MONTO)
+      : null;
+    const estadoManual = reg?.estado && EstadoCuotaManual[reg.estado] ? reg.estado : null;
+    const nota = typeof reg?.nota === "string" ? reg.nota : "";
+
+    totalActualizado = totalActualizado.add(montoActualizado);
+
+    cuotas.push({
+      numero: n,
+      fecha: fechaCuota,
+      montoBase: cuotaBaseRedondeada,
+      montoActualizado,
+      coeficiente,
+      variacionAcumulada,
+      lecturaIndice: lecturaCuota,
+      esProvisoria: lecturaBase.esProvisoria || lecturaCuota.esProvisoria,
+      montoFacturadoReal,
+      diferenciaFacturado,
+      estadoManual,
+      nota,
+    });
+  }
+
+  const totalNominal = montoTotal.setScale(ESCALA_MONTO);
+  const proximaCuota = cuotas.find((c) => {
+    const est = estadoDeCuota(c, fechaReferencia);
+    return est.id !== "PAGADA" && c.fecha >= fechaReferencia;
+  }) || cuotas.find((c) => c.fecha >= fechaReferencia) || null;
+  const cantidadProvisorias = cuotas.filter((c) => c.esProvisoria).length;
+
+  return {
+    ok: true,
+    cronograma: {
+      contrato: { ...contrato, montoTotal, periodicidad: perObj.id, rezago, archivado: Boolean(contrato.archivado) },
+      indice: serie,
+      lecturaBase,
+      cuotas,
+      proximaCuota,
+      totalNominal,
+      totalActualizado,
+      fechaReferencia,
+      tieneCuotasProvisorias: cantidadProvisorias > 0,
+      cantidadProvisorias,
+      variacionTotal: variacionRelativa(totalActualizado, totalNominal),
+    },
+  };
+}
+
+// --- Comparativa en paralelo (1:1 con compararContrato / compararConIndices) ---
+
+export function compararContrato(
+  catalogo,
+  contrato,
+  indiceAlternativoId,
+  fechaReferencia = hoyArgentina(),
+  rezagoAlternativo = null,
+) {
+  const rPact = liquidarContrato(catalogo, contrato, fechaReferencia);
+  if (!rPact.ok) return { ok: false, mensaje: rPact.mensaje };
+  const pactado = rPact.cronograma;
+
+  const contratoAlt = {
+    ...contrato,
+    indiceId: indiceAlternativoId,
+    rezago: rezagoAlternativo || contrato.rezago,
+  };
+  const rAlt = liquidarContrato(catalogo, contratoAlt, fechaReferencia);
+  if (!rAlt.ok) return { ok: false, mensaje: rAlt.mensaje };
+  const alternativo = rAlt.cronograma;
+
+  let acumPactado = Decimal.ZERO.setScale(ESCALA_MONTO);
+  let acumAlternativo = Decimal.ZERO.setScale(ESCALA_MONTO);
+
+  const cuotas = pactado.cuotas.map((p, i) => {
+    const a = alternativo.cuotas[i];
+    const diferenciaPesos = p.montoActualizado.sub(a.montoActualizado).setScale(ESCALA_MONTO);
+    const diferenciaPorcentual = variacionRelativa(p.montoActualizado, a.montoActualizado);
+    acumPactado = acumPactado.add(p.montoActualizado);
+    acumAlternativo = acumAlternativo.add(a.montoActualizado);
+    const diferenciaAcumuladaPesos = acumPactado.sub(acumAlternativo).setScale(ESCALA_MONTO);
+    const diferenciaAcumuladaPorcentual = variacionRelativa(acumPactado, acumAlternativo);
+    return {
+      numero: p.numero,
+      fecha: p.fecha,
+      montoPactado: p.montoActualizado,
+      montoAlternativo: a.montoActualizado,
+      diferenciaPesos,
+      diferenciaPorcentual,
+      acumuladoPactado: acumPactado,
+      acumuladoAlternativo: acumAlternativo,
+      diferenciaAcumuladaPesos,
+      diferenciaAcumuladaPorcentual,
+      esProvisoria: p.esProvisoria || a.esProvisoria,
+      resultado: resultadoDe(diferenciaPesos),
+    };
+  });
+
+  const diferenciaTotalPesos = pactado.totalActualizado.sub(alternativo.totalActualizado).setScale(ESCALA_MONTO);
+  const diferenciaTotalPorcentual = variacionRelativa(pactado.totalActualizado, alternativo.totalActualizado);
+
+  return {
+    ok: true,
+    comparativa: {
+      indiceAlternativoId: alternativo.indice.id,
+      indiceAlternativoNombre: alternativo.indice.nombre,
+      cronogramaPactado: pactado,
+      cronogramaAlternativo: alternativo,
+      cuotas,
+      totalPactado: pactado.totalActualizado,
+      totalAlternativo: alternativo.totalActualizado,
+      diferenciaTotalPesos,
+      diferenciaTotalPorcentual,
+      resultadoTotal: resultadoDe(diferenciaTotalPesos),
+      tieneCuotasProvisorias: cuotas.some((c) => c.esProvisoria),
+    },
+  };
+}
+
+export function compararConIndices(
+  catalogo,
+  contrato,
+  indicesAlternativos = contrato.indicesComparacion || [],
+  fechaReferencia = hoyArgentina(),
+) {
+  const base = indicesAlternativos.length > 0 ? indicesAlternativos : Object.keys(catalogo.indices);
+  const objetivos = [...new Set(base.filter((id) => id !== contrato.indiceId))];
+  const resultado = {};
+  for (const altId of objetivos) {
+    resultado[altId] = compararContrato(catalogo, contrato, altId, fechaReferencia);
+  }
+  return resultado;
+}
+
+// --- Contrato de ejemplo precargable ---
+
+export function contratoEjemplo(id = "ejemplo-ipc-100") {
+  return {
+    id,
+    nombre: "Ejemplo: $100 en 10 cuotas por IPC",
+    montoTotal: "100.00",
+    cantidadCuotas: 10,
+    fechaBase: "2026-04-01",
+    fechaPrimeraCuota: "2026-05-01",
+    periodicidad: "MENSUAL",
+    indiceId: "ipc",
+    rezago: { meses: 1, dias: 0, diasHabiles: false, modo: ModoRezago.MESES_ATRAS },
+    indicesComparacion: ["uva", "icl"],
+    archivado: false,
+    montosFacturados: {},
+    registrosCuotas: {},
+  };
+}
+
+// --- Parseo de entrada y validación de formulario ---
+
+export function parsearMontoEntrada(texto) {
+  const limpio = String(texto ?? "").trim().replace(/\s+/g, "");
+  if (!limpio) return null;
+  let normalizado = limpio;
+  if (limpio.includes(",") && limpio.includes(".")) {
+    normalizado = limpio.lastIndexOf(",") > limpio.lastIndexOf(".")
+      ? limpio.replace(/\./g, "").replace(",", ".")
+      : limpio.replace(/,/g, "");
+  } else if (limpio.includes(",")) {
+    normalizado = limpio.replace(",", ".");
+  }
+  try {
+    return Decimal.parse(normalizado);
+  } catch {
+    return null;
+  }
+}
+
+export function validarBorradorContrato(borrador, catalogo, fechaReferencia = hoyArgentina()) {
+  const errores = {};
+  if (!borrador.nombre || !borrador.nombre.trim()) {
+    errores.nombre = "Ingresá un nombre para identificar el contrato.";
+  }
+
+  const monto = parsearMontoEntrada(borrador.montoTotal);
+  if (!String(borrador.montoTotal ?? "").trim()) {
+    errores.montoTotal = "Ingresá el monto total del contrato.";
+  } else if (!monto) {
+    errores.montoTotal = "Ingresá un monto numérico válido (ej. 1200000 o 100,50).";
+  } else if (!monto.isPositive()) {
+    errores.montoTotal = "El monto total tiene que ser mayor que cero.";
+  }
+
+  const cuotas = parseInt(String(borrador.cantidadCuotas ?? "").trim(), 10);
+  if (!String(borrador.cantidadCuotas ?? "").trim()) {
+    errores.cantidadCuotas = "Ingresá la cantidad de cuotas.";
+  } else if (!Number.isInteger(cuotas) || cuotas < 1) {
+    errores.cantidadCuotas = "La cantidad de cuotas tiene que ser al menos 1.";
+  } else if (cuotas > 360) {
+    errores.cantidadCuotas = "Ingresá hasta 360 cuotas.";
+  }
+
+  if (!esClaveDiariaValida(borrador.fechaBase) || !esClaveDiariaValida(borrador.fechaPrimeraCuota)) {
+    errores.fechas = "Seleccioná fechas válidas.";
+  } else if (borrador.fechaPrimeraCuota < borrador.fechaBase) {
+    errores.fechas = "La primera cuota no puede ser anterior a la fecha base.";
+  }
+
+  const modo = borrador.modoRezago || ModoRezago.ULTIMO_PUBLICADO;
+  const mesesRez = parseInt(String(borrador.mesesRezago ?? "0").trim(), 10);
+  const diasRez = parseInt(String(borrador.diasRezago ?? "0").trim(), 10);
+  if (modo === ModoRezago.MESES_ATRAS) {
+    if (!Number.isInteger(mesesRez) || mesesRez < 0 || mesesRez > 24) {
+      errores.rezago = "Ingresá un rezago en meses entre 0 y 24.";
+    } else if (!Number.isInteger(diasRez) || diasRez < 0 || diasRez > 90) {
+      errores.rezago = "Ingresá un rezago en días entre 0 y 90.";
+    }
+  }
+
+  if (Object.keys(errores).length > 0) {
+    return { valido: false, errores, contrato: null };
+  }
+
+  const rezago = modo === ModoRezago.ULTIMO_PUBLICADO
+    ? { meses: 0, dias: 0, diasHabiles: false, modo: ModoRezago.ULTIMO_PUBLICADO }
+    : { meses: mesesRez, dias: diasRez, diasHabiles: Boolean(borrador.diasHabiles), modo: ModoRezago.MESES_ATRAS };
+
+  const compFiltrada = (borrador.indicesComparacion || [])
+    .filter((id) => id !== borrador.indiceId && catalogo.indices[id]);
+  const indicesComparacion = compFiltrada.length > 0
+    ? compFiltrada
+    : Object.keys(catalogo.indices).filter((id) => id !== borrador.indiceId).slice(0, 2);
+
+  const factFiltrados = {};
+  for (const [k, v] of Object.entries(borrador.montosFacturados || {})) {
+    const n = parseInt(k, 10);
+    if (n >= 1 && n <= cuotas) factFiltrados[n] = v;
+  }
+  const regsFiltrados = {};
+  for (const [k, reg] of Object.entries(borrador.registrosCuotas || {})) {
+    const n = parseInt(k, 10);
+    if (n >= 1 && n <= cuotas && reg) regsFiltrados[n] = reg;
+  }
+
+  const contrato = {
+    id: borrador.id && String(borrador.id).trim() ? borrador.id : `c-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    nombre: borrador.nombre.trim(),
+    montoTotal: monto.toPlainString(),
+    cantidadCuotas: cuotas,
+    fechaBase: borrador.fechaBase,
+    fechaPrimeraCuota: borrador.fechaPrimeraCuota,
+    periodicidad: borrador.periodicidad || "MENSUAL",
+    indiceId: borrador.indiceId,
+    rezago,
+    indicesComparacion,
+    archivado: Boolean(borrador.archivado),
+    montosFacturados: factFiltrados,
+    registrosCuotas: regsFiltrados,
+  };
+
+  const chequeo = liquidarContrato(catalogo, contrato, fechaReferencia);
+  if (!chequeo.ok) {
+    return { valido: false, errores: { general: chequeo.mensaje }, contrato: null };
+  }
+
+  return { valido: true, errores: {}, contrato };
+}
+
+// --- Formateadores en español rioplatense (1:1 con Contratos.kt) ---
+
+const MENOS = "\u2212";
+
+export function formatoNumero(valor, decimales = 2) {
+  const d = Decimal.parse(valor).setScale(decimales);
+  const neg = d.isNegative();
+  const s = d.abs().toFixedString(decimales);
+  const [ent, frac] = s.split(".");
+  const entMiles = ent.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  const cuerpo = decimales > 0 ? `${entMiles},${frac}` : entMiles;
+  return (neg ? MENOS : "") + cuerpo;
+}
+
+export function formatoPesos(valor) {
+  const d = Decimal.parse(valor).setScale(ESCALA_MONTO);
+  if (d.isNegative()) return `${MENOS}$ ${formatoNumero(d.abs(), 2)}`;
+  return `$ ${formatoNumero(d, 2)}`;
+}
+
+export function formatoDiferenciaPesos(valor) {
+  const d = Decimal.parse(valor).setScale(ESCALA_MONTO);
+  if (d.isPositive()) return `+$ ${formatoNumero(d, 2)}`;
+  if (d.isNegative()) return `${MENOS}$ ${formatoNumero(d.abs(), 2)}`;
+  return "$ 0,00";
+}
+
+export function formatoPct(fraccion, decimales = 2) {
+  const pct = Decimal.parse(fraccion).mul(Decimal.HUNDRED);
+  return `${formatoNumero(pct, decimales)}%`;
+}
+
+export function formatoDiferenciaPct(fraccion, decimales = 2) {
+  const pct = Decimal.parse(fraccion).mul(Decimal.HUNDRED).setScale(decimales);
+  if (pct.isPositive()) return `+${formatoNumero(pct, decimales)}%`;
+  if (pct.isNegative()) return `${MENOS}${formatoNumero(pct.abs(), decimales)}%`;
+  return `${formatoNumero(Decimal.ZERO, decimales)}%`;
+}
+
+/** ISO 8601 → DD/MM/AAAA en hora de Buenos Aires. */
+export function fechaLocal(iso) {
+  if (typeof iso !== "string" || !iso) return "";
+  if (iso.length === 10 && esClaveDiariaValida(iso)) return fechaCorta(iso);
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return iso;
+  const partes = new Intl.DateTimeFormat("es-AR", {
+    timeZone: ZONA_AR,
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).formatToParts(new Date(ms));
+  const d = partes.find((p) => p.type === "day").value;
+  const m = partes.find((p) => p.type === "month").value;
+  const y = partes.find((p) => p.type === "year").value;
+  return `${d}/${m}/${y}`;
+}
+
+/** AAAA-MM-DD → DD/MM/AAAA. */
+export function fechaCorta(iso) {
+  if (!esClaveDiariaValida(iso)) return iso;
+  return `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+}
+
+/** AAAA-MM → MM/AAAA; AAAA-MM-DD → DD/MM/AAAA. */
+export function formatoClaveIndice(clave) {
+  if (!clave) return "—";
+  if (clave.length === 7 && esClaveMensualValida(clave)) {
+    return `${clave.slice(5, 7)}/${clave.slice(0, 4)}`;
+  }
+  if (clave.length === 10 && esClaveDiariaValida(clave)) {
+    return fechaCorta(clave);
+  }
+  return clave;
+}
+
+export function sonDatosDesactualizados(actualizadoIso, hoy = hoyArgentina(), umbralDias = 10) {
+  let fechaDatos;
+  if (typeof actualizadoIso === "string" && actualizadoIso.length === 10 && esClaveDiariaValida(actualizadoIso)) {
+    fechaDatos = actualizadoIso;
+  } else {
+    const ms = Date.parse(actualizadoIso);
+    if (!Number.isFinite(ms)) return true;
+    fechaDatos = hoyArgentina(new Date(ms));
+  }
+  return fechaDatos < restarDiasFecha(hoy, umbralDias);
+}
+
+// --- Portabilidad de cartera (Exportar / Importar .json compatible con Android y Web) ---
+
+export const TIPO_CARTERA = "cartera-contratos-sicheslabs";
+
+export function exportarCarteraJson(contratos, ahora = new Date()) {
+  const iso = `${hoyArgentina(ahora)}T${new Intl.DateTimeFormat("en-GB", {
+    timeZone: ZONA_AR,
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  }).format(ahora)}-03:00`;
+
+  const limpios = contratos.map((c) => {
+    const rez = normalizarRezago(c.rezago);
+    const montosFact = {};
+    for (const [k, v] of Object.entries(c.montosFacturados || {})) {
+      if (v != null && String(v).trim() !== "") montosFact[String(k)] = Decimal.parse(v).toPlainString();
+    }
+    const regs = {};
+    for (const [k, reg] of Object.entries(c.registrosCuotas || {})) {
+      if (!reg) continue;
+      regs[String(k)] = {
+        estado: reg.estado || null,
+        montoReal: reg.montoReal != null && String(reg.montoReal).trim() !== "" ? Decimal.parse(reg.montoReal).toPlainString() : null,
+        nota: typeof reg.nota === "string" ? reg.nota : "",
+      };
+    }
+    return {
+      id: c.id,
+      nombre: c.nombre,
+      montoTotal: Decimal.parse(c.montoTotal).toPlainString(),
+      cantidadCuotas: c.cantidadCuotas,
+      fechaBase: c.fechaBase,
+      fechaPrimeraCuota: c.fechaPrimeraCuota,
+      periodicidad: typeof c.periodicidad === "string" ? c.periodicidad : c.periodicidad.id,
+      indiceId: c.indiceId,
+      rezago: { meses: rez.meses, dias: rez.dias, diasHabiles: rez.diasHabiles, modo: rez.modo },
+      indicesComparacion: [...(c.indicesComparacion || [])],
+      archivado: Boolean(c.archivado),
+      montosFacturados: montosFact,
+      registrosCuotas: regs,
+    };
+  });
+
+  return JSON.stringify(
+    {
+      version: 1,
+      tipo: TIPO_CARTERA,
+      exportado: iso,
+      contratos: limpios,
+    },
+    null,
+    2,
+  );
+}
+
+/**
+ * Valida un archivo JSON de cartera antes de importar y lo compara contra [actuales]
+ * para detectar conflictos sin pisar ni duplicar silenciosamente.
+ */
+export function analizarImportacionCartera(texto, actuales = [], catalogo = null) {
+  try {
+    const raw = JSON.parse(texto);
+    let listaRaw;
+    if (Array.isArray(raw)) {
+      listaRaw = raw;
+    } else if (raw && typeof raw === "object" && raw.version === 1 && Array.isArray(raw.contratos)) {
+      if (raw.tipo && raw.tipo !== TIPO_CARTERA) {
+        return { ok: false, mensaje: "El archivo no corresponde a una cartera de Contratos al Día." };
+      }
+      listaRaw = raw.contratos;
+    } else {
+      return { ok: false, mensaje: "Formato de archivo inválido. Esperaba un respaldo .json de Contratos al Día." };
+    }
+
+    if (listaRaw.length === 0) {
+      return { ok: false, mensaje: "El archivo no contiene contratos para importar." };
+    }
+
+    const importados = [];
+    for (let i = 0; i < listaRaw.length; i++) {
+      const item = listaRaw[i];
+      if (!item || typeof item !== "object") {
+        return { ok: false, mensaje: `Contrato #${i + 1} con formato inválido.` };
+      }
+      if (typeof item.nombre !== "string" || !item.nombre.trim()) {
+        return { ok: false, mensaje: `El contrato #${i + 1} no tiene nombre.` };
+      }
+      let monto;
+      try {
+        monto = Decimal.parse(item.montoTotal);
+      } catch {
+        return { ok: false, mensaje: `Monto total inválido en «${item.nombre}».` };
+      }
+      if (!monto.isPositive()) {
+        return { ok: false, mensaje: `El monto total de «${item.nombre}» debe ser mayor que cero.` };
+      }
+      const cuotas = Number(item.cantidadCuotas);
+      if (!Number.isInteger(cuotas) || cuotas < 1 || cuotas > 360) {
+        return { ok: false, mensaje: `Cantidad de cuotas inválida en «${item.nombre}».` };
+      }
+      if (!esClaveDiariaValida(item.fechaBase) || !esClaveDiariaValida(item.fechaPrimeraCuota) || item.fechaPrimeraCuota < item.fechaBase) {
+        return { ok: false, mensaje: `Fechas inválidas en «${item.nombre}».` };
+      }
+      if (!Periodicidad[item.periodicidad]) {
+        return { ok: false, mensaje: `Periodicidad inválida en «${item.nombre}».` };
+      }
+      if (typeof item.indiceId !== "string" || !item.indiceId.trim()) {
+        return { ok: false, mensaje: `Índice faltante en «${item.nombre}».` };
+      }
+      if (catalogo && !catalogo.indices[item.indiceId]) {
+        return { ok: false, mensaje: `El índice «${item.indiceId}» de «${item.nombre}» no existe en el catálogo actual.` };
+      }
+
+      const rez = normalizarRezago(item.rezago || {});
+      const montosFact = {};
+      for (const [k, v] of Object.entries(item.montosFacturados || {})) {
+        const n = parseInt(k, 10);
+        if (n >= 1 && n <= cuotas && v != null && String(v).trim() !== "") {
+          const dec = Decimal.parse(v);
+          if (!dec.isNegative()) montosFact[n] = dec.toPlainString();
+        }
+      }
+      const regs = {};
+      for (const [k, r] of Object.entries(item.registrosCuotas || {})) {
+        const n = parseInt(k, 10);
+        if (n >= 1 && n <= cuotas && r && typeof r === "object") {
+          const est = r.estado && EstadoCuotaManual[r.estado] ? r.estado : null;
+          let mReal = null;
+          if (r.montoReal != null && String(r.montoReal).trim() !== "") {
+            const dec = Decimal.parse(r.montoReal);
+            if (!dec.isNegative()) mReal = dec.toPlainString();
+          }
+          const nota = typeof r.nota === "string" ? r.nota.slice(0, 180) : "";
+          regs[n] = { estado: est, montoReal: mReal, nota };
+          if (mReal != null) montosFact[n] = mReal;
+        }
+      }
+
+      importados.push({
+        id: typeof item.id === "string" && item.id.trim() ? item.id.trim() : `imp-${Date.now()}-${i}`,
+        nombre: item.nombre.trim(),
+        montoTotal: monto.toPlainString(),
+        cantidadCuotas: cuotas,
+        fechaBase: item.fechaBase,
+        fechaPrimeraCuota: item.fechaPrimeraCuota,
+        periodicidad: item.periodicidad,
+        indiceId: item.indiceId,
+        rezago: { meses: rez.meses, dias: rez.dias, diasHabiles: rez.diasHabiles, modo: rez.modo },
+        indicesComparacion: Array.isArray(item.indicesComparacion) ? item.indicesComparacion.filter((x) => typeof x === "string") : [],
+        archivado: Boolean(item.archivado),
+        montosFacturados: montosFact,
+        registrosCuotas: regs,
+      });
+    }
+
+    const idsActuales = new Set(actuales.map((c) => c.id));
+    const nuevos = importados.filter((c) => !idsActuales.has(c.id));
+    const existentes = importados.filter((c) => idsActuales.has(c.id));
+
+    return {
+      ok: true,
+      importados,
+      nuevos,
+      existentes,
+      exportado: typeof raw?.exportado === "string" ? raw.exportado : null,
+    };
+  } catch {
+    return { ok: false, mensaje: "No se pudo leer el archivo JSON. Verificá que no esté dañado." };
+  }
+}
+
+/** Aplica la importación según estrategia: "solo_nuevos" o "actualizar_existentes". */
+export function aplicarImportacionCartera(actuales, importados, estrategia = "solo_nuevos") {
+  const mapa = new Map(actuales.map((c) => [c.id, c]));
+  let agregados = 0;
+  let actualizados = 0;
+  let omitidos = 0;
+  for (const c of importados) {
+    if (mapa.has(c.id)) {
+      if (estrategia === "actualizar_existentes") {
+        mapa.set(c.id, c);
+        actualizados += 1;
+      } else {
+        omitidos += 1;
+      }
+    } else {
+      mapa.set(c.id, c);
+      agregados += 1;
+    }
+  }
+  return {
+    contratos: [...mapa.values()],
+    agregados,
+    actualizados,
+    omitidos,
+  };
+}

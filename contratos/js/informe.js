@@ -1,0 +1,289 @@
+/**
+ * Modelo único de informe de contrato y gráficos SVG comparativos (réplica de InformeContrato.kt).
+ * Alimenta tanto la vista previa en pantalla como la impresión / "Guardar como PDF" del navegador.
+ */
+
+import { Decimal } from "./decimal.js";
+import {
+  Periodicidad,
+  ResultadoRelativo,
+  compararConIndices,
+  estadoDeCuota,
+  etiquetaRezago,
+  fechaCorta,
+  fechaLocal,
+  formatoClaveIndice,
+  formatoDiferenciaPct,
+  formatoDiferenciaPesos,
+  formatoNumero,
+  formatoPesos,
+  hoyArgentina,
+  liquidarContrato,
+} from "./contratos.js";
+
+export const FUENTES_CONTRATOS = Object.freeze({
+  INDEC: "https://www.indec.gob.ar/indec/web/Nivel4-Tema-3-5-31",
+  DATOS_GOB: "https://datos.gob.ar/series/",
+  BCRA: "https://www.bcra.gob.ar/estadisticas-indicadores/",
+  BNA: "https://www.bna.com.ar/Personas",
+  POLITICA_PRIVACIDAD: "https://sicheslabs.com/politica-de-privacidad.html",
+  AVISO_INDEPENDIENTE:
+    "Contratos al Día es una app independiente de Siches Labs. No es una app oficial y no " +
+    "representa al INDEC, al BCRA, al Banco Nación ni a ningún otro organismo público.",
+});
+
+export const PALETA_COMPARATIVA_HEX = ["#2A9D8F", "#C78200", "#3B6EB5", "#B85042"];
+
+export function armarInformeContrato(
+  catalogo,
+  contrato,
+  indicesAlternativos = [],
+  fechaReferencia = hoyArgentina(),
+) {
+  const r = liquidarContrato(catalogo, contrato, fechaReferencia);
+  if (!r.ok) return null;
+  const crono = r.cronograma;
+
+  const alternativosElegidos = indicesAlternativos.length > 0
+    ? indicesAlternativos
+    : (contrato.indicesComparacion && contrato.indicesComparacion.length > 0
+      ? contrato.indicesComparacion
+      : Object.keys(catalogo.indices).filter((id) => id !== contrato.indiceId).slice(0, 3));
+
+  const compMapa = compararConIndices(catalogo, contrato, alternativosElegidos, fechaReferencia);
+  const comparativasOk = Object.values(compMapa)
+    .filter((x) => x.ok)
+    .map((x) => x.comparativa);
+
+  const perObj = Periodicidad[crono.contrato.periodicidad] || Periodicidad.MENSUAL;
+  const emitido = `Emitido el ${fechaCorta(fechaReferencia)} · Índices actualizados al ${fechaLocal(catalogo.actualizado)}`;
+  const rezagoTxt = etiquetaRezago(crono.contrato.rezago, crono.indice.frecuencia);
+  const meta =
+    `Monto nominal: ${formatoPesos(crono.totalNominal)} · ${contrato.cantidadCuotas} cuotas ` +
+    `(${perObj.etiqueta.toLowerCase()}) · Base: ${fechaCorta(contrato.fechaBase)} · ` +
+    `1ª cuota: ${fechaCorta(contrato.fechaPrimeraCuota)} · Índice: ${crono.indice.nombre} (${rezagoTxt})`;
+
+  const prox = crono.proximaCuota;
+  const proximaCuota = prox
+    ? {
+        titulo: `Próxima cuota a facturar (Cuota ${prox.numero} de ${contrato.cantidadCuotas})`,
+        monto: formatoPesos(prox.montoActualizado),
+        detalle:
+          `Vencimiento: ${fechaCorta(prox.fecha)} · Factor ×${formatoNumero(prox.coeficiente, 4)} ` +
+          `(${formatoDiferenciaPct(prox.variacionAcumulada)}) · Índice usado: ${formatoClaveIndice(prox.lecturaIndice.claveAplicada)}` +
+          (prox.esProvisoria ? " · Provisoria (último dato oficial disponible)" : ""),
+        esProvisoria: prox.esProvisoria,
+      }
+    : {
+        titulo: `Contrato finalizado (${contrato.cantidadCuotas} cuotas)`,
+        monto: formatoPesos(crono.totalActualizado),
+        detalle: `Última cuota vencida el ${fechaCorta(crono.cuotas[crono.cuotas.length - 1].fecha)} (${formatoPesos(crono.cuotas[crono.cuotas.length - 1].montoActualizado)}).`,
+        esProvisoria: crono.tieneCuotasProvisorias,
+      };
+
+  const cuotaRef = prox || crono.cuotas[crono.cuotas.length - 1];
+  const tarjetas = [
+    {
+      titulo: prox ? "Próxima cuota" : "Última cuota",
+      valor: formatoPesos(cuotaRef.montoActualizado),
+      detalle: prox ? `Cuota ${prox.numero} · ${fechaCorta(prox.fecha)}` : fechaCorta(cuotaRef.fecha),
+    },
+    {
+      titulo: "Total actualizado",
+      valor: formatoPesos(crono.totalActualizado),
+      detalle: crono.tieneCuotasProvisorias
+        ? `Incluye ${crono.cantidadProvisorias} cuota(s) provisoria(s)`
+        : "Todas las cuotas definitivas",
+    },
+    {
+      titulo: "Variación acumulada",
+      valor: formatoDiferenciaPct(crono.variacionTotal),
+      detalle: `Sobre ${formatoPesos(crono.totalNominal)} nominales`,
+    },
+    {
+      titulo: "Índice base",
+      valor: formatoNumero(crono.lecturaBase.valor, 2),
+      detalle: `${crono.indice.nombre} (${formatoClaveIndice(crono.lecturaBase.claveAplicada)})`,
+    },
+  ];
+
+  const cronograma = crono.cuotas.map((c) => ({
+    numero: c.numero,
+    fecha: fechaCorta(c.fecha),
+    indiceAplicado: formatoClaveIndice(c.lecturaIndice.claveAplicada),
+    factor: `×${formatoNumero(c.coeficiente, 4)}`,
+    montoActualizado: formatoPesos(c.montoActualizado),
+    montoFacturadoReal: c.montoFacturadoReal ? formatoPesos(c.montoFacturadoReal) : null,
+    nota: c.nota || "",
+    estado: estadoDeCuota(c, fechaReferencia).etiqueta,
+    esProvisoria: c.esProvisoria,
+  }));
+
+  const comparativas = comparativasOk.map((comp) => {
+    const maxTotal = Math.max(comp.totalPactado.toNumber(), comp.totalAlternativo.toNumber(), 1);
+    const verbo = comp.resultadoTotal === ResultadoRelativo.GANO
+      ? "Ganaste"
+      : comp.resultadoTotal === ResultadoRelativo.PERDIO
+        ? "Perdiste"
+        : "Empataste";
+    const frase = comp.resultadoTotal === ResultadoRelativo.EMPATO
+      ? `Contra ${comp.indiceAlternativoNombre} el acumulado dio el mismo resultado.`
+      : `${verbo} ${formatoDiferenciaPesos(comp.diferenciaTotalPesos)} (${formatoDiferenciaPct(comp.diferenciaTotalPorcentual)}) en el total acumulado frente a ${comp.indiceAlternativoNombre}.`;
+
+    return {
+      indiceId: comp.indiceAlternativoId,
+      indiceNombre: comp.indiceAlternativoNombre,
+      totalAlternativo: formatoPesos(comp.totalAlternativo),
+      diferenciaPesos: formatoDiferenciaPesos(comp.diferenciaTotalPesos),
+      diferenciaPct: formatoDiferenciaPct(comp.diferenciaTotalPorcentual),
+      resultado: comp.resultadoTotal,
+      frase,
+      fraccionPactado: Math.min(1, Math.max(0.02, comp.totalPactado.toNumber() / maxTotal)),
+      fraccionAlternativo: Math.min(1, Math.max(0.02, comp.totalAlternativo.toNumber() / maxTotal)),
+      montosPorCuota: comp.cronogramaAlternativo.cuotas.map((c) => c.montoActualizado.toNumber()),
+      tieneProvisorias: comp.tieneCuotasProvisorias,
+    };
+  });
+
+  const notas = [];
+  if (crono.tieneCuotasProvisorias) {
+    notas.push(
+      `Las cuotas marcadas como «Provisoria» se calcularon con el último dato oficial disponible al ${fechaLocal(catalogo.actualizado)} y deberán reliquidarse cuando se publique el índice definitivo.`
+    );
+  }
+  notas.push(
+    "Los importes se calculan en aritmética decimal exacta (10 decimales internos y redondeo final a 2 decimales HALF_UP). En índices diarios, los días no hábiles toman el último día hábil anterior."
+  );
+  notas.push(
+    "Este informe es una referencia de cálculo. No constituye asesoramiento contable, legal ni impositivo; verificá siempre las cláusulas firmadas de tu contrato."
+  );
+  notas.push(FUENTES_CONTRATOS.AVISO_INDEPENDIENTE);
+
+  const idsFuentes = [...new Set([contrato.indiceId, ...comparativasOk.map((c) => c.indiceAlternativoId)])];
+  const fuentes = idsFuentes
+    .map((id) => catalogo.indices[id])
+    .filter(Boolean)
+    .map((s) => `${s.nombre}: ${s.fuente || "Organismo oficial"} (último dato: ${formatoClaveIndice(s.ultimaClave)}).`);
+  fuentes.push(
+    `Fuentes oficiales: INDEC (${FUENTES_CONTRATOS.INDEC}) · datos.gob.ar (${FUENTES_CONTRATOS.DATOS_GOB}) · BCRA (${FUENTES_CONTRATOS.BCRA}) · BNA (${FUENTES_CONTRATOS.BNA})`
+  );
+
+  return {
+    titulo: "Informe de contrato",
+    nombreContrato: contrato.nombre?.trim() || "Contrato sin nombre",
+    emitido,
+    meta,
+    indicePactadoNombre: crono.indice.nombre,
+    proximaCuota,
+    tarjetas,
+    cronograma,
+    etiquetasCuotas: crono.cuotas.map((c) => `C${c.numero}`),
+    montosPactadosPorCuota: crono.cuotas.map((c) => c.montoActualizado.toNumber()),
+    comparativas,
+    tieneProvisorias: crono.tieneCuotasProvisorias,
+    notas,
+    fuentes,
+  };
+}
+
+// --- Gráficos SVG (interpolación cúbica monótona, 1:1 con InformeContrato.kt) ---
+
+export function escHtml(t) {
+  return String(t)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function f1(v) {
+  return Number(v).toFixed(1);
+}
+
+export function trazoMonotono(xs, ys) {
+  const n = xs.length;
+  if (n === 0) return "";
+  let d = `M${f1(xs[0])} ${f1(ys[0])}`;
+  if (n === 1) return d;
+  if (n === 2) return `${d} L${f1(xs[1])} ${f1(ys[1])}`;
+
+  const h = [];
+  const s = [];
+  for (let i = 0; i < n - 1; i++) {
+    h.push(xs[i + 1] - xs[i]);
+    s.push(h[i] === 0 ? 0 : (ys[i + 1] - ys[i]) / h[i]);
+  }
+  const m = new Array(n).fill(0);
+  for (let i = 1; i < n - 1; i++) {
+    const pp = (s[i - 1] * h[i] + s[i] * h[i - 1]) / (h[i - 1] + h[i]);
+    m[i] = s[i - 1] * s[i] <= 0
+      ? 0
+      : (s[i - 1] > 0 ? 1 : -1) * Math.min(Math.abs(s[i - 1]), Math.abs(s[i]), 0.5 * Math.abs(pp));
+  }
+  m[0] = (3 * s[0] - m[1]) / 2;
+  m[n - 1] = (3 * s[n - 2] - m[n - 2]) / 2;
+  if (m[0] * s[0] <= 0) m[0] = 0;
+  else if (Math.abs(m[0]) > 3 * Math.abs(s[0])) m[0] = 3 * s[0];
+  if (m[n - 1] * s[n - 2] <= 0) m[n - 1] = 0;
+  else if (Math.abs(m[n - 1]) > 3 * Math.abs(s[n - 2])) m[n - 1] = 3 * s[n - 2];
+
+  for (let i = 0; i < n - 1; i++) {
+    const dx = h[i] / 3;
+    d += ` C${f1(xs[i] + dx)} ${f1(ys[i] + m[i] * dx)} ${f1(xs[i + 1] - dx)} ${f1(ys[i + 1] - m[i + 1] * dx)} ${f1(xs[i + 1])} ${f1(ys[i + 1])}`;
+  }
+  return d;
+}
+
+/** Genera el gráfico SVG de curvas comparativas usado tanto en Detalle como en el Informe imprimible. */
+export function svgCurvasComparativa(etiquetas, seriePactada, seriesAlternativas) {
+  const n = etiquetas.length;
+  if (n === 0) return "";
+  const w = 640;
+  const hh = 220;
+  const izq = 82;
+  const der = 14;
+  const arr = 14;
+  const aba = 28;
+
+  const todos = [...seriePactada.valores, ...seriesAlternativas.flatMap((s) => s.valores)];
+  const minV = Math.max(0, Math.min(...todos)) * 0.92;
+  const maxV = Math.max(Math.max(...todos) * 1.05, minV + 1);
+  const y = (v) => arr + ((maxV - v) / (maxV - minV)) * (hh - arr - aba);
+  const x = (i) => (n === 1 ? (izq + w - der) / 2 : izq + (i * (w - izq - der)) / (n - 1));
+
+  let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${hh}" width="100%" role="img" aria-label="Evolución comparativa por cuota">`;
+  for (const v of [minV, (minV + maxV) / 2, maxV]) {
+    const yy = f1(y(v));
+    svg += `<line x1="${f1(izq)}" x2="${f1(w - der)}" y1="${yy}" y2="${yy}" stroke="#E7E3F1" stroke-width="1"/>`;
+    svg += `<text x="${f1(izq - 6)}" y="${f1(y(v) + 4)}" font-size="10" text-anchor="end" fill="#5E5873">${escHtml(formatoPesos(Decimal.parse(v.toFixed(2))))}</text>`;
+  }
+
+  const xs = Array.from({ length: n }, (_, i) => x(i));
+  seriesAlternativas.forEach((serie, idx) => {
+    const color = serie.color || PALETA_COMPARATIVA_HEX[idx % PALETA_COMPARATIVA_HEX.length];
+    const ys = serie.valores.map(y);
+    if (ys.length >= 2) {
+      svg += `<path d="${trazoMonotono(xs.slice(0, ys.length), ys)}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round"/>`;
+    }
+    if (ys.length > 0) {
+      svg += `<circle cx="${f1(xs[ys.length - 1])}" cy="${f1(ys[ys.length - 1])}" r="3.8" fill="${color}"/>`;
+    }
+  });
+
+  const ysPact = seriePactada.valores.map(y);
+  if (ysPact.length >= 2) {
+    svg += `<path d="${trazoMonotono(xs.slice(0, ysPact.length), ysPact)}" fill="none" stroke="#4B3F72" stroke-width="3.4" stroke-linecap="round"/>`;
+  }
+  if (ysPact.length > 0) {
+    svg += `<circle cx="${f1(xs[ysPact.length - 1])}" cy="${f1(ysPact[ysPact.length - 1])}" r="4.8" fill="#4B3F72"/>`;
+  }
+
+  const ult = n - 1;
+  const indicesEje = [...new Set([0, Math.floor(ult / 2), ult])];
+  for (const i of indicesEje) {
+    const anc = i === 0 ? "start" : i === ult ? "end" : "middle";
+    svg += `<text x="${f1(x(i))}" y="${f1(hh - 6)}" font-size="10.5" text-anchor="${anc}" fill="#5E5873">${escHtml(etiquetas[i])}</text>`;
+  }
+  svg += "</svg>";
+  return svg;
+}
