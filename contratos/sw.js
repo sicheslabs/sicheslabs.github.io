@@ -1,4 +1,4 @@
-const CACHE_SHELL = "contratos-shell-v2";
+const CACHE_SHELL = "contratos-shell-v3";
 const CACHE_DATOS = "contratos-datos-v2";
 
 const RECURSOS_SHELL = [

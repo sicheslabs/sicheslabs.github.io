@@ -455,7 +455,7 @@ function renderLista() {
         <h2 class="titulo-sec" style="color:var(--violeta)">Llevá tus contratos al día</h2>
         <p class="subtexto" style="font-size:14px;line-height:1.5">
           Cargá un alquiler, servicio, cuota o acuerdo comercial para saber exactamente cuánto facturar
-          en la próxima cuota y compararlo en paralelo contra IPC, UVA o ICL.
+          en la próxima cuota y compararlo en paralelo contra IPC, dólar BNA, UVA o ICL.
         </p>
         <button class="btn-primario" data-accion="nuevo-contrato" type="button">Crear mi primer contrato</button>
         <button class="btn-secundario" data-accion="cargar-ejemplo" type="button">
@@ -1051,7 +1051,7 @@ function renderPantallaDatos() {
     </section>
 
     <p class="subtexto">
-      Versión Web / PWA 1.1.0 · Siches Labs · Tipografías Inter y Space Grotesk (licencia SIL Open Font License 1.1).
+      Versión Web / PWA 1.2.0 · Siches Labs · Tipografías Inter y Space Grotesk (licencia SIL Open Font License 1.1).
       En iPhone podés instalarla desde Safari tocando Compartir → «Agregar a inicio».
     </p>`;
 }
