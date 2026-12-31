@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="512">
+  <defs>
+    <radialGradient id="brillo" cx="50%" cy="50%" r="37.5%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="45%" stop-color="#FFC857"/>
+      <stop offset="100%" stop-color="#FFC857" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="64" height="64" fill="#4B3F72"/>
+  <circle cx="32" cy="32" r="22" fill="url(#brillo)"/>
+  <path fill="#FFF4D6" d="M32 6Q32.53 30.72 42.42 21.58Q33.28 31.47 58 32Q33.28 32.53 42.42 42.42Q32.53 33.28 32 58Q31.47 33.28 21.58 42.42Q30.72 32.53 6 32Q30.72 31.47 21.58 21.58Q31.47 30.72 32 6Z"/>
+</svg>
