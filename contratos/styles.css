@@ -367,6 +367,50 @@ html, body {
   border: 1px solid var(--ambar);
 }
 
+.badge-estimada {
+  background: #EDE9FE;
+  color: #4C1D95;
+  border: 1px dashed #8B5CF6;
+}
+
+.badge-desvio {
+  background: #FFF3E0;
+  color: #9A3412;
+  border: 1px solid #FDBA74;
+}
+
+.hito-item {
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  background: var(--crema);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hito-resumen-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--fondo-barra-ipc);
+}
+
+.resumen-importacion {
+  background: var(--crema);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 /* Buscador y barra de acciones en tarjeta */
 .buscador {
   width: 100%;
@@ -1074,9 +1118,15 @@ table.tabla td.num {
 
   .tarjeta,
   .informe-destacado,
-  table.tabla,
+  table.tabla tr,
   svg {
     break-inside: avoid;
     page-break-inside: avoid;
+  }
+
+  /* Un cronograma largo ocupa más de una hoja: se corta entre filas. */
+  .tarjeta:has(table.tabla) {
+    break-inside: auto;
+    page-break-inside: auto;
   }
 }

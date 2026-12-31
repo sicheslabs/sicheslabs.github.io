@@ -47,6 +47,15 @@ export const GUIA_CAMPOS = [
       "Apenas el organismo oficial publica el dato definitivo y se actualizan los índices, la cuota pasa a ser definitiva automáticamente.",
   },
   {
+    id: "personalizado",
+    titulo: "Cronograma personalizado y fecha baseline",
+    resumen: "Usalo cuando tus cobros son por hitos con fechas y montos irregulares (obra, proyectos, Gantt o Excel).",
+    detalle:
+      "Podés cargar cada hito a mano o importarlo desde un JSON de Gantt o una planilla Excel/CSV. " +
+      "Cada hito conserva un ID estable (incluso si dos hitos caen el mismo día). " +
+      "Si activás «Aplicar índice según fecha baseline cuando exista», el índice se toma sobre la fecha original pactada (baseline) en lugar de la fecha reprogramada, y la app te muestra el desvío en días.",
+  },
+  {
     id: "operacion",
     titulo: "Estados por cuota, monto real y comparativa",
     resumen: "Controlá el seguimiento real de cobros y evaluá si el índice pactado te convino.",
@@ -64,6 +73,14 @@ export const GUIA_ETIQUETAS = [
     categoria: "Cuota",
     significado:
       "La cuota se calculó con el último dato oficial disponible porque el índice definitivo de esa fecha todavía no fue publicado (por ejemplo, un mes futuro de IPC o una cotización diaria futura). Apenas se publique el dato oficial y actualices los índices, deja de ser provisoria y se recalcula sola.",
+  },
+  {
+    id: "fecha-estimada",
+    etiqueta: "Fecha estimada",
+    clase: "badge-estimada",
+    categoria: "Hito",
+    significado:
+      "Indica que la fecha programada del hito es tentativa (marcada en el Gantt o en el Excel/CSV). Es independiente de PROVISORIA: un hito puede tener fecha estimada pero ya contar con índice definitivo, o al revés.",
   },
   {
     id: "pendiente",
