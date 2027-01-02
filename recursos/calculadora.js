@@ -501,4 +501,14 @@
   fmtMonto();
   fmtPropio();
   calcular();
+
+  // Aviso de versión nueva (recursos/aviso-version.js). Espera mientras se escribe un monto o se mira el informe.
+  // El cálculo no se pierde al actualizar: está en la dirección de la página.
+  var version = document.querySelector('meta[name="version"]');
+  if (version && window.avisoVersion) window.avisoVersion({
+    actual: version.content, archivo: location.pathname, patron: /<meta name="version" content="([\d.]+)"/,
+    textos: { hay: T("Hay una versión nueva de la calculadora."), despues: T("Después"), actualizar: T("Actualizar"), falla: T("No se pudo actualizar: revisá la conexión.") },
+    color: "#4B3F72", tinta: "#FFFFFF",
+    tranquila: function () { return !campoActivo() && !document.body.classList.contains("con-informe"); }
+  });
 })();
