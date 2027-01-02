@@ -272,7 +272,7 @@ SIMBOLO = ('<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs>
            'Q31.39 30.52 32 2Z" fill="#FFF4D6"/></svg>')
 
 
-def pagina(*, direccion, titulo, descripcion, cuerpo, actual, jsonld=None, extra_head="", scripts="", clave="",
+def pagina(*, direccion, titulo, descripcion, cuerpo, actual, jsonld=None, extra_head="", cabeza_inicio="", scripts="", clave="",
            indexable=True, og_imagen="/recursos/img/og-siches-labs.png"):
     """clave: nombre de la página en "rutas" si está en todos los idiomas; vacío si es solo en español."""
     url = SITIO + direccion
@@ -300,7 +300,7 @@ def pagina(*, direccion, titulo, descripcion, cuerpo, actual, jsonld=None, extra
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{e(titulo)}</title>
+{cabeza_inicio}<title>{e(titulo)}</title>
 <meta name="description" content="{e(descripcion)}">
 <meta name="robots" content="{robots}">
 {canon}
@@ -703,7 +703,7 @@ def pagina_inflacion(calc, rr):
     return pagina(direccion=ruta("acumulada"), clave="acumulada", titulo=titulo, descripcion=desc, cuerpo=cuerpo,
                   actual=ruta("acumulada"), jsonld=jsonld, scripts=scripts,
                   # La dirección lleva el monto y las fechas: que no pasen como procedencia a otras páginas ni al conteo.
-                  extra_head='<meta name="referrer" content="strict-origin">\n',
+                  cabeza_inicio='<meta name="referrer" content="strict-origin">\n',
                   og_imagen="/recursos/img/og-inflacion-acumulada.png"), actualizado, s
 
 
@@ -1047,7 +1047,7 @@ def pagina_privacidad():
 <p>El sitio sicheslabs.com no usa cookies. La calculadora de inflación hace las cuentas en tu navegador. Para que puedas compartir o recargar un cálculo, el monto, las fechas y el valor propio que cargues quedan en la dirección de la página. Si recargás, cambiás de idioma o abrís un enlace compartido, GitHub Pages, que aloja el sitio, recibe esa dirección. No enviamos esos valores a GoatCounter.</p>
 <p>Cronosimple, el editor de cronogramas, guarda una copia de tu cronograma solo en tu navegador, para que no pierdas el trabajo si cerrás la página, y guarda la app para que funcione sin conexión. Esa información no se envía a ningún servidor y podés borrarla desde la configuración de tu navegador. El conteo de visitas no incluye el nombre de tus archivos ni datos de tus cronogramas.</p>
 <p>La versión de prueba de Cronosimple, publicada en siches.net.ar, cuenta visitas de la misma forma, también sin cookies.</p>
-<p>Para saber cuántas personas visitan el sitio y cómo se usa la calculadora, usamos GoatCounter, un servicio de estadísticas que funciona sin cookies. Por cada página vista recibe la dirección de la página, el sitio desde el que llegaste, el navegador, el sistema operativo, el idioma, el ancho de la pantalla y el país aproximado, que deduce de la dirección IP. En la calculadora también cuenta, de forma anónima, qué opciones se usan: si se hizo un cálculo, qué región y rubro se eligieron, si se comparó con el dólar mayorista o minorista, si se comparó con un valor propio (sin el valor), si se abrió o imprimió el informe, si se compartió el enlace o se abrió uno compartido, y qué vista y qué gráfico se eligieron. GoatCounter no guarda la dirección IP ni identificadores de tu dispositivo y solo conserva totales agregados, que no permiten identificarte. Sus servidores están en la Unión Europea y su tratamiento se rige por la <a href="https://www.goatcounter.com/help/privacy">política de privacidad de GoatCounter</a>. Si tu navegador bloquea estas estadísticas, el sitio funciona igual.</p>
+<p>Para saber cuántas personas visitan el sitio y cómo se usa la calculadora, usamos GoatCounter, un servicio de estadísticas que funciona sin cookies. Por cada página vista recibe la dirección de la página, el sitio desde el que llegaste, el navegador, el sistema operativo, el idioma, el ancho de la pantalla y el país aproximado, que deduce de la dirección IP. En la calculadora también cuenta, de forma anónima, qué opciones se usan: si se hizo un cálculo, qué región y rubro se eligieron, si se comparó con el dólar mayorista o minorista, si se comparó con un valor propio (sin el valor), si se abrió o imprimió el informe, si se compartió el enlace o se abrió uno compartido, qué vista y qué gráfico se eligieron y si se usó el modo «¿Le ganó a la inflación?». GoatCounter no guarda la dirección IP ni identificadores de tu dispositivo y solo conserva totales agregados, que no permiten identificarte. Sus servidores están en la Unión Europea y su tratamiento se rige por la <a href="https://www.goatcounter.com/help/privacy">política de privacidad de GoatCounter</a>. Si tu navegador bloquea estas estadísticas, el sitio funciona igual.</p>
 <p>El sitio está alojado en GitHub Pages, que puede registrar datos técnicos de las visitas (como la dirección IP) por motivos de seguridad, según la <a href="https://docs.github.com/es/site-policy/privacy-policies/github-general-privacy-statement">declaración de privacidad de GitHub</a>.</p>
 <h2>4. Datos que procesa Google Play</h2>
 <p>Al descargar una aplicación desde Google Play, Google puede tratar datos según su propia política de privacidad, disponible en <a href="https://policies.google.com/privacy">policies.google.com/privacy</a>. Siches Labs no controla ese tratamiento.</p>
