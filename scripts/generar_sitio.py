@@ -44,8 +44,9 @@ CONTADOR = "sicheslabs"
 # el informe); menor = mejora visible chica; parche = corrección sin cambio de funciones. Actualizar
 # los datos NO cambia la versión: la fecha de los datos se muestra aparte. Al subir la versión,
 # agregar una línea arriba en HISTORIAL_CALC (lo más nuevo primero).
-VERSION_CALC = "2.2.1"
+VERSION_CALC = "2.3.0"
 HISTORIAL_CALC = [
+    ("2.3.0", "02/01/2027", "Si queda abierta y se publica una versión nueva, la calculadora avisa y ofrece actualizarla. Los cálculos no cambian."),
     ("2.2.1", "26/12/2026", "Los números de los gráficos se leen mejor en el celular, y el informe espera a que cargues el valor de ahora. Los cálculos no cambian."),
     ("2.2.0", "26/12/2026", "La calculadora y el informe también están en inglés y en portugués de Brasil. Los cálculos no cambian."),
     ("2.1.1", "23/12/2026", "Botón «Listo» en los montos para cerrar el teclado del celular y ver el resultado; también se cierra al tocar afuera o deslizar."),
@@ -702,12 +703,14 @@ def pagina_inflacion(calc, rr):
 """
     datos_txt = json.dumps(datos_js, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     scripts = (f'<script id="datos-calc" type="application/json">{datos_txt}</script>\n'
+               f'<script src="{con_version("/recursos/aviso-version.js")}" defer></script>\n'
                f'<script src="{con_version("/recursos/calculadora.js")}" defer></script>\n'
                f'<script src="{con_version("/recursos/informe.js")}" defer></script>')
     return pagina(direccion=ruta("acumulada"), clave="acumulada", titulo=titulo, descripcion=desc, cuerpo=cuerpo,
                   actual=ruta("acumulada"), jsonld=jsonld, scripts=scripts,
                   # La dirección lleva el monto y las fechas: que no pasen como procedencia a otras páginas ni al conteo.
-                  cabeza_inicio='<meta name="referrer" content="strict-origin">\n',
+                  cabeza_inicio='<meta name="referrer" content="strict-origin">\n'
+                                f'<meta name="version" content="{VERSION_CALC}">\n',  # la lee el aviso de versión nueva
                   og_imagen="/recursos/img/og-inflacion-acumulada.png",
                   iconos=ICONOS_INFLACION, manifiesto=ruta("acumulada") + "site.webmanifest"), actualizado, s
 

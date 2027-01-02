@@ -380,6 +380,11 @@
   "Calculadora versión {version}": "Calculadora versão {version}",
   "{anio} (solo enero)": "{anio} (só janeiro)",
   "* {anio}: solo enero.": "* {anio}: só janeiro.",
-  "{frase}, según el Índice de Precios al Consumidor (IPC) nacional del INDEC. En {mes} los precios bajaron {x} respecto del mes anterior; en los últimos 12 meses, la variación fue de {y}.": "{frase}, segundo o Índice de Preços ao Consumidor (IPC) nacional do INDEC. Em {mes}, os preços caíram {x} em relação ao mês anterior; nos últimos 12 meses, a variação foi de {y}."
+  "{frase}, según el Índice de Precios al Consumidor (IPC) nacional del INDEC. En {mes} los precios bajaron {x} respecto del mes anterior; en los últimos 12 meses, la variación fue de {y}.": "{frase}, segundo o Índice de Preços ao Consumidor (IPC) nacional do INDEC. Em {mes}, os preços caíram {x} em relação ao mês anterior; nos últimos 12 meses, a variação foi de {y}.",
+  "Si queda abierta y se publica una versión nueva, la calculadora avisa y ofrece actualizarla. Los cálculos no cambian.": "Se ficar aberta e uma nova versão for publicada, a calculadora avisa e oferece a atualização. Os cálculos não mudam.",
+  "Hay una versión nueva de la calculadora.": "Há uma nova versão da calculadora.",
+  "Después": "Depois",
+  "Actualizar": "Atualizar",
+  "No se pudo actualizar: revisá la conexión.": "Não foi possível atualizar: verifique a conexão."
  }
 }
