@@ -1,5 +1,5 @@
-const CACHE_SHELL = "contratos-shell-v19";
-const CACHE_ASSETS = "contratos-assets-v19";
+const CACHE_SHELL = "contratos-shell-v20";
+const CACHE_ASSETS = "contratos-assets-v20";
 
 const RECURSOS_PRECACHE = [
   "./",
@@ -20,13 +20,15 @@ const RECURSOS_PRECACHE = [
   "./datos/indices-contratos.json",
 ];
 
+// «?v=» cambia con cada ícono nuevo: así lo reciben también los navegadores y las apps ya instaladas.
 const ASSETS_ESTATICOS = [
   "./fonts/inter.ttf",
   "./fonts/space_grotesk.ttf",
-  "./icons/icon.svg",
-  "./icons/apple-touch-icon.png",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
+  "./icons/icon.svg?v=2",
+  "./icons/apple-touch-icon.png?v=2",
+  "./icons/icon-192.png?v=2",
+  "./icons/icon-512.png?v=2",
+  "./icons/icon-maskable-512.png?v=2",
 ];
 
 self.addEventListener("install", (event) => {
