@@ -273,8 +273,9 @@ SIMBOLO = ('<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false"><defs>
 
 
 def pagina(*, direccion, titulo, descripcion, cuerpo, actual, jsonld=None, extra_head="", cabeza_inicio="", scripts="", clave="",
-           indexable=True, og_imagen="/recursos/img/og-siches-labs.png"):
-    """clave: nombre de la página en "rutas" si está en todos los idiomas; vacío si es solo en español."""
+           indexable=True, og_imagen="/recursos/img/og-siches-labs.png", iconos="/", manifiesto="/site.webmanifest"):
+    """clave: nombre de la página en "rutas" si está en todos los idiomas; vacío si es solo en español.
+    iconos: carpeta con favicon.ico, favicon.svg y apple-touch-icon.png; la raíz tiene los generales de Siches Labs."""
     url = SITIO + direccion
     if IDIOMA is not ES:
         og_imagen = og_imagen.replace(".png", f"-{IDIOMA['codigo']}.png")
@@ -315,10 +316,10 @@ def pagina(*, direccion, titulo, descripcion, cuerpo, actual, jsonld=None, extra
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/favicon.ico" sizes="48x48">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="manifest" href="/site.webmanifest">
+<link rel="icon" href="{iconos}favicon.ico" sizes="48x48">
+<link rel="icon" href="{iconos}favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{iconos}apple-touch-icon.png">
+<link rel="manifest" href="{manifiesto}">
 <link rel="preload" href="/recursos/fuentes/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/recursos/fuentes/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
 <style>{css}</style>
@@ -378,6 +379,9 @@ def estadisticas(v):
 
 
 # ---------- calculadora ----------
+ICONOS_INFLACION = "/recursos/iconos/inflacion-acumulada/"  # ícono propio (signo %), aprobado el 23/12/2026
+
+
 def conceptos():
     return [("sueldo", tr("Mi sueldo")), ("alquiler", tr("Mi alquiler")), ("jubilacion", tr("Mi jubilación")),
             ("precio", tr("Un precio")), ("cuota", tr("Una cuota")), ("valor", tr("Otro valor"))]
@@ -704,7 +708,21 @@ def pagina_inflacion(calc, rr):
                   actual=ruta("acumulada"), jsonld=jsonld, scripts=scripts,
                   # La dirección lleva el monto y las fechas: que no pasen como procedencia a otras páginas ni al conteo.
                   cabeza_inicio='<meta name="referrer" content="strict-origin">\n',
-                  og_imagen="/recursos/img/og-inflacion-acumulada.png"), actualizado, s
+                  og_imagen="/recursos/img/og-inflacion-acumulada.png",
+                  iconos=ICONOS_INFLACION, manifiesto=ruta("acumulada") + "site.webmanifest"), actualizado, s
+
+
+def manifiesto_inflacion():
+    """Para que la calculadora agregada a la pantalla de inicio tenga su nombre y su ícono, en el idioma de la página."""
+    iconos = [("icon-192.png", "192x192", "any"), ("icon-512.png", "512x512", "any"),
+              ("icon-maskable-512.png", "512x512", "maskable")]
+    return json.dumps({
+        "name": tr("Inflación acumulada"), "short_name": tr("Inflación acumulada"),
+        "start_url": ruta("acumulada"), "scope": ruta("acumulada"), "display": "standalone",
+        "background_color": "#FAF8F3", "theme_color": "#4B3F72", "lang": IDIOMA["html"],
+        "icons": [{"src": f"{ICONOS_INFLACION}icons/{a}", "sizes": t, "type": "image/png", "purpose": p}
+                  for a, t, p in iconos],
+    }, ensure_ascii=False, separators=(",", ":")) + "\n"
 
 
 # ---------- inflación mensual ----------
@@ -1129,6 +1147,7 @@ def main():
         usar_idioma(c)
         infl, actualizado, s = pagina_inflacion(calc, rr)
         paginas[ruta("acumulada")] = infl
+        escribir(ruta("acumulada").lstrip("/") + "site.webmanifest", manifiesto_inflacion())
         paginas[ruta("mensual")] = pagina_mensual(rr, s, actualizado)
         paginas[ruta("inicio")] = pagina_inicio(s)
         paginas[ruta("privacidad")] = privacidad if IDIOMA is ES else privacidad_traducida(privacidad)
